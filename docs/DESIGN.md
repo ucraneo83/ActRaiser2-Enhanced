@@ -17,8 +17,10 @@ difficulty/balance mode**:
 
 ## 2. Optional "Godly Master" compatibility
 
-A community rebalance, **"ActRaiser 2 (Godly Master)"** (CRC-32 `4901f718`), exists as a
-player-supplied reference. Support applying it as a **player-supplied BPS/IPS patch** at build
+A community rebalance, **"ActRaiser 2 (Godly Master)"**, exists as a player-supplied reference.
+(The brief cited CRC-32 `4901f718` for it, but that is actually the **retail** USA ROM's CRC —
+No-Intro verified; the Godly Master hack's CRC is different, to be confirmed if we add this path.)
+Support applying it as a **player-supplied BPS/IPS patch** at build
 time (`build_rom.sh --patch …`). Credit its author in docs. **Never ship the patch.** This is an
 alternative to our own mode for players who already use it, not a dependency.
 

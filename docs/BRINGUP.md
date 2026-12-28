@@ -5,17 +5,24 @@
 - **snesrecomp framework**: cloned in WSL at `~/snesrecomp` (HEAD `eab7bcb`), shared with the
   other recomp projects. Toolchain present: clang 21, cmake 4.2, ninja, node 22, python 3.14,
   Rust (`~/.cargo/bin`). SDL3 is auto-fetched by CMake.
-- **ROM**: **MISSING — blocker.** No ActRaiser 2 ROM is on this machine (only ActRaiser **1**
-  artifacts exist, from the Quintet work). The trial boot cannot run until the player drops
-  `roms/ActRaiser 2 (USA).sfc` (see [../roms/README.md](../roms/README.md)).
-- **probe_rom.py**: verified working (sanity-checked against the AR1 USA ROM →
-  `lorom / coprocessor=none / 1024KB / 8KB SRAM / checksum_valid`).
+- **ROM**: **supplied by the player (2026-12-28)** and placed at
+  `roms/ActRaiser 2 (USA).sfc`. Clean retail No-Intro dump.
+- **probe_rom.py**: verified working.
 
-## ActRaiser 2 (USA) — expected header
+## ActRaiser 2 (USA) — header (CONFIRMED by probe_rom.py on the player's ROM)
 
-Expected: **LoROM, no coprocessor** (snesrecomp supports LoROM/HiROM/ExHiROM/S-DD1/SA-1, so no
-chip means a clean bring-up). **Confirm on the real ROM** — the authoritative check is
-probe_rom.py on the player's dump, not any external database.
+```
+mapping=hirom         region=USA          coprocessor=none
+rom_size_kb=2048      sram_size_kb=0      reset_vector=8000   checksum_valid=True
+crc32=4901f718        sha256=71bdd448a30b88725864e55594ebb67a118b1f197a3f9e5dd39dbf23399efa15
+```
+
+- **HiROM, not LoROM** — the original brief/memory said "plain LoROM"; that was wrong (same
+  correction pattern as BoF2). snesrecomp supports HiROM, so the bring-up is still clean.
+- **coprocessor=none** → no special chip, fully supported.
+- **sram_size_kb=0** → AR2 has no battery save (it's action-only); save states are a QoL add.
+- **crc32 `4901f718` = the retail USA ROM** (No-Intro verified, SHA-1 `17C086F3…`, serial
+  SNS-A8-USA). The brief's claim that `4901f718` is the "Godly Master" hack was a mislabel.
 
 ## Step 1 — verify the header (LIGHT, no WSL ticket needed)
 

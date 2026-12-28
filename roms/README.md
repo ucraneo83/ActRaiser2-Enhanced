@@ -10,7 +10,7 @@ roms/ActRaiser 2 (USA).sfc
 - Accepted: an unheadered `.sfc`/`.smc` (a 512-byte copier header is dropped automatically).
 - Nothing in this `roms/` folder is committed or distributed — it is git-ignored.
 
-Once the ROM is here, the build verifies its header (expected: plain **LoROM, no coprocessor**)
-and recompiles it to a native executable. See [../docs/BRINGUP.md](../docs/BRINGUP.md).
+Once the ROM is here, the build verifies its header (retail USA = **HiROM, no coprocessor,
+no SRAM**, CRC-32 `4901f718`, No-Intro verified) and recompiles it to a native executable. See [../docs/BRINGUP.md](../docs/BRINGUP.md).
 
 > ROMs and game data never leave this machine and never go to GitHub (project rule).

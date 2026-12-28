@@ -28,7 +28,9 @@ proper **optional difficulty mode** plus quality-of-life, all **our own code**:
   original experience untouched by default.
 - **QoL**: controller support, save states, widescreen (snesrecomp features), configurable.
 - **Optional compatibility** with the player-supplied *"ActRaiser 2 (Godly Master)"* community
-  rebalance patch (CRC-32 `4901f718`). Credited to its author; **player-supplied, never shipped**.
+  rebalance patch. Credited to its author; **player-supplied, never shipped**.
+  (Note: `4901f718` is the CRC-32 of the **retail** USA ROM — No-Intro verified — not of the
+  Godly Master hack, despite an earlier mislabel.)
 
 ActRaiser **1** is **out of scope** — it already has *ActRaiser Renaissance* and the community
 recomp `DerrickGold/ar-recomp`.
