@@ -1,0 +1,47 @@
+# ActRaiser 2 — Enhanced (native recompilation)
+
+A **native Windows / Steam Deck** version of *ActRaiser 2* (SNES, 1993), built by
+**static recompilation** on the community **snesrecomp** framework
+(github.com/mstan/snesrecomp · mirror of RetroPortingToolKit/snesrecomp).
+
+ActRaiser 2 has **no official PC release** — *ActRaiser Renaissance* (2021) remade only the
+first game — and (as of 2026-12-28) **no community recompilation or decompilation exists**.
+This project is a genuine, non-redundant native route for the sequel.
+
+> **Status: scaffolding only.** No build yet. The trial bring-up is waiting on the
+> player's own ActRaiser 2 (USA) ROM — see **[roms/README.md](roms/README.md)**.
+
+## How it works — bring your own ROM
+
+The program recompiles the code **from your own ActRaiser 2 (USA) ROM**, locally, at build
+time. **We ship no game data, ever.** No ROM, no SNES graphics/audio, and no derived data is
+distributed by this project or committed to it. You supply a ROM you legally own; the build
+turns it into a native executable on your machine.
+
+## Enhanced value-add (planned — our own code)
+
+ActRaiser 2 is infamous for brutal, arguably unfair difficulty (the US publisher is reported to
+have cranked it beyond the Japanese developers' intent). The headline enhancement is therefore a
+proper **optional difficulty mode** plus quality-of-life, all **our own code**:
+
+- **Optional difficulty / balance mode** (our code) — a fair, opt-in tuning that leaves the
+  original experience untouched by default.
+- **QoL**: controller support, save states, widescreen (snesrecomp features), configurable.
+- **Optional compatibility** with the player-supplied *"ActRaiser 2 (Godly Master)"* community
+  rebalance patch (CRC-32 `4901f718`). Credited to its author; **player-supplied, never shipped**.
+
+ActRaiser **1** is **out of scope** — it already has *ActRaiser Renaissance* and the community
+recomp `DerrickGold/ar-recomp`.
+
+## Attribution & licence
+
+This project is built **on top of snesrecomp**, which is licensed **PolyForm Noncommercial 1.0.0**;
+this project inherits that licence. Credit: the snesrecomp framework and its authors
+(RetroPortingToolKit / mstan).
+
+What **this project adds** — the Enhanced difficulty/QoL layer and project tooling — was built
+with **Claude (Anthropic)** under the maintainer's supervision. All third-party licences and
+credits are kept as they are; this project makes no claim over the original game or its data.
+
+*(Nothing is published yet. Any public release, and any licence terms on it, go through the
+project's review/publishing process first.)*

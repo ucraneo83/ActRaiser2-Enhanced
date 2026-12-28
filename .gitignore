@@ -1,0 +1,9 @@
+# Never commit game data or ROM-derived build output
+roms/*.sfc
+roms/*.smc
+roms/*.zip
+roms/*.7z
+*.srm
+work-*/
+ar2-recomp/
+build/
