@@ -35,7 +35,8 @@ next, tells a strobe from a scene cut, leaves calm frames unchanged and touches 
   cuts, let slower flicker through, or took ordinary fades for flicker.
 - What they measured (2026-12-29), full-screen test at 3 to 30 flashes a second: at most two large flashes in any second
   are left; before it could be ten. Single fades to black and back are untouched at Standard. Tested on its own only.
-  Their strobe test: `~/uns-roms/compare/strobe.c` (WSL).
+  Tests without a game: `~/uns-roms/compare/strobe.c` (WSL) and `D:\ClaudeCode\QuintetRecomp\tests\flash_unit.c`.
+- Also check ordinary play with the switch **on**: fades, doors, menus and cuts must look normal (`STANDARDS.md`).
 - Their two traps: the Mods state is read from the data folder (`mods/preloaded/state.toml`), not from beside the
   program; and crop black bars before measuring. If the game already has a `draw_frame` hook, call the filter from it.
 - A switch in the Accessibility screen, **off by default** (user's rule, 2026-12-29); strengths Standard and Maximum.
