@@ -34,6 +34,7 @@ next, tells a strobe from a scene cut, leaves calm frames unchanged and touches 
 - What they measured. With `15b41bc`, 1,301 pictures of their mission 1: off = the old build exactly; Standard changes
   7 pictures and removes the one large flash; Maximum changes 43 and also softens fades. At 15-30 flashes a second the
   filter works well; at 3-10 a second it only slows each change, and **a clear flicker can remain**.
+  Their strobe test: `~/uns-roms/compare/strobe.c` (WSL).
 - Their two traps: the Mods state is read from the data folder (`mods/preloaded/state.toml`), not from beside the
   program; and crop black bars before measuring. If the game already has a `draw_frame` hook, call the filter from it.
 - A switch in the Accessibility screen, **off by default** (user's rule, 2026-12-29); strengths Standard and Maximum.
