@@ -54,9 +54,10 @@ pictures up to 12 frames before and after. "Same" means that no dot has a colour
 | Demon's Cave | 162 | 106 | 107 |
 | Tortoise Island | 166 | 144 | 149 |
 
-On every route no picture differs by more than 1 % before play begins: logo, opening, title, password, map, landing.
+Before play begins (logo, opening, title, password, map, landing) no picture differs by more than 1 %, except in Almetha,
+where the lava cracks in the clouds glow one colour step apart just after the landing (up to 2.1 %).
 In play the two games drift apart by a frame or more (they lag at different moments), and then hero, enemies or scrolling
-stand elsewhere. 20 of the differing pairs were looked at: same scenery, figures and colours, no drawing fault. In Tortoise
+stand elsewhere. 21 of the differing pairs were looked at: same scenery, figures and colours, no drawing fault. In Tortoise
 Island and the ice Palace only the moving background layer is a step further in one of the two. Not looked at: the other
 differing pairs. Not compared: Industen, Altheria, Modero, Death Field, the second Palace, Gratis.
 
