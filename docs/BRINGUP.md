@@ -85,12 +85,19 @@ it offers the password.
 
 ## Next
 
-1. Capture coverage while playing and rebuild with `--coverage`, to compile more of the game.
+Packages follow the workspace guide `D:\ClaudeCode\WSL-DIRECTOR\BUILDS-WINDOWS-STEAMDECK.md` (Quintet Recomp's
+method): Steam Deck and Windows, both built in WSL with `SNESRECOMP_INTERPRETER_ONLY=ON`, so the program holds no
+code made from the ROM. The routines compiled from the ROM are then **not** in the package; they only serve local builds.
+
+1. Interpreter-only build: our snesrecomp (`eab7bcb`) lacks the option; add it as in Quintet's `tests/rc1.sh`
+   (credit Quintet Recomp). Replay the stage 1 route and compare speed and frames with the trial build.
 2. Compare frames and sound with an emulator.
 3. Reach the other stages by password (public guides list them per stage and difficulty).
-4. Steam Deck build (AppImage; snesrecomp has `tools/release/package_appimage.sh`, not tried here), with a real
-   window and gamepad. The user play-tests on the Deck and cannot test on Windows (2026-12-29).
-5. Windows build: checks on it are ours to run.
+4. Steam Deck package, then a real window and gamepad. The user play-tests on the Deck and cannot test on
+   Windows (2026-12-29).
+5. Windows package: checks on it are ours to run.
+6. Only if the interpreter-only build is too slow: capture coverage, rebuild with `--coverage`, and settle first how
+   such a build may reach the player (it is derived from the game).
 
 ## Notes carried over from the BoF2 bring-up (sibling session)
 
