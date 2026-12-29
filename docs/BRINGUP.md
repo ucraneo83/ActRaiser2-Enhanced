@@ -79,6 +79,10 @@ recomp-ui `d83b79f`), are listed below.
 ## First packages (build 1, 2026-12-29, ticket 2026-12-29-096)
 
 `release/` (git-ignored, on this PC only): `ActRaiser2-SteamDeck.tar.gz`, `ActRaiser2-Windows.zip`, README, TESTING.
+Build 2 (2026-12-29, WSL Director ticket 2026-12-29-148): Steam Deck 7FC88F31, Windows ECAAEC73. New: God mode. Same speed as
+build 1 in turn on the same PC; pictures with God mode off the same as build 1; the packed Windows program gives the
+same 166 of 166 pictures as the Linux one on the Gratis route with God mode on (136 fps). Build 1:
+
 Program CRC32: Steam Deck 13E0158E, Windows 44A0861B. New: settings menu, reduced flashing (off by default), title
 screen colours in the menu and the start window.
 
