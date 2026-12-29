@@ -25,8 +25,8 @@ There is only a Linux trial build, run without a window, so nothing here is met 
 
 - First list the flashes: title and demo, magic, boss hits and deaths, stage changes. The trial covered only the opening,
   the menus and part of stage 1, and nobody looked for flashes there.
-- Then a switch that softens fast full-screen brightness changes in the finished picture, off or on by default to be
-  decided. A comment in snesrecomp's `mod_runtime.cpp` names a photosensitivity filter as a use for a mod, but no such
+- Then a switch in the Accessibility screen that softens fast full-screen brightness changes in the finished picture,
+  **off by default** (user's rule, 2026-12-29). A comment in snesrecomp's `mod_runtime.cpp` names a photosensitivity filter as a use for a mod, but no such
   filter was found there.
 - We add no flashing of our own.
 - Test: measure brightness from frame to frame on the same scripted route with the switch off and on.
