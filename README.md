@@ -8,8 +8,8 @@ ActRaiser 2 has **no official PC release** — *ActRaiser Renaissance* (2021) re
 first game — and (as of 2026-12-28) **no community recompilation or decompilation exists**.
 This project is a genuine, non-redundant native route for the sequel.
 
-> **Status: first trial build runs.** A Linux test build reaches the title and plays part of the
-> first stage (2026-12-28). No Windows build, nothing published. See **[docs/BRINGUP.md](docs/BRINGUP.md)**
+> **Status: first test packages (build 1, 2026-12-29), local only.** Steam Deck and Windows programs reach the title
+> and part of the first stage by script; nobody has played them yet. Nothing published. See **[docs/BRINGUP.md](docs/BRINGUP.md)**
 > and, for what a release still lacks, **[docs/STANDARDS-GAPS.md](docs/STANDARDS-GAPS.md)**.
 
 ## How it works — bring your own ROM

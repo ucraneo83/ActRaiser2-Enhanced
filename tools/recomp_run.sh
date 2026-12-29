@@ -15,6 +15,7 @@ if [ $# -gt 0 ]; then
 fi
 [ ! -e "$out" ] || { echo "already exists: $out" >&2; exit 2; }
 mkdir -p "$out/cap" "$out/data"
+[ -z "${DATA_FROM:-}" ] || cp -r "$DATA_FROM"/. "$out/data/"          # settings of an earlier run
 printf '[Graphics]\nOutputMethod = SDL-Software\n' > "$out/data/config.ini"
 rc=0
 SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy nice -n 19 "$exe" --rom "$rom" --no-launcher \

@@ -1,0 +1,39 @@
+format_version = 1
+id = "actraiser2.accessibility"
+version = "1.0.0"
+name = "Accessibility"
+author = "ActRaiser 2 Enhanced"
+description = "Options for comfort and safety. All are off until you turn them on."
+license = "PolyForm-Noncommercial-1.0.0"
+resolver = "declarative"
+save_compatibility = "shared"
+
+[[target]]
+game_id = "actraiser2-usa"
+rom_sha256 = "71bdd448a30b88725864e55594ebb67a118b1f197a3f9e5dd39dbf23399efa15"
+
+[[feature]]
+id = "reduced-flashing"
+name = "Reduced flashing"
+description = "Softens sudden full-screen flashes. It lowers the risk, but it is no guarantee for people with photosensitive epilepsy, and small flashes stay."
+group = "Accessibility"
+default_enabled = false
+
+[[option]]
+feature = "reduced-flashing"
+id = "strength"
+label = "Strength"
+type = "choice"
+default = "standard"
+
+[[option.choice]]
+value = "standard"
+label = "Standard"
+
+[[option.choice]]
+value = "maximum"
+label = "Maximum"
+
+[[plugin]]
+feature = "reduced-flashing"
+id = "actraiser2.reduced-flashing"

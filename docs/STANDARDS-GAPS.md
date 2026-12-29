@@ -1,34 +1,34 @@
 # ActRaiser 2 against the project standards
 
 Checked 2026-12-29 against `D:\ClaudeCode\WSL-DIRECTOR\STANDARDS.md`, class B (recomp, Windows + Steam Deck).
-There is only a Linux trial build, run without a window, so nothing here is met as a release yet.
+Build 1 (both packages) has only been run by script, without a window, so nothing here is met as a release yet.
 "In snesrecomp" means the framework's source or documents show it; it has not been tried in ActRaiser 2.
 
 ## Essential
 
 | Requirement | State | What is left |
 |---|---|---|
-| Windows and Steam Deck packages, Quintet's method | interpreter-only Linux build works, fast enough on this PC | both packages; speed on the Deck |
+| Windows and Steam Deck packages, Quintet's method | build 1 packed, both programs run by script | speed on the Deck |
 | Default controller map, playable at once | in snesrecomp (`[GamepadMap]`) | try with a real gamepad; default for A/B jump, X/Y attack |
-| Controller remapping | in snesrecomp (key and pad maps) | a screen for it in the game's menu |
+| Controller remapping | in the settings menu and the start window | try with a real gamepad |
 | Controller database, stick dead zone | dead zone in snesrecomp; the launcher (recomp-ui) reads a `gamecontrollerdb.txt` but ships none | decide whether to include one; try a real gamepad |
 | Correct aspect, 1280x800 | aspect choices in snesrecomp | look at it on the Deck |
-| Portable installation | open | config and saves beside the program or in the user's folder |
-| Save anywhere, save states | states written and loaded in the trial | menu; states kept across versions; the game itself only has passwords |
+| Portable installation | config, saves and settings beside the program | - |
+| Save anywhere, save states | in the settings menu; states written and loaded in the trial | try from the menu; states kept across versions; the game itself only has passwords |
 | Text legible at 1280x800 | not checked | look at it on the Deck |
-| **Reduced flashing option** | filter ready in recomp-ui and compiled into our build, but nothing calls it | connect it, add the switch, test; see below |
-| Documentation statement, licence | in the README | Quintet Recomp and recomp-ui credited in the README; licence files in the packages |
+| **Reduced flashing option** | in build 1, off by default; ordinary play on the tested routes looks normal | test on real flashes (magic, bosses); see below |
+| Documentation statement, licence | in the README | done: README, `licenses/` in the packages |
 | Windows build stated as not run on real Windows hardware | in the plan | README and release notes |
 | Suspend / resume (Deck) | not checked | sleep and wake while playing; sound must come back |
 
 ### Reduced flashing
 
-The filter is recomp-ui's `src/recomp_flash_guard.h` and `src/common/recomp_flash_guard.c` (MIT, Matthew Stanley: keep the
+Connected in build 1 as planned below. The filter is recomp-ui's `src/recomp_flash_guard.h` and `src/common/recomp_flash_guard.c` (MIT, Matthew Stanley: keep the
 credit). Read, not run. By its header it limits how far the picture's average colour moves from one shown frame to the
 next, tells a strobe from a scene cut, leaves calm frames unchanged and touches nothing the game can see.
 
 - Connect it to the finished picture, each frame counted once, and reset it after a reset or a loaded state.
-  Nothing is copied yet. When we build it, take the versions current that day and ask both sessions if they are settled:
+  Copied into `port/src` on 2026-12-29. Sources, for later updates:
   `D:\ClaudeCode\QuintetRecomp\shared\flash_flicker.h` (call `FlashFlicker_Apply()`; Quintet Enhanced Recomp, PolyForm
   Noncommercial) and, for the connection, `src/reduced_flashing.c` and `mods/preloaded/packages/unsquadron.accessibility`
   from `~/UNSquadronSNESRecomp`. Credit both. Not U.N. Squadron's `15b41bc`, `412575c` or `87b2dc3`: they faded lasting

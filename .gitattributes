@@ -1,3 +1,7 @@
 *.sh text eol=lf
 *.py text eol=lf
 *.patch text eol=lf
+port/** text eol=lf
+patches/*.h text eol=lf
+docs/PACKAGE-README.txt text eol=lf
+docs/CREDITS.md text eol=lf

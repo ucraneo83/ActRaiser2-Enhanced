@@ -33,9 +33,9 @@ alternative to our own mode for players who already use it, not a dependency.
 
 ## 4. Colours from the title screen (approved by the user, 2026-12-29)
 
-Mockup: `D:\ClaudeCode\WSL-DIRECTOR\options-ui-mockup-actraiser2.html`. Not yet tried in a build.
+Mockup: `D:\ClaudeCode\WSL-DIRECTOR\options-ui-mockup-actraiser2.html`. In use since build 1.
 
-- **Launcher:** `assets/theme_game.ini`, passed as `THEME` in the project's `recomp_target_launcher_ui(...)`.
+- **Launcher:** `port/assets/theme_game.ini`, passed as `THEME` in the project's `recomp_target_launcher_ui(...)`.
   Its 16 names are the ones recomp-ui reads.
 - **Settings menu**, if we take over Quintet's `shared/quintet_menu.c` (its colours are `#define`s). Ask the Quintet
   ReComps session first whether its per-game palette is done:

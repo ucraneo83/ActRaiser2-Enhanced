@@ -7,3 +7,5 @@ roms/*.7z
 work-*/
 ar2-recomp/
 build/
+/release/
+/work-pics/

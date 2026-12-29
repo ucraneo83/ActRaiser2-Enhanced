@@ -35,7 +35,7 @@ is anything but `none`, stop and check support before investing.
 
 ## Trial result (2026-12-28, WSL Director ticket 2026-12-28-087): title and first stage REACHED
 
-Linux build in WSL at `~/ar2-recomp` (project `projects/Actraiser2SNESRecomp`). No Windows build yet.
+Linux build in WSL at `~/ar2-recomp` (project `projects/Actraiser2SNESRecomp`).
 
 | Point | Result |
 |---|---|
@@ -73,18 +73,43 @@ The PC was shared with other jobs, and the slowest places differ between the two
 probably that. **Not tested:** the Steam Deck, a real window, boss fights and other stages (they may be heavier), and an
 emulator comparison: identical to the trial build does not mean identical to the console.
 
-Two source changes, kept in `patches/` for the pinned versions (snesrecomp `eab7bcb`, recomp-ui `d83b79f`):
-- `snesrecomp-interpreter-only.patch`: the option, method taken from Quintet Recomp (`tests/rc1.sh`).
-- `recomp-ui-sdl2-build.patch`: one word; that version's SDL2 launcher does not compile without it.
+The build commands are now in `tools/build_packages.sh`; the patches, for the pinned versions (snesrecomp `eab7bcb`,
+recomp-ui `d83b79f`), are listed below.
+
+## First packages (build 1, 2026-12-29, ticket 2026-12-29-096)
+
+`release/` (git-ignored, on this PC only): `ActRaiser2-SteamDeck.tar.gz`, `ActRaiser2-Windows.zip`, README, TESTING.
+Program CRC32: Steam Deck 13E0158E, Windows 44A0861B. New: settings menu, reduced flashing (off by default), title
+screen colours in the menu and the start window.
+
+| Check (scripted, no window) | Result |
+|---|---|
+| Option off, against the interpreter-only build above: opening and stage 1 | 600 of 600 pictures and both WAVs identical |
+| Windows program on this Windows 11 PC, against the Linux one, same routes | 600 of 600 pictures and both WAVs identical; 139-150 fps |
+| Settings menu | all pages drawn; the flashing choice is stored and active at the next start |
+| Reduced flashing on, all 6,000 pictures | sound the same; Standard changes 13 pictures, Maximum 43 |
+| ... what changes | the cut from map to black before the stage fades for 0.2 s; no real flashes occur on these routes |
+| Start window (hidden, 1280x800) | drawn, colours readable, finds and verifies `ActRaiser 2 (USA).sfc` beside the program |
+| Packages | no ROM bytes, no user name; glibc 2.35; both start after unpacking and draw the same first pictures |
+
+**Not tested:** the Steam Deck, a real screen or gamepad, sound by ear, save states from the menu, sleep and wake,
+bosses, magic, other stages, an emulator comparison. The flash filter has not met a real flash in this game yet.
+With the option on, the framework shows no high-resolution Mode 7 (its default), so map and title look softer.
+
+How to make them, in WSL (ticket needed for all but the first):
 
 ```sh
-cd ~/ar2-recomp/projects/Actraiser2SNESRecomp      # patches applied in snesrecomp/ and recomp-ui/
-F="-include /mnt/d/ClaudeCode/QuintetRecomp/patches/glibc_compat.h"
-cmake -S . -B build-int -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
-   -DSNESRECOMP_SDL_BACKEND=SDL2 -DRECOMP_UI_SDL3=OFF -DSNESRECOMP_SDL3_FETCH=OFF \
-   -DSNESRECOMP_INTERPRETER_ONLY=ON "-DCMAKE_C_FLAGS=$F" "-DCMAKE_CXX_FLAGS=$F"
-ninja -C build-int -j2                             # under 2 minutes; ticket needed
+bash tools/setup_port.sh             # port/ and patches/ into the generated project
+bash tools/build_packages.sh both    # 1-3 minutes each; "deck" or "win" alone also works
+bash tools/test_build.sh NEW_DIR     # 2 minutes
+bash tools/test_flashing.sh NEW_DIR2 NEW_DIR/menu/data     # 4 minutes
+python3 tools/pack.py BUILD_NUMBER release
 ```
+
+- `patches/snesrecomp-host.patch`: interpreter-only option (Quintet Recomp's method) and the menu hooks (Quintet Recomp's,
+  as adapted by U.N. Squadron). `patches/recomp-ui-sdl2-build.patch`: one word; that SDL2 launcher does not compile
+  without it. `patches/glibc_compat.h`: Quintet Recomp's, as extended by U.N. Squadron.
+- The shared `SDL2.dll` (`~/quintet/tools/win/sdl2`) names folders of this PC; `pack.py` blanks them in its copy.
 
 ## Step 2: how to build
 
@@ -125,9 +150,8 @@ code made from the ROM. The routines compiled from the ROM are then **not** in t
 1. ~~Interpreter-only build~~: done 2026-12-29, see above.
 2. Compare frames and sound with an emulator.
 3. Reach the other stages by password (public guides list them per stage and difficulty).
-4. Steam Deck **and** Windows packages, released together and equally important. The user play-tests on the Deck
-   (real window and gamepad) and cannot test on Windows; we check what we can of the Windows build ourselves.
-5. README and release notes say plainly that the user has not run the Windows build.
+4. ~~Packages for Steam Deck and Windows~~: build 1 done, see above. Next: the user's play test on the Deck.
+5. ~~README says that nobody has played the Windows build~~: done.
 6. Only if the interpreter-only build is too slow on the Deck: capture coverage, rebuild with `--coverage`, and settle first how
    such a build may reach the player (it is derived from the game).
 

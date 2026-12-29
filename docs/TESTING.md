@@ -1,0 +1,16 @@
+# ActRaiser 2 Enhanced: what to try
+
+A first test build. Please say which build (README, first lines), where in the game, and what you did.
+
+1. **Start:** the start window opens, finds or asks for the ROM, and starts the game. Are its colours readable?
+2. **Controller:** works at once, without setup. A and B jump, X and Y attack. Is the stick comfortable?
+3. **Picture:** full screen on the Deck, right shape, nothing cut off.
+4. **Speed and sound:** steady in the opening, on the map and in the first stage; no crackling. Turn on
+   PICTURE > FPS COUNTER in the menu: it should stay at 60. Where does it drop?
+5. **Settings menu** (Select + L3): is the text large enough? Do volume, picture and buttons keep their new values
+   after a restart?
+6. **Save states** (Select + R): save in a stage, quit, start again, load.
+7. **Reduced flashing** (menu > ACCESSIBILITY): play with it on. Fades, doors, menus and scene changes should look
+   normal. Note places that still flash strongly.
+8. **Deck sleep:** press the power button while playing, wake it. Do the game and its sound come back?
+9. **The game:** anything that looks or sounds wrong compared with the original, in any stage.

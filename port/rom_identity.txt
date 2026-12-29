@@ -1,0 +1,26 @@
+# ROM identity for ActRaiser 2 — the single source of truth.
+#
+# Read by three consumers, so a revision change is made once, here:
+#   - the build   (CMake generates snesrecomp_rom_identity.h from this file)
+#   - tools/regen.sh
+#   - .github/workflows/release.yml
+#
+# Format is `key = value`, one per line; `#` starts a comment. Values may be
+# quoted. Leaving a digest empty means the build cannot verify a ROM it is
+# handed — it will say so rather than accept it.
+
+display_name    = ActRaiser 2
+rom_file        = ActRaiser 2 (USA).sfc
+# Every digest of the bare image (copier header stripped), so the Retro
+# catalog can take a submission's identity from this file rather than ask
+# the submitter to hash the ROM again. The build verifies on crc32/sha256.
+expected_crc32  = 4901f718
+expected_md5    = 32cfe65f6dd6e4b58839729a3b1dbd60
+expected_sha1   = 17c086f3418f7f51e5472270d756ec5112914b83
+expected_sha256 = 71bdd448a30b88725864e55594ebb67a118b1f197a3f9e5dd39dbf23399efa15
+rom_size        = 1572864
+mapping         = hirom
+region          = USA
+# What a mod package's [[target]] game_id must name to apply to this title
+# (snesrecomp/docs/MOD_PACKAGES.md). Stable across revisions on purpose.
+game_id         = actraiser2-usa
