@@ -13,4 +13,7 @@ A first test build. Please say which build (README, first lines), where in the g
 7. **Reduced flashing** (menu > ACCESSIBILITY): play with it on. Fades, doors, menus and scene changes should look
    normal. Note places that still flash strongly.
 8. **Deck sleep:** press the power button while playing, wake it. Do the game and its sound come back?
-9. **The game:** anything that looks or sounds wrong compared with the original, in any stage.
+9. **God mode** (menu > GAME OPTIONS, off by default): for quicker runs. Hits should take no health, and after spikes,
+   lava or a pit the hero should stand on firm ground again. Does it ever kill you, get stuck or put you somewhere odd?
+   Please say so when you report anything seen with it on.
+10. **The game:** anything that looks or sounds wrong compared with the original, in any stage.

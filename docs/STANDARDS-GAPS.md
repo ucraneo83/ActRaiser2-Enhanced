@@ -17,9 +17,23 @@ Build 1 (both packages) has only been run by script, without a window, so nothin
 | Save anywhere, save states | in the settings menu; states written and loaded in the trial | try from the menu; states kept across versions; the game itself only has passwords |
 | Text legible at 1280x800 | not checked | look at it on the Deck |
 | **Reduced flashing option** | in build 1, off by default; ordinary play on the tested routes looks normal | test on real flashes (magic, bosses); see below |
+| **Testing mode with God mode** | in the settings menu (GAME OPTIONS), off by default, reachable with the pad; tested by script 2026-12-29, see below | try it on the Deck; bosses |
 | Documentation statement, licence | in the README | done: README, `licenses/` in the packages |
 | Windows build stated as not run on real Windows hardware | in the plan | README and release notes |
 | Suspend / resume (Deck) | not checked | sleep and wake while playing; sound must come back |
+
+### God mode
+
+`port/src/god_mode.c`, after every frame, on the game's memory; no game code is changed and nothing is written while it is
+off. Hits: `$091D` (health) is set back to `$091F` (full). Instant deaths (dying flag `$0100` in the hero's state word
+`$1034`, or no health while off the screen): the hero's object (slot `$1030` in `$7E`, `$7F0`, `$7F1`, `$7F2`) is
+put back as it was on the last firm ground, up to eight places back if that ground does not hold. The clock may stand at
+00: the game then only empties the health.
+
+Tested: prototype in Snes9x on all 14 stages, 75 seconds each, no life lost, 12 rescues. In our build Modero (three lives
+lost without it), Death Heim, Altheria, ice Palace, Gratis, Almetha, and a loaded state in Death Field: 3 lives and full
+health at every sample. Off: pictures the same as build 1 (Death Heim 133 of 133, ice Palace 173 of 173). Switched on through the menu by script; the
+choice is kept in `menu.ini`. Not tested: bosses, moving platforms by eye, rewind while it is on.
 
 ### Reduced flashing
 

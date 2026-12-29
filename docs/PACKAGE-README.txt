@@ -3,6 +3,8 @@ ACTRAISER 2 ENHANCED - PC AND STEAM DECK PORT
 
 Builds (CRC32 of the program)
   Build @BUILD@, @DATE@: Windows @WIN@, Steam Deck @DECK@
+    New: God mode for test runs, off by default. Everything else as in build 1.
+  Build 1, 2026-12-29: Windows 44A0861B, Steam Deck 13E0158E
     First test build.
 
 WHAT YOU NEED
@@ -36,6 +38,12 @@ SAVING
   The game itself only gives passwords. Use save states to save anywhere. They are
   kept in the program's folder; keep that folder when you change to a new build.
 
+GOD MODE (FOR TEST RUNS)
+  Settings menu > GAME OPTIONS. Off by default; the choice is kept until you
+  change it. Hits throw the hero back but take no health. After spikes, lava or
+  a pit he is put back on the last firm ground and blinks for two seconds. The
+  clock can reach 00 without harm. While it is off, the game runs as before.
+
 REDUCED FLASHING
   Settings menu > ACCESSIBILITY, or the Mods page of the start window. Off by
   default. It softens sudden flashes of the whole screen; during one, the
@@ -44,15 +52,20 @@ REDUCED FLASHING
   the map and title are drawn as on the console, without the sharper Mode 7.
 
 CHECKED (by script, without a window, not on a Steam Deck)
-  Opening, title, map and part of the first stage: Windows and Linux programs
-  give the same pictures and sound. Settings menu: all pages, and the flashing
+  All 14 stages, one minute from the start of each: no crash. Opening, title, map
+  and the starts of eight stages compared with the Snes9x emulator: no drawing
+  fault found; sound compared on six. God mode: no life
+  lost by script in seven stages where it was tried.
+  Build 1 on Windows and Linux: same pictures and sound in the opening and in
+  part of the first stage. Settings menu: all pages, and the flashing
   choice is kept for the next start. Start window: drawn, finds the ROM.
   Reduced flashing on these routes: at Standard, the only visible change is a cut
   to black before the stage, which fades for about 0.2 seconds.
 
 NOT CHECKED YET
   A real screen, a real controller, how it sounds, speed on the Steam Deck, sleep
-  and wake, bosses, magic and every other stage. Not compared with an emulator.
+  and wake, bosses, the later parts of every stage. Build 2 has not been run
+  on Windows at all.
 
 CREDITS AND LICENCE
   Built on snesrecomp and recomp-ui by their authors; SDL 2 by its authors. The

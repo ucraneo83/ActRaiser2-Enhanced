@@ -26,6 +26,7 @@
  */
 
 #include "game_host.h"
+#include "god_mode.h"
 #include "quintet_menu.h"
 #include "game_rtl.h"
 #include "snesrecomp_rom_identity.h"  /* generated from rom_identity.txt */
@@ -44,7 +45,8 @@
 #endif
 
 extern const QmGame kMenuGame;
-static void MenuFrame(const SnesDesktopHostFrameStats *stats) { (void)stats; Qm_Frame(); }
+static void MenuFrame(const SnesDesktopHostFrameStats *stats) { (void)stats; Qm_Frame(); GodMode_Frame(); }
+static void Forget(void) { ReducedFlashingForget(); GodMode_Forget(); }
 
 SnesDesktopHostGame g_game_host = {
     .display_name        = "ActRaiser 2",
@@ -58,7 +60,7 @@ SnesDesktopHostGame g_game_host = {
     .game_info           = &kGameInfo,
     .num_players         = 1,
     /* No sram_path: the game keeps no battery save, only passwords. */
-    .on_reset            = ReducedFlashingForget,
+    .on_reset            = Forget,
     /* The settings menu: Select + L3, Escape or Insert. */
     .after_run_frame     = MenuFrame,
     .menu_hotkey         = SDLK_INSERT,

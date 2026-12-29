@@ -61,6 +61,24 @@ stand elsewhere. 21 of the differing pairs were looked at: same scenery, figures
 Island and the ice Palace only the moving background layer is a step further in one of the two. Not looked at: the other
 differing pairs. Not compared: Industen, Altheria, Modero, Death Field, the second Palace, Gratis.
 
+## Exact comparison on the game's own frame count
+
+`tools/gf_compare.py`: the buttons are tied to the game's counter at `$30` in both programs, so slowdown in one does not
+shift them. Memory every 200 game frames, a picture about every 60.
+
+| Route | Same pictures | Then |
+|---|---|---|
+| Demon's Cave | **all, to the end** (8,439 game frames, the last 3,600 or so of them play) | - |
+| Death Field | to game frame 6,100, and again from 7,780 (after a lost life) to the end at 8,773 | apart in between |
+| Industen (stage 1) | to game frame 4,976 | apart to the end at 6,751 |
+
+While the pictures are the same, all of the work memory is the same too (hero, enemies, health, clock, score), except
+for `$0148-$01CD`, old contents of the stack. So in these stretches damage, movement and enemies behave as in Snes9x.
+Industen and Death Field drift apart in slowdown. In Industen the first change after the last equal check is a press of B at 4,961, one
+frame before a slow one, and the jump then starts a step apart. Most likely the pad is read at another moment inside a
+slow frame; this was not proven. How long the two slow down in the same scene is close, not equal (6/7, 41/44, 98/98 extra
+frames per 500 while still close together).
+
 ## Sound
 
 `tools/sound_compare.py`: Snes9x against our build on the same buttons, in pieces of five seconds, on six routes from

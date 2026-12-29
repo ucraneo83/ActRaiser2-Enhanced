@@ -19,6 +19,48 @@ index 001b69cf..1e7fa2e3 100644
      file(GLOB _gen_sources CONFIGURE_DEPENDS "${gen_dir}/*.c")
      if(_gen_sources)
          if(SNESRECOMP_SETUP_HOST)
+diff --git a/runner/src/desktop/headless_capture.c b/runner/src/desktop/headless_capture.c
+index 50876d18..8676cd0f 100644
+--- a/runner/src/desktop/headless_capture.c
++++ b/runner/src/desktop/headless_capture.c
+@@ -357,8 +357,11 @@ void HeadlessCapture_Audio(const int16_t *samples, int frames, uint32_t frame) {
+ static uint8_t *g_hc_joypad_mark;
+ 
+ void HeadlessCapture_SetJoypadReadMark(uint8_t *mark) { g_hc_joypad_mark = mark; }
+-static int g_hc_clock_mode = -1;      /* -1 unresolved, 0 host frames, 1 game frames */
++static int g_hc_clock_mode = -1;      /* -1 unresolved, 0 host frames, 1 controller reads, 2 the game's counter */
+ static uint32_t g_hc_last_host, g_hc_game_frames;
++static uint32_t g_hc_counter_at;      /* clock mode 2: the counter's place in work RAM */
++static uint16_t g_hc_counter_last;
++extern uint8_t g_ram[0x20000];
+ static int g_hc_start_done;
+ static FILE *g_hc_clock_log;          /* SNESRECOMP_INPUT_CLOCK_LOG: "<host frame> <game frame>" per frame */
+ 
+@@ -366,6 +369,9 @@ static uint32_t hc_clock(uint32_t frame, bool tick) {
+   if (g_hc_clock_mode < 0) {
+     const char *e = getenv("SNESRECOMP_INPUT_CLOCK");
+     g_hc_clock_mode = (e && strcmp(e, "joypad") == 0) ? 1 : 0;
++    /* ram:ADDR (hex): a game frame is a step of the game's own 16-bit counter in work RAM. For games that go on
++     * reading the controllers in frames where their logic lags. */
++    if (e && strncmp(e, "ram:", 4) == 0) { g_hc_clock_mode = 2; g_hc_counter_at = strtoul(e + 4, NULL, 16) & 0x1FFFE; }
+     const char *lp = getenv("SNESRECOMP_INPUT_CLOCK_LOG");
+     if (lp && lp[0]) g_hc_clock_log = fopen(lp, "w");
+   }
+@@ -377,7 +383,13 @@ static uint32_t hc_clock(uint32_t frame, bool tick) {
+     if (e && e[0]) g_hc_game_frames = (uint32_t)strtoul(e, NULL, 10);
+   }
+   if (tick && frame != g_hc_last_host) {
+-    if (g_hc_joypad_mark && *g_hc_joypad_mark) g_hc_game_frames++;
++    if (g_hc_clock_mode == 2) {
++      const uint16_t now = (uint16_t)(g_ram[g_hc_counter_at] | g_ram[g_hc_counter_at + 1] << 8);
++      if (frame > 2 && now != g_hc_counter_last) g_hc_game_frames++;      /* frame 1 clears the memory */
++      g_hc_counter_last = now;
++    } else if (g_hc_joypad_mark && *g_hc_joypad_mark) {
++      g_hc_game_frames++;
++    }
+     if (g_hc_joypad_mark) *g_hc_joypad_mark = 0;
+     g_hc_last_host = frame;
+     if (g_hc_clock_log) fprintf(g_hc_clock_log, "%u %u\n", frame, g_hc_game_frames + 1);
 diff --git a/runner/src/desktop/host_api.h b/runner/src/desktop/host_api.h
 index d39a48b5..69e50d3e 100644
 --- a/runner/src/desktop/host_api.h
