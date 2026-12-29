@@ -88,7 +88,9 @@ it offers the password.
 1. Capture coverage while playing and rebuild with `--coverage`, to compile more of the game.
 2. Compare frames and sound with an emulator.
 3. Reach the other stages by password (public guides list them per stage and difficulty).
-4. Windows build, then a real window and gamepad.
+4. Steam Deck build (AppImage; snesrecomp has `tools/release/package_appimage.sh`, not tried here), with a real
+   window and gamepad. The user play-tests on the Deck and cannot test on Windows (2026-12-29).
+5. Windows build: checks on it are ours to run.
 
 ## Notes carried over from the BoF2 bring-up (sibling session)
 
