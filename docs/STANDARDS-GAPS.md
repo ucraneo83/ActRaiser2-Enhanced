@@ -27,15 +27,15 @@ The filter is recomp-ui's `src/recomp_flash_guard.h` and `src/common/recomp_flas
 credit). Read, not run. By its header it limits how far the picture's average colour moves from one shown frame to the
 next, tells a strobe from a scene cut, leaves calm frames unchanged and touches nothing the game can see.
 
-- Connect it to the finished picture, each frame counted once, and reset it after a reset or a loaded state. Working
-  example: U.N. Squadron, `~/UNSquadronSNESRecomp/src/reduced_flashing.c` and its `unsquadron.accessibility` package.
-  That work is not committed yet (2026-12-29): ask that session before copying, and credit it.
+- Connect it to the finished picture, each frame counted once, and reset it after a reset or a loaded state.
+  U.N. Squadron is writing the same connection (`~/UNSquadronSNESRecomp/src/reduced_flashing.c`), but it is not built or
+  tested yet (2026-12-29). Do not copy it: that session sends the commit and its measured result. Then credit it.
 - A switch in the Accessibility screen, **off by default** (user's rule, 2026-12-29); strengths Standard and Maximum.
 - List the real flashes: title and demo, magic, boss hits and deaths, stage changes. The trial covered only the opening,
   the menus and part of stage 1, and nobody looked for flashes there.
 - Test on those flashes with the switch off and on, from the same scripted route: brightness from frame to frame, and
   the filter's own count of limited frames. With the switch off the picture must be identical to a build without it.
-- Watch for: the filter judges the average of the whole picture, so a flash in only part of it may pass. Measure it.
+- Watch for: the filter judges the average of the whole picture, so small local flashes stay. Measure which ones, and say so in the README.
 - We add no flashing of our own.
 
 ## Desirable
