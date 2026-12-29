@@ -16,20 +16,27 @@ There is only a Linux trial build, run without a window, so nothing here is met 
 | Portable installation | open | config and saves beside the program or in the user's folder |
 | Save anywhere, save states | states written and loaded in the trial | menu; states kept across versions; the game itself only has passwords |
 | Text legible at 1280x800 | not checked | look at it on the Deck |
-| **Reduced flashing option** | **missing: no ready option found in snesrecomp** | see below |
+| **Reduced flashing option** | filter ready in recomp-ui and compiled into our build, but nothing calls it | connect it, add the switch, test; see below |
 | Documentation statement, licence | in the README | credit Quintet Recomp once its code is used |
 | Windows build stated as not run on real Windows hardware | in the plan | README and release notes |
 | Suspend / resume (Deck) | not checked | sleep and wake while playing; sound must come back |
 
 ### Reduced flashing
 
-- First list the flashes: title and demo, magic, boss hits and deaths, stage changes. The trial covered only the opening,
+The filter is recomp-ui's `src/recomp_flash_guard.h` and `src/common/recomp_flash_guard.c` (MIT, Matthew Stanley: keep the
+credit). Read, not run. By its header it limits how far the picture's average colour moves from one shown frame to the
+next, tells a strobe from a scene cut, leaves calm frames unchanged and touches nothing the game can see.
+
+- Connect it to the finished picture, each frame counted once, and reset it after a reset or a loaded state. Working
+  example: U.N. Squadron, `~/UNSquadronSNESRecomp/src/reduced_flashing.c` and its `unsquadron.accessibility` package.
+  That work is not committed yet (2026-12-29): ask that session before copying, and credit it.
+- A switch in the Accessibility screen, **off by default** (user's rule, 2026-12-29); strengths Standard and Maximum.
+- List the real flashes: title and demo, magic, boss hits and deaths, stage changes. The trial covered only the opening,
   the menus and part of stage 1, and nobody looked for flashes there.
-- Then a switch in the Accessibility screen that softens fast full-screen brightness changes in the finished picture,
-  **off by default** (user's rule, 2026-12-29). A comment in snesrecomp's `mod_runtime.cpp` names a photosensitivity filter as a use for a mod, but no such
-  filter was found there.
+- Test on those flashes with the switch off and on, from the same scripted route: brightness from frame to frame, and
+  the filter's own count of limited frames. With the switch off the picture must be identical to a build without it.
+- Watch for: the filter judges the average of the whole picture, so a flash in only part of it may pass. Measure it.
 - We add no flashing of our own.
-- Test: measure brightness from frame to frame on the same scripted route with the switch off and on.
 
 ## Desirable
 
