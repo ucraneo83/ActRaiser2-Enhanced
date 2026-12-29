@@ -9,3 +9,4 @@ ar2-recomp/
 build/
 /release/
 /work-pics/
+__pycache__/
