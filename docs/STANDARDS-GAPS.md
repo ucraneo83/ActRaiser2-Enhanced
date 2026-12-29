@@ -28,12 +28,13 @@ credit). Read, not run. By its header it limits how far the picture's average co
 next, tells a strobe from a scene cut, leaves calm frames unchanged and touches nothing the game can see.
 
 - Connect it to the finished picture, each frame counted once, and reset it after a reset or a loaded state.
-  Take U.N. Squadron's version from `~/UNSquadronSNESRecomp`, commit `87b2dc3` or newer (look before copying):
-  `src/reduced_flashing.c`, `src/flash_flicker.h` and `mods/preloaded/packages/unsquadron.accessibility`. Credit
-  U.N. Squadron, and Quintet Enhanced Recomp for `flash_flicker.h` (PolyForm Noncommercial). Tested on its own, not yet in a
-  build. Older commits (`15b41bc`, `412575c`) let slower flicker through, and the first also made lasting cuts fade.
-- What they measured with `87b2dc3`, full-screen test at 3 to 30 flashes a second: at most one large flash a second is
-  left; before it could be ten. With `15b41bc` and the switch off, their game was exactly the old build.
+  Nothing is copied yet. When we build it, take the versions current that day and ask both sessions if they are settled:
+  `D:\ClaudeCode\QuintetRecomp\shared\flash_flicker.h` (call `FlashFlicker_Apply()`; Quintet Enhanced Recomp, PolyForm
+  Noncommercial) and, for the connection, `src/reduced_flashing.c` and `mods/preloaded/packages/unsquadron.accessibility`
+  from `~/UNSquadronSNESRecomp`. Credit both. Not U.N. Squadron's `15b41bc`, `412575c` or `87b2dc3`: they faded lasting
+  cuts, let slower flicker through, or took ordinary fades for flicker.
+- What they measured (2026-12-29), full-screen test at 3 to 30 flashes a second: at most two large flashes in any second
+  are left; before it could be ten. Single fades to black and back are untouched at Standard. Tested on its own only.
   Their strobe test: `~/uns-roms/compare/strobe.c` (WSL).
 - Their two traps: the Mods state is read from the data folder (`mods/preloaded/state.toml`), not from beside the
   program; and crop black bars before measuring. If the game already has a `draw_frame` hook, call the filter from it.
