@@ -31,6 +31,29 @@ alternative to our own mode for players who already use it, not a dependency.
 - Widescreen (snesrecomp widescreen patterns; per-game artwork work).
 - Optional MSU-1 music if a player supplies a pack (player-supplied, not shipped).
 
+## 4. Colours from the title screen (approved by the user, 2026-12-29)
+
+Mockup: `D:\ClaudeCode\WSL-DIRECTOR\options-ui-mockup-actraiser2.html`. Not yet tried in a build.
+
+- **Launcher:** `assets/theme_game.ini`, passed as `THEME` in the project's `recomp_target_launcher_ui(...)`.
+  Its 16 names are the ones recomp-ui reads.
+- **Settings menu**, if we take over Quintet's `shared/quintet_menu.c` (its colours are `#define`s). Ask the Quintet
+  ReComps session first whether its per-game palette is done:
+
+| Entry | Colour | Entry | Colour |
+|---|---|---|---|
+| C_BG | #000000 | C_BLUE (arrows, values) | #42A6C6 |
+| C_STRIPE | #0D0C14 | C_GREEN (ON) | #A5E7C6 |
+| C_BG2 (selected row) | #420084 | frame | #AD0000 |
+| C_LIGHT | #FFFFFF | selected text | #FFFFFF |
+| C_MID | #848684 | C_RED ("press again to confirm") | #EF7D57, Quintet's own |
+| C_DIM | #A5A6C6 | C_SHADOW | open |
+| C_GOLD (title, help) | #E7E7C6 | | |
+
+Text contrast must stay at 4.5:1 or more. Calculated: values on the selected row 4.8, Quintet's red there about 4.9.
+On the selected row #848684 is not for text. #AD0000 on black is 2.8: frame only. In the launcher, muted text on a
+hovered control (#A5A6C6 on #214184) is 4.1: look for it in the first capture and change it if it occurs.
+
 ## Guardrails
 
 - Player supplies the ROM; we ship no game data; ROMs never leave the machine or go to GitHub.

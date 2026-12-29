@@ -11,7 +11,7 @@ There is only a Linux trial build, run without a window, so nothing here is met 
 | Windows and Steam Deck packages, Quintet's method | open | interpreter-only option, speed check, both packages |
 | Default controller map, playable at once | in snesrecomp (`[GamepadMap]`) | try with a real gamepad; default for A/B jump, X/Y attack |
 | Controller remapping | in snesrecomp (key and pad maps) | a screen for it in the game's menu |
-| Controller database, stick dead zone | dead zone in snesrecomp; no controller database found by a text search | confirm what SDL's own list covers |
+| Controller database, stick dead zone | dead zone in snesrecomp; the launcher (recomp-ui) reads a `gamecontrollerdb.txt` but ships none | decide whether to include one; try a real gamepad |
 | Correct aspect, 1280x800 | aspect choices in snesrecomp | look at it on the Deck |
 | Portable installation | open | config and saves beside the program or in the user's folder |
 | Save anywhere, save states | states written and loaded in the trial | menu; states kept across versions; the game itself only has passwords |
@@ -42,5 +42,5 @@ Assist mode: this is our planned difficulty mode (`DESIGN.md`). Achievements and
 
 ## Options menu
 
-Use the shared SETTINGS layout with the added Accessibility screen. Quintet's menu code is PolyForm Noncommercial, as is
+Use the shared SETTINGS layout with the added Accessibility screen, in the title screen's colours (`DESIGN.md`, 4). Quintet's menu code is PolyForm Noncommercial, as is
 snesrecomp, so it can be used here with the credit to Quintet Recomp and to NineKain (Soul Blazer's `sb_menu.c`).
