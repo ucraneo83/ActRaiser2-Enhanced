@@ -51,7 +51,40 @@ Pictures were judged by eye on frames 1-2 s apart, **not compared with an emulat
 speed, a real window or gamepad, bosses, any other stage.
 
 Speed, only a hint (one core shared with other jobs, software drawing at 1080p): opening 101 fps;
-stage run about 60 fps by CPU time.
+stage run about 60 fps by CPU time. Measured again 2026-12-29 without screenshots: 110-122 fps, see below.
+
+## Interpreter-only build (2026-12-29, ticket 2026-12-29-049): works, fast enough on this PC
+
+The kind of program we may hand out: no code made from the ROM is linked (native dispatches 0, 99.99 % of S-CPU cycles
+interpreted). Compared with the trial build on the same scripted routes, opening (1,800 frames) and map to stage 1
+(4,200 frames):
+
+| Point | Result |
+|---|---|
+| Pictures, every 100th frame | 60 of 60 byte-identical (54 of them different from each other) |
+| Sound | both WAV files byte-identical |
+| Speed, opening | 96-116 fps; trial build 135-154 (three runs each, one core, software drawing, no screenshots) |
+| Speed, map and stage 1 | 91-108 fps; trial build 110-122 |
+| Single frames, stage 1 (two runs) | mean 9.7-9.9 ms, 99 % under 16.3-17.3 ms, slowest 40 ms; 34 and 68 of 4,199 over the 16.64 ms of one frame |
+| Slowest second | 14 ms a frame on average |
+| Highest glibc asked for | 2.35, as Quintet's packages |
+
+The PC was shared with other jobs, and the slowest places differ between the two runs, so part of the slow frames is
+probably that. **Not tested:** the Steam Deck, a real window, boss fights and other stages (they may be heavier), and an
+emulator comparison: identical to the trial build does not mean identical to the console.
+
+Two source changes, kept in `patches/` for the pinned versions (snesrecomp `eab7bcb`, recomp-ui `d83b79f`):
+- `snesrecomp-interpreter-only.patch`: the option, method taken from Quintet Recomp (`tests/rc1.sh`).
+- `recomp-ui-sdl2-build.patch`: one word; that version's SDL2 launcher does not compile without it.
+
+```sh
+cd ~/ar2-recomp/projects/Actraiser2SNESRecomp      # patches applied in snesrecomp/ and recomp-ui/
+F="-include /mnt/d/ClaudeCode/QuintetRecomp/patches/glibc_compat.h"
+cmake -S . -B build-int -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
+   -DSNESRECOMP_SDL_BACKEND=SDL2 -DRECOMP_UI_SDL3=OFF -DSNESRECOMP_SDL3_FETCH=OFF \
+   -DSNESRECOMP_INTERPRETER_ONLY=ON "-DCMAKE_C_FLAGS=$F" "-DCMAKE_CXX_FLAGS=$F"
+ninja -C build-int -j2                             # under 2 minutes; ticket needed
+```
 
 ## Step 2: how to build
 
@@ -89,14 +122,13 @@ Packages follow the workspace guide `D:\ClaudeCode\WSL-DIRECTOR\BUILDS-WINDOWS-S
 method): Steam Deck and Windows, both built in WSL with `SNESRECOMP_INTERPRETER_ONLY=ON`, so the program holds no
 code made from the ROM. The routines compiled from the ROM are then **not** in the package; they only serve local builds.
 
-1. Interpreter-only build: our snesrecomp (`eab7bcb`) lacks the option; add it as in Quintet's `tests/rc1.sh`
-   (credit Quintet Recomp). Replay the stage 1 route and compare speed and frames with the trial build.
+1. ~~Interpreter-only build~~: done 2026-12-29, see above.
 2. Compare frames and sound with an emulator.
 3. Reach the other stages by password (public guides list them per stage and difficulty).
 4. Steam Deck **and** Windows packages, released together and equally important. The user play-tests on the Deck
    (real window and gamepad) and cannot test on Windows; we check what we can of the Windows build ourselves.
 5. README and release notes say plainly that the user has not run the Windows build.
-6. Only if the interpreter-only build is too slow: capture coverage, rebuild with `--coverage`, and settle first how
+6. Only if the interpreter-only build is too slow on the Deck: capture coverage, rebuild with `--coverage`, and settle first how
    such a build may reach the player (it is derived from the game).
 
 ## Notes carried over from the BoF2 bring-up (sibling session)

@@ -43,6 +43,8 @@ recomp `DerrickGold/ar-recomp`.
 This project is built **on top of snesrecomp**, which is licensed **PolyForm Noncommercial 1.0.0**;
 this project inherits that licence. Credit: the snesrecomp framework and its authors
 (RetroPortingToolKit / mstan).
+The launcher is **recomp-ui** (MIT, Matthew Stanley). The build option that leaves out all code made from
+the ROM follows **Quintet Recomp**'s method.
 
 What **this project adds** — the Enhanced difficulty/QoL layer and project tooling — was built
 with **Claude (Anthropic)** under the maintainer's supervision. All third-party licences and

@@ -8,7 +8,7 @@ There is only a Linux trial build, run without a window, so nothing here is met 
 
 | Requirement | State | What is left |
 |---|---|---|
-| Windows and Steam Deck packages, Quintet's method | open | interpreter-only option, speed check, both packages |
+| Windows and Steam Deck packages, Quintet's method | interpreter-only Linux build works, fast enough on this PC | both packages; speed on the Deck |
 | Default controller map, playable at once | in snesrecomp (`[GamepadMap]`) | try with a real gamepad; default for A/B jump, X/Y attack |
 | Controller remapping | in snesrecomp (key and pad maps) | a screen for it in the game's menu |
 | Controller database, stick dead zone | dead zone in snesrecomp; the launcher (recomp-ui) reads a `gamecontrollerdb.txt` but ships none | decide whether to include one; try a real gamepad |
@@ -17,7 +17,7 @@ There is only a Linux trial build, run without a window, so nothing here is met 
 | Save anywhere, save states | states written and loaded in the trial | menu; states kept across versions; the game itself only has passwords |
 | Text legible at 1280x800 | not checked | look at it on the Deck |
 | **Reduced flashing option** | filter ready in recomp-ui and compiled into our build, but nothing calls it | connect it, add the switch, test; see below |
-| Documentation statement, licence | in the README | credit Quintet Recomp once its code is used |
+| Documentation statement, licence | in the README | Quintet Recomp and recomp-ui credited in the README; licence files in the packages |
 | Windows build stated as not run on real Windows hardware | in the plan | README and release notes |
 | Suspend / resume (Deck) | not checked | sleep and wake while playing; sound must come back |
 

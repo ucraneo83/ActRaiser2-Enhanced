@@ -1,0 +1,11 @@
+--- a/src/common/launcher_platform_sdl2.c
++++ b/src/common/launcher_platform_sdl2.c
+@@ -317,7 +317,7 @@
+     SDL_GL_MakeCurrent(p->window, p->gl);
+     SDL_GL_SetSwapInterval(1);
+ 
+-    if (!test_hidden)
++    if (!launcher_test_hidden())
+         SDL_RaiseWindow(p->window);   // foreground + keyboard focus (gamepad/kbd nav)
+ 
+     launcher_platform_refresh_metrics(p);
