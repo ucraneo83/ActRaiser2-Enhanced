@@ -50,5 +50,5 @@ What **this project adds** — the Enhanced difficulty/QoL layer and project too
 with **Claude (Anthropic)** under the maintainer's supervision. All third-party licences and
 credits are kept as they are; this project makes no claim over the original game or its data.
 
-*(Nothing is published yet. Any public release, and any licence terms on it, go through the
-project's review/publishing process first.)*
+Full list of parts, authors and licences, including the settings menu that grew out of NineKain's work:
+[docs/CREDITS.md](docs/CREDITS.md). The ROM is never included: you need your own.
