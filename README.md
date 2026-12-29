@@ -9,14 +9,17 @@ first game — and (as of 2026-12-28) **no community recompilation or decompilat
 This project is a genuine, non-redundant native route for the sequel.
 
 > **Status: first trial build runs.** A Linux test build reaches the title and plays part of the
-> first stage (2026-12-28). No Windows build, nothing published. See **[docs/BRINGUP.md](docs/BRINGUP.md)**.
+> first stage (2026-12-28). No Windows build, nothing published. See **[docs/BRINGUP.md](docs/BRINGUP.md)**
+> and, for what a release still lacks, **[docs/STANDARDS-GAPS.md](docs/STANDARDS-GAPS.md)**.
 
 ## How it works — bring your own ROM
 
-The program recompiles the code **from your own ActRaiser 2 (USA) ROM**, locally, at build
-time. **We ship no game data, ever.** No ROM, no SNES graphics/audio, and no derived data is
-distributed by this project or committed to it. You supply a ROM you legally own; the build
-turns it into a native executable on your machine.
+You supply an ActRaiser 2 (USA) ROM you legally own, and the program plays the game from it.
+**We ship no game data, ever:** no ROM, no SNES graphics or audio, and no code made from the ROM.
+
+The planned Windows and Steam Deck packages therefore run the game's code through snesrecomp's
+interpreter. Local builds made from your own ROM can also compile the game's routines to native
+code; that is what the trial build does for part of the game. Such builds are not distributed.
 
 ## Enhanced value-add (planned — our own code)
 
