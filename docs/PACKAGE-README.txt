@@ -56,9 +56,9 @@ CHECKED (by script, without a window, not on a Steam Deck)
   and the starts of eight stages compared with the Snes9x emulator: no drawing
   fault found; sound compared on six. God mode: no life lost by script in the
   seven stages where it was tried; there, in Gratis, build 2 also gives the same
-  pictures on Windows and Linux. Build 1 on Windows and Linux: same pictures and sound in the opening and in
-  part of the first stage. Settings menu: all pages, and the flashing
-  choice is kept for the next start. Start window: drawn, finds the ROM.
+  pictures on Windows and Linux. Build 1 on Windows and Linux: same pictures and
+  sound in the opening and in part of the first stage. Settings menu: all pages,
+  and the choices are kept for the next start. Start window: drawn, finds the ROM.
   Reduced flashing on these routes: at Standard, the only visible change is a cut
   to black before the stage, which fades for about 0.2 seconds.
 
