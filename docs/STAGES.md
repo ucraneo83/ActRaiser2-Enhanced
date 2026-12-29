@@ -5,30 +5,30 @@ walks, jumps and strikes for a minute (3,600 frames) by a fixed random pattern, 
 buttons were then played in our Steam Deck program on this PC, without a window.
 
 All 14 ran to the end in our build: no crash, no interpreter step-cap stop, no picture fault seen on the contact sheet
-(pictures every 150 to 200 frames; not yet compared dot by dot).
+(pictures every 150 to 200 frames). Eight were then compared with Snes9x dot by dot, see "Pictures".
 
 | Stage | Place on the map (x, y) | Frames per second | Mean / 99 % / longest frame, ms | Slowest second, ms a frame |
 |---|---|---|---|---|
 | Industen | 700, 364 | 157 | not logged | not logged |
-| Benefic | 740, 268 | 147 | not logged | not logged |
+| Benefic | 740, 268 | 147 | 7.3 / 13.7 / 29.1 | 11.5 |
 | Altheria | 540, 330 | 170 | 5.8 / 10.8 / 31.6 | 8.4 |
 | Modero | 755, 554 | 170 | 5.8 / 10.7 / 16.0 | 8.3 |
-| Tortoise Island | 425, 348 | 153 | not logged | not logged |
+| Tortoise Island | 425, 348 | 153 | 7.9 / 13.8 / 31.1 | 11.6 |
 | Demon's Cave | 805, 500 | 159 | 6.2 / 11.6 / 19.3 | 8.7 |
 | Death Field | 220, 308 | 155 | 6.4 / 11.3 / 20.2 | 9.0 |
 | Almetha | 310, 244 | 158 | 6.3 / 11.4 / 17.3 | 8.6 |
-| Palace (ice) | 105, 508 | 137 | 7.2 / 22.7 / 43.8 | 17.1, on the map |
+| Palace (ice) | 105, 508 | 137, repeated 156 | 6.3 / 11.7 / 73.1 (repeat) | 9.5 (repeat) |
 | Palace (second visit) | 105, 508 | 159 | 6.2 / 11.2 / 22.8 | 9.1 |
 | Gratis | 300, 756 | 159 | 6.2 / 11.1 / 18.9 | 8.2 |
 | Stormrook | 230, 684 | 172 | 5.7 / 10.7 / 14.1 | 8.1 |
 | Tower of Souls | 530, 804 | 152 | 6.5 / 12.6 / 27.8 | 11.4 |
-| Death Heim | starts by itself | 147 | not logged | not logged |
+| Death Heim | starts by itself | 147 | 5.7 / 10.5 / 14.4 | 7.9 |
 
-A frame has 16.6 ms. The slow second of the ice Palace fell on the world map, where the other 13 runs of the same map were
-fast, and that run also lost processor time: probably another program on the PC, not checked. The Steam Deck is
-not measured.
+A frame has 16.6 ms. Benefic, Tortoise Island, the ice Palace and Death Heim were timed in a second run. The first run of
+the ice Palace had one slow second (17.1 ms) on the world map; it did not come back in the repeat, so it was probably
+another program on the PC. The Steam Deck is not measured.
 
-What this does not show: only the first screens of each stage, few enemies, no bosses, no sound comparison.
+What this does not show: only the first screens of each stage, few enemies, and no bosses.
 
 ## Flashes
 
@@ -37,12 +37,37 @@ and Tortoise Island were looked at and are scrolling past bright floors, not fla
 were not looked at one by one. Magic cast standing, crouching, running, jumping, flying, diving and looking up in
 Stormrook: no large change of the picture. Bosses and stage ends are not measured.
 
+## Pictures
+
+`tools/picture_compare.py`: a picture of our build every 60 frames, from power-on, against the best match among the Snes9x
+pictures up to 12 frames before and after. "Same" means that no dot has a colour channel more than 12 of 255 apart
+(the two programs turn the console's 32 shades into 256 slightly differently).
+
+| Route | Pictures | Same | Under 1 % of dots differ |
+|---|---|---|---|
+| Stormrook | 171 | 122 | 129 |
+| Death Heim | 133 | 129 | 132 |
+| Tower of Souls | 166 | 139 | 149 |
+| Almetha | 166 | 100 | 110 |
+| Palace (ice) | 172 | 108 | 127 |
+| Benefic | 161 | 103 | 103 |
+| Demon's Cave | 162 | 106 | 107 |
+| Tortoise Island | 166 | 144 | 149 |
+
+On every route no picture differs by more than 1 % before play begins: logo, opening, title, password, map, landing.
+In play the two games drift apart by a frame or more (they lag at different moments), and then hero, enemies or scrolling
+stand elsewhere. 20 of the differing pairs were looked at: same scenery, figures and colours, no drawing fault. In Tortoise
+Island and the ice Palace only the moving background layer is a step further in one of the two. Not looked at: the other
+differing pairs. Not compared: Industen, Altheria, Modero, Death Field, the second Palace, Gratis.
+
 ## Sound
 
-`tools/sound_compare.py storm`: title, map and Stormrook, 170 seconds, Snes9x against our build on the same buttons.
-In 32 of the 33 five-second pieces with sound the loudness is within 0.9 dB (mostly 0.1 to 0.2), the spectrum agrees to
-0.99 or better, and ours is 1 to 3 frames later (once 2 earlier). The last piece agrees less (0.8 dB quieter, curve 0.34): the two runs had
-probably drifted apart in play by then; not checked. Nobody has listened to it yet.
+`tools/sound_compare.py`: Snes9x against our build on the same buttons, in pieces of five seconds, on six routes from
+power-on (Stormrook, Death Heim, Tower of Souls, Demon's Cave, Almetha, ice Palace; 130 to 170 seconds each). Loudness is
+mostly within 0.3 dB and at most 1.1 dB apart, the spectra agree to 0.98 or better in all but one piece (Demon's Cave
+at 35 s, 0.93, a quiet passage), and the two stay within 6 frames of each other. The first sound (Enix logo) is 0.9 dB
+quieter in ours on every route. Where play has drifted apart the loudness curves agree less, as effects fall at other
+moments. Nobody has listened to it yet.
 
 ## Save states
 
