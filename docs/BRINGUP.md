@@ -20,7 +20,7 @@ crc32=4901f718        sha256=71bdd448a30b88725864e55594ebb67a118b1f197a3f9e5dd39
 - **HiROM, not LoROM** — the original brief/memory said "plain LoROM"; that was wrong (same
   correction pattern as BoF2). snesrecomp supports HiROM, so the bring-up is still clean.
 - **coprocessor=none** → no special chip, fully supported.
-- **sram_size_kb=0** → AR2 has no battery save (it's action-only); save states are a QoL add.
+- **sram_size_kb=0** → no battery save; the game records progress with **passwords** (seen in the trial).
 - **crc32 `4901f718` = the retail USA ROM** (No-Intro verified, SHA-1 `17C086F3…`, serial
   SNS-A8-USA). The brief's claim that `4901f718` is the "Godly Master" hack was a mislabel.
 
@@ -30,38 +30,65 @@ crc32=4901f718        sha256=71bdd448a30b88725864e55594ebb67a118b1f197a3f9e5dd39
 cd ~/snesrecomp
 python3 tools/new_project/probe_rom.py "/mnt/d/ClaudeCode/ActRaiser2-Enhanced/roms/ActRaiser 2 (USA).sfc"
 ```
-Expect `mapping=lorom`, `coprocessor=none`, `region=USA`, `checksum_valid=True`. If `coprocessor`
+Expect `mapping=hirom`, `coprocessor=none`, `region=USA`, `checksum_valid=True`. If `coprocessor`
 is anything but `none`, stop and check support before investing.
 
-## Step 2 — trial build to title + first act (HEAVY — needs a WSL Director ticket)
+## Trial result (2026-12-28, WSL Director ticket 2026-12-28-087): title and first stage REACHED
 
-This is a HEAVY run: request a ticket from the live **WSL Director** session
-(`REQUEST ActRaiser2 | HEAVY | ~60 | snesrecomp build_rom.sh scaffold+generate+compile+boot`),
-wait for `GRANTED`, and `RELEASE` when done. One heavy run machine-wide at a time; never kill
-another process — queue.
+Linux build in WSL at `~/ar2-recomp` (project `projects/Actraiser2SNESRecomp`). No Windows build yet.
 
-Exact command to fire on GRANTED (honours a 2-job limit, niced):
+| Point | Result |
+|---|---|
+| Enix logo, opening demo, story text, Mode 7 title | drawn, no fault seen |
+| High scores, attract-mode map | drawn |
+| New game, briefing, world map, password recorder | works |
+| First stage (Industen) | played by script for about 40 s: walk, jump, damage, score, timer |
+| Crashes / dispatch misses / interpreter step-cap stops | 0 / 0 / 0 |
+| Sound | not silent (peak -9 dB); **nobody has listened to it** |
+| Compiled share of S-CPU cycles | 68 % in the opening, 56 % in the run with stage 1; the rest is interpreted |
+
+Pictures were judged by eye on frames 1-2 s apart, **not compared with an emulator**. Not tested: real-time
+speed, a real window or gamepad, bosses, any other stage.
+
+Speed, only a hint (one core shared with other jobs, software drawing at 1080p): opening 101 fps;
+stage run about 60 fps by CPU time.
+
+## Step 2: how to build
+
+`build_rom.sh` stops in CMake here: SDL3 wants the XTEST development package. Without installing it, let the
+script fail, then finish from the generated project:
 
 ```sh
-export PATH="$HOME/.cargo/bin:$PATH"
-export CMAKE_BUILD_PARALLEL_LEVEL=2
-export CARGO_BUILD_JOBS=2
+export PATH="$HOME/.cargo/bin:$PATH" CMAKE_BUILD_PARALLEL_LEVEL=1 CARGO_BUILD_JOBS=1
 cd ~/snesrecomp
-nice -n 15 tools/build_rom/build_rom.sh \
-   --rom "/mnt/d/ClaudeCode/ActRaiser2-Enhanced/roms/ActRaiser 2 (USA).sfc" \
-   --name ActRaiser2 --work ~/ar2-recomp
+nice -n 19 taskset -c 7 tools/build_rom/build_rom.sh --name ActRaiser2 --work ~/ar2-recomp \
+   --rom "/mnt/d/ClaudeCode/ActRaiser2-Enhanced/roms/ActRaiser 2 (USA).sfc"
+P=~/ar2-recomp/projects/Actraiser2SNESRecomp
+nice -n 19 cmake -S $P -B $P/build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+   -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DSDL_X11_XTEST=OFF
+nice -n 19 cmake --build $P/build --parallel 1
 ```
 
-`build_rom.sh` scaffolds the project, seeds the compile list from the ROM (vector descent +
-start-up RAM), keeps uncovered routines interpreted, runs the stack-idiom pass, and builds with
-CMake/Ninja. It prints the project path and the run command at the end. The `--work` dir is not
-committed (holds the ROM-derived project).
+About 9 minutes in all on one core. Needs a WSL Director ticket. Static seeding found 113 routines
+(5,326 instructions, 0 jump tables); 3 were set to interpreted because their control flow depends on data.
 
-## Step 3 — boot check
+## Step 3: scripted runs without a window
 
-Run the produced executable under WSLg, screenshot the title and the first action stage, and
-compare against a reference. For a fuller bring-up later, feed a coverage capture
-(`--coverage`) from an interpreter run.
+`~/ar2-recomp/run.sh NAME FRAMES EVERY SCRIPT ["--load-state FILE"]` runs with `SDL_VIDEODRIVER=dummy`,
+`OutputMethod = SDL-Software`, `--unpaced`, and writes PNG frames and a WAV. PNGs are 6 MB each: delete them.
+`s12.txt` with `map.sav` (state on the world map) goes from the map into Industen and plays it.
+Check that the log says `script: loaded N entries`; without it the run had no input.
+
+Map controls seen: d-pad moves the palace, R zooms out, A or B acts on the place below it. Over the town it
+only gives information; **Industen is the landmark in the forest west of the town**. Outside any named place
+it offers the password.
+
+## Next
+
+1. Capture coverage while playing and rebuild with `--coverage`, to compile more of the game.
+2. Compare frames and sound with an emulator.
+3. Reach the other stages by password (public guides list them per stage and difficulty).
+4. Windows build, then a real window and gamepad.
 
 ## Notes carried over from the BoF2 bring-up (sibling session)
 
