@@ -93,9 +93,9 @@ code made from the ROM. The routines compiled from the ROM are then **not** in t
    (credit Quintet Recomp). Replay the stage 1 route and compare speed and frames with the trial build.
 2. Compare frames and sound with an emulator.
 3. Reach the other stages by password (public guides list them per stage and difficulty).
-4. Steam Deck package, then a real window and gamepad. The user play-tests on the Deck and cannot test on
-   Windows (2026-12-29).
-5. Windows package: checks on it are ours to run.
+4. Steam Deck **and** Windows packages, released together and equally important. The user play-tests on the Deck
+   (real window and gamepad) and cannot test on Windows; we check what we can of the Windows build ourselves.
+5. README and release notes say plainly that the user has not run the Windows build.
 6. Only if the interpreter-only build is too slow: capture coverage, rebuild with `--coverage`, and settle first how
    such a build may reach the player (it is derived from the game).
 
