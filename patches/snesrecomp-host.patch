@@ -52,10 +52,10 @@ index 322e0e8a..7ec02512 100644
    free(kvs);
    free(data);
 diff --git a/runner/src/desktop/headless_capture.c b/runner/src/desktop/headless_capture.c
-index 50876d18..8676cd0f 100644
+index 50876d18..7f80a62e 100644
 --- a/runner/src/desktop/headless_capture.c
 +++ b/runner/src/desktop/headless_capture.c
-@@ -357,8 +357,11 @@ void HeadlessCapture_Audio(const int16_t *samples, int frames, uint32_t frame) {
+@@ -357,8 +357,46 @@ void HeadlessCapture_Audio(const int16_t *samples, int frames, uint32_t frame) {
  static uint8_t *g_hc_joypad_mark;
  
  void HeadlessCapture_SetJoypadReadMark(uint8_t *mark) { g_hc_joypad_mark = mark; }
@@ -64,11 +64,46 @@ index 50876d18..8676cd0f 100644
  static uint32_t g_hc_last_host, g_hc_game_frames;
 +static uint32_t g_hc_counter_at;      /* clock mode 2: the counter's place in work RAM */
 +static uint16_t g_hc_counter_last;
++
++/* SNESRECOMP_INPUT_SYNC=ADDR:V1@N1+A=W+B=X,V2@N2,... (N decimal, the rest hex; the + parts may be missing): when the word at ADDR in work RAM changes for the k-th time and
++ * is now Vk, the count of game frames goes to Nk, and the words at A, B, ... (the game's own counters) are set to W, X. For replays of buttons found in another emulator: background loading
++ * waits for the sound processor and can end one refresh sooner or later; at the next room both count alike again. */
++static uint32_t hc_sync(uint32_t n, uint8_t *ram) {
++  static const char *next;
++  static int on = -1;
++  static uint32_t at;
++  static uint16_t last;
++  if (on < 0) {
++    const char *e = getenv("SNESRECOMP_INPUT_SYNC"), *c = e ? strchr(e, ':') : NULL;
++    on = c != NULL;
++    if (on) { at = (uint32_t)strtoul(e, NULL, 16) & 0x1FFFE; next = c + 1; }
++  }
++  if (!on) return n;
++  const uint16_t now = (uint16_t)(ram[at] | ram[at + 1] << 8);
++  if (now == last || !n) { last = now; return n; }
++  last = now;
++  char *end;
++  const unsigned long value = strtoul(next, &end, 16);
++  if (*end != '@') { on = 0; return n; }                    /* no more */
++  const uint32_t to = (uint32_t)strtoul(end + 1, &end, 10);
++  if (value != now) { fprintf(stderr, "[input sync] %x at %u, expected %lx: stopped\n", now, n, value); on = 0; return n; }
++  while (*end == '+') {
++    const uint32_t a = (uint32_t)strtoul(end + 1, &end, 16) & 0x1FFFF;
++    if (*end != '=' || a >= 0x1FFFF) break;
++    const unsigned long w = strtoul(end + 1, &end, 16);
++    ram[a] = (uint8_t)w;
++    ram[a + 1] = (uint8_t)(w >> 8);
++    if (a == g_hc_counter_at) g_hc_counter_last = (uint16_t)w;
++  }
++  next = *end == ',' ? end + 1 : end;
++  if (to != n) fprintf(stderr, "[input sync] %x: game frame %u counts as %u\n", now, n, to);
++  return to;
++}
 +extern uint8_t g_ram[0x20000];
  static int g_hc_start_done;
  static FILE *g_hc_clock_log;          /* SNESRECOMP_INPUT_CLOCK_LOG: "<host frame> <game frame>" per frame */
  
-@@ -366,6 +369,9 @@ static uint32_t hc_clock(uint32_t frame, bool tick) {
+@@ -366,6 +404,9 @@ static uint32_t hc_clock(uint32_t frame, bool tick) {
    if (g_hc_clock_mode < 0) {
      const char *e = getenv("SNESRECOMP_INPUT_CLOCK");
      g_hc_clock_mode = (e && strcmp(e, "joypad") == 0) ? 1 : 0;
@@ -78,7 +113,7 @@ index 50876d18..8676cd0f 100644
      const char *lp = getenv("SNESRECOMP_INPUT_CLOCK_LOG");
      if (lp && lp[0]) g_hc_clock_log = fopen(lp, "w");
    }
-@@ -377,7 +383,13 @@ static uint32_t hc_clock(uint32_t frame, bool tick) {
+@@ -377,7 +418,14 @@ static uint32_t hc_clock(uint32_t frame, bool tick) {
      if (e && e[0]) g_hc_game_frames = (uint32_t)strtoul(e, NULL, 10);
    }
    if (tick && frame != g_hc_last_host) {
@@ -87,6 +122,7 @@ index 50876d18..8676cd0f 100644
 +      const uint16_t now = (uint16_t)(g_ram[g_hc_counter_at] | g_ram[g_hc_counter_at + 1] << 8);
 +      if (frame > 2 && now != g_hc_counter_last) g_hc_game_frames++;      /* frame 1 clears the memory */
 +      g_hc_counter_last = now;
++      g_hc_game_frames = hc_sync(g_hc_game_frames, g_ram);
 +    } else if (g_hc_joypad_mark && *g_hc_joypad_mark) {
 +      g_hc_game_frames++;
 +    }

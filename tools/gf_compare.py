@@ -22,13 +22,19 @@ EXE = os.environ.get('AR2_EXE', os.path.expanduser(
     '~/ar2-recomp/projects/Actraiser2SNESRecomp/build-deck/Actraiser2SNESRecomp'))
 
 
+ROOM = 0x51a
+COUNTERS = 0x30, 0xa8a              # the only values that differed in Benefic after a loading that ended a refresh later
+
+
 def count(g):
     return g.ram(0x30) | g.ram(0x31) << 8
 
 
 def script_of(g, held):
-    """The route's buttons per game frame: [(game frame, buttons)], and the number of game frames."""
-    n, last, out = 0, None, []
+    """The route's buttons per game frame: [(game frame, buttons)], the number of game frames, and at which of them the
+    room changed: there our build's count and the game's two running counters are put right (SNESRECOMP_INPUT_SYNC), because
+    loading ends a refresh sooner or later in one of the two programs. Without such a difference it changes nothing."""
+    n, last, out, room, rooms = 0, None, [], None, []
     for b, k in held:
         for _ in range(k):
             g.run(1, *b)
@@ -38,7 +44,11 @@ def script_of(g, held):
                 if not out or out[-1][1] != b:
                     out.append((n, b))
             last = c
-    return out, n
+            r = g.ram(ROOM) | g.ram(ROOM + 1) << 8
+            if r != room and n:
+                rooms.append(f'{r:x}@{n}' + ''.join(f'+{a:x}={g.ram(a) | g.ram(a + 1) << 8:x}' for a in COUNTERS))
+            room = r
+    return out, n, rooms
 
 
 def play(g, script, end, seen, took):
@@ -71,7 +81,7 @@ def main():
     for d in ('ref', 'our', 'cap', 'data'):
         os.makedirs(os.path.join(out, d))
     g.power_on()
-    script, end = script_of(g, json.load(open(g.path(name + '_walk.s9x.json'))))
+    script, end, rooms = script_of(g, json.load(open(g.path(name + '_walk.s9x.json'))))
     with open(out + '/script.txt', 'w') as s:
         s.writelines(f"{n} {'+'.join(x.upper() for x in b) or '-'}\n" for n, b in script)
     marks = range(step, end, step)
@@ -83,13 +93,16 @@ def main():
     env = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy', SNESRECOMP_INPUT_CLOCK='ram:30',
                AR2_TEST_STEADY=os.environ.get('STEADY', '0'),
                SNESRECOMP_RAM_SAVE=f'{out}/our:' + ','.join(map(str, marks)),
-               SNESRECOMP_INPUT_CLOCK_LOG=out + '/clock.txt', SNESRECOMP_EXIT_AFTER_GAME_FRAME=str(end))
+               SNESRECOMP_INPUT_SYNC=f'{ROOM:x}:' + ','.join(rooms), SNESRECOMP_INPUT_CLOCK_LOG=out + '/clock.txt', SNESRECOMP_EXIT_AFTER_GAME_FRAME=str(end))
     with open(out + '/run.log', 'w') as log:
         r = subprocess.run(['nice', '-n', '15', EXE, '--rom', ROM, '--no-launcher', '--data-dir', out + '/data',
                             '--config', out + '/data/config.ini', '--input-script', out + '/script.txt',
                             '--capture-out', out + '/cap', '--capture-size', '256x224', '--capture-every', '60',
                             '--exit-at-frame', str(end * 2 + 4000), '--unpaced'], env=env, stdout=log, stderr=log)
 
+    for line in open(out + '/run.log', errors='replace'):
+        if line.startswith('[input sync]'):
+            print(line.strip())
     host = {}                                       # host frame -> game frame played in it
     for line in open(out + '/clock.txt'):
         h, n = map(int, line.split())

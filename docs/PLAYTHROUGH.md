@@ -3,6 +3,7 @@
 | Stage | Snes9x core | Our build, same buttons | Date |
 |---|---|---|---|
 | Industen | beaten from New Game, buttons only, God mode on | the same: all 267 compared pictures, memory and slowdown, 15,643 game frames, to the words after the stage; pictures looked at, no mistake seen | 2026-12-29 |
+| Benefic | beaten, buttons only, God mode on: 20 health, 3 lives | the same from the stage's start to the words after it: every compared picture (one has 0.1 % of its dots different), memory and slowdown, to game frame 30,561; pictures looked at, no mistake seen | 2026-12-30 |
 
 The test is mechanical (user's rule): God mode on, go through everything and look at the pictures. "The same": no compared
 picture (about one every 60 game frames) has a dot more than 12 of 255 apart, as in `STAGES.md`; in memory only leftovers on
@@ -14,6 +15,8 @@ cloud session, does not hold in this PC's Snes9x and was replaced. Nobody has li
 - `tools/fastcore.c`, `tools/fast.py`: the Snes9x core without pictures and sound, about 3,000 frames a second. Build
   the first with the command in its second line.
 - `tools/explore.py`: finds ways through a stage by itself, with buttons only.
+- `tools/level_map.py`: a picture of a whole room out of the screens of a search. Waypoints read off it (`GUIDE`, see
+  `tools/explore.py`) take the search on in minutes where it stood still before.
 - `tools/playthrough.py`: plays the stages in turn and keeps `pt_STAGE.s9x` in `~/ar2-recomp/ref`. The archive of a search is
   kept in `x_STAGE.pkl` and taken up again after a stop.
 - `routes/playthrough.txt`: the buttons so far, from power-on. `tools/route.py import FILE NAME` turns them back into a state,
@@ -28,9 +31,17 @@ archive is kept.
 
 - `$0953` health of the enemy last hit, `$0955` its maximum (8 and more: mid-boss or boss); `$051A` = 10 on the map.
 - A jump goes 48 dots high from standing, 80 after a run. The wings sink about 1:1 to the side; Up only slows them.
-- Benefic: up the ledges on the right to the high leaf, back left along the high ledges, then a snake as mid-boss at
-  about (900, 180) with 16 health. Second room (`$051A` = 23): the slope up to the right; the stage boss is a giant snail
-  at about (1350, 150) with 20 health, whose head comes out only now and then; no hit on it has counted yet.
+- The objects of a stage hang in a chain: `$087F` the first, `$087D` the last, `+$2C` the next, `+$2E` the one before; the free
+  slots are a small stack at `$78`. Every step the routine at `C0:9765` follows the chain, so a circle in it ends the game.
+  God mode made one until build 8, by bringing back the hero's old links (`tools/test_god_rescue.py`, `routes/god_rescue.txt`).
+- The hero is in the air when bit $0200 of `$1036` is set. The camera is at `$0538` and `$053C`.
+- On the map the game loads in the background, which takes as long as the sound processor needs: on the way to Benefic it
+  ended one refresh sooner in Snes9x than in our build, and from then on all buttons came one step off. Neither is wrong.
+  `tools/gf_compare.py` therefore puts our build's count and the game's two running counters (`$30`, `$0A8A`) right at
+  every change of room (`SNESRECOMP_INPUT_SYNC`); nine pictures of the map's spin before it are a few steps apart.
+- Benefic: up the ledges on the right to the high leaf, back left along the high ledges, over the vine to the upper left,
+  then right along the top to a snake as mid-boss at about (900, 180) with 16 health. Second room (`$051A` = 23): the slope up to the right; the stage boss is a giant snail
+  at about (1350, 150) with 20 health, whose head comes out only now and then: only then do hits count.
 - Slowdown (measured 2026-12-29): the main loop (`C0:8080`) turns the refresh interrupt off while it works and on again
   before it waits, so in slowdown too one interrupt belongs to one step, except in one small window: the wait
   (`C0:BDDC`) first reads `$4210`, and a refresh between switching the interrupt on and that read runs the interrupt but

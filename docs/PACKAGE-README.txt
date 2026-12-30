@@ -3,6 +3,9 @@ ACTRAISER 2 ENHANCED - PC AND STEAM DECK PORT
 
 Builds (CRC32 of the program)
   Build @BUILD@, @DATE@: Windows @WIN@, Steam Deck @DECK@
+    God mode: a rescue after a deadly hit could make the game crash some seconds
+    later (builds 2 to 8). Corrected. Without God mode nothing changes.
+  Build 8, 2026-12-30: Windows 33A93FCD, Steam Deck 859BA1E2
     Menu: Select + Start held for a second opens it; L2 and R2 can be chosen as
     buttons; the dead zone chosen there counts; holding left or right turns a
     switch once. A second controller also plays the game. Settings files are no

@@ -1,9 +1,9 @@
 # Android APK: assessment and plan
 
 Rule (user, 2026-12-29): recomps and ports also ship an Android APK, without the ROM or any game data.
-**Practical for this project.** Written on 2026-12-29, last changed on 2026-12-30. **Build 8 is built, signed and checked
+**Practical for this project.** Written on 2026-12-29, last changed on 2026-12-30. **Build 9 is built, signed and checked
 by file, but no build has ever been started on an Android device, nor in the emulator.** Windows and Steam Deck have a build
-8 of the same program. Builds 1 to 7 lack the licence texts of the launcher's fonts and of Dear ImGui.
+9 of the same program. In builds up to 8, God mode can make the game crash. Builds 1 to 7 lack the licence texts of the launcher's fonts and of Dear ImGui.
 Build 3 is withdrawn: see "Controllers".
 
 ## What is already there

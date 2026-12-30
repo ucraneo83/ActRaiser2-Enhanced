@@ -27,6 +27,7 @@ enum {
     kHudRedraw = 0x9a,      /* bit $20: draw the health again */
     kSlotSize = 0x30,
     kX = 0, kY = 2, kState = 4, kMove = 6,          /* in the slot */
+    kLinks = 0x2c, kLinksEnd = 0x30,                /* the objects before and after him in the game's chain */
     kUnhurt = 0x1102e,                              /* frames in which he cannot be hit */
 };
 enum { kDying = 0x0100, kHidden = 0x0040, kOffScreen = 0x8000, kInAir = 0x0200 };
@@ -67,6 +68,14 @@ static void remember(int x, int y, int firm) {
     for (int i = 0; i < 4; i++) memcpy(s->slot[i], g_ram + kPart[i] + kHeroSlot, kSlotSize);
 }
 
+/* Everything but his links: other objects have come and gone since, and an old link makes the game hand out a slot that
+ * is in use; a little later its chain of objects runs in a circle and the game crashes (builds 2 to 8). */
+static void put_back(const Spot *s) {
+    for (int i = 0; i < 4; i++)
+        for (int k = 0; k < kSlotSize; k++)
+            if (i || k < kLinks || k >= kLinksEnd) g_ram[kPart[i] + kHeroSlot + k] = s->slot[i][k];
+}
+
 void GodMode_Frame(void) {
     if (!s_on) return;
     const int full = get(kHealthFull);
@@ -80,8 +89,7 @@ void GodMode_Frame(void) {
     if (s_spots && ((state & kDying) || (get(kHealth) == 0 && (state & kOffScreen)))) {
         /* Dead again at once: that ground does not hold (a falling platform). Take the one before. */
         if (s_since < 150 && s_spots > 1) s_spots--;
-        const Spot *s = &s_spot[s_spots - 1];
-        for (int i = 0; i < 4; i++) memcpy(g_ram + kPart[i] + kHeroSlot, s->slot[i], kSlotSize);
+        put_back(&s_spot[s_spots - 1]);
         put(kHeroSlot + kUnhurt, 120);
         fill_up(full);
         s_since = s_still = s_known = 0;

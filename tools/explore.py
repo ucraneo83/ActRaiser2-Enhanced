@@ -18,7 +18,7 @@ sys.setrecursionlimit(100000)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from fast import Fast, mask  # noqa: E402
 
-HERO, HX, HY, HSTATE = 0x649, 0x1030, 0x1032, 0x1034
+HERO, HX, HY, HSTATE, HMOVE = 0x649, 0x1030, 0x1032, 0x1034, 0x1036
 LIVES, HP, HPMAX, ROOM, ROOM2, TIMER, BOSS = 0x91b, 0x91d, 0x91f, 0x518, 0x51a, 0x94d, 0x953
 R, L, U, D, B, Y = (mask(x) for x in ('right', 'left', 'up', 'down', 'b', 'y'))
 
@@ -68,7 +68,7 @@ def cell(f, won):
     h, q = boss(f), 24
     if h:
         q = 48
-    air = f.w(HSTATE) >> 9 & 1
+    air = f.w(HMOVE) >> 9 & 1
     return (f.w(ROOM), f.w(ROOM2), won, -h if h else -99, f.s(HX) // q, f.s(HY) // q, air, 0 if h else (f.w(HP) + 4) // 5)
 
 
@@ -147,6 +147,23 @@ def work(job):
 HERO_SLOT = 0x1030
 
 
+# Waypoints seen on a picture of the room (tools/level_map.py): GUIDE="23:700,580;630,530" = in room 23 ($051A) first to
+# x 700, y 580, then on. The search then mostly goes on from the places nearest to the first point not reached yet.
+GUIDE = {}
+for part in filter(None, os.environ.get('GUIDE', '').split('/')):
+    GUIDE[int(part.split(':')[0])] = [tuple(map(int, p.split(','))) for p in part.split(':')[1].split(';')]
+
+
+def pull(ks, room):
+    """How much a place is preferred: a factor for each"""
+    far = lambda k, p: max(abs(k[4] * 24 + 12 - p[0]), abs(k[5] * 24 + 12 - p[1]))
+    for p in GUIDE.get(room, []):
+        d = [far(k, p) for _, k in ks]
+        if min(d) > 30:
+            return [.03 + 2 ** ((min(d) - x) / 40) for x in d]
+    return [1] * len(ks)
+
+
 def choose(arch, rooms, low, r):
     """The place to go on from: mostly in the newest part of the stage, but the last fights are played again and again
     for a better health at their end. With God mode health does not matter: only the newest fight, mostly its last steps."""
@@ -173,8 +190,8 @@ def choose(arch, rooms, low, r):
     if not ks:
         return r.choice(fight)
     n = len(arch)
-    return r.choices(ks, [(1 + arch[k][5]) ** -.8 * (.1 + (arch[k][0] / 20) ** 1.5) * (.08 + 2 ** ((i - n) / 40)) * (.5 if k[6] else 1)
-                          for i, k in ks])[0][1]
+    return r.choices(ks, [(1 + arch[k][5]) ** -.8 * (.1 + (arch[k][0] / 20) ** 1.5) * (.08 + 2 ** ((i - n) / 40)) * ((.12 if q[1] in GUIDE else .5) if k[6] else 1) * w
+                          for (i, k), w in zip(ks, pull(ks, q[1]))])[0][1]
 
 
 def explore(state, seconds, workers=2, log=print, stop=None, seed=0, keep=None):
@@ -195,6 +212,8 @@ def explore(state, seconds, workers=2, log=print, stop=None, seed=0, keep=None):
         log('goes on with', len(arch), 'cells')
     r, t0, total, last = random.Random(seed), time.time(), 0, time.time()
     kept = last
+    if GUIDE:
+        log('waypoints', GUIDE)
     with pool:
         busy = []
         while time.time() - t0 < seconds:
