@@ -1,8 +1,8 @@
 # Android APK: assessment and plan
 
 Rule (user, 2026-12-29): recomps and ports also ship an Android APK, without the ROM or any game data.
-**Practical for this project.** Written on 2026-12-29. **Build 4
-(APK CRC32 8203A65C) is built, signed and checked by file, but no build has ever been started on an Android device.**
+**Practical for this project.** Written on 2026-12-29. **Build 5
+(APK CRC32 593B35B8) is built, signed and checked by file, but no build has ever been started on an Android device.**
 The program in it is build 2's plus the Android part and the menu's controller fixes; there is no Windows or Steam Deck
 build with those fixes yet. Build 3 is withdrawn: see "Controllers".
 
@@ -34,7 +34,7 @@ build with those fixes yet. Build 3 is withdrawn: see "Controllers".
 |---|---|---|
 | 1 | Compile the program as `libmain.so` for arm64 (phones) and x86_64 (emulator), with SDL2 | links without errors |
 | 2 | App: data folder in the app's private storage; launcher pictures, fonts and mods unpacked from the APK at first start | the launcher opens |
-| 3 | Choose the ROM with Android's file picker; copy it into private storage; same identity check as on PC | a wrong file is refused, the right one starts |
+| 3 | Choose the ROM with Android's file picker, as it is or **inside a zip file** (user, 2026-12-29: "All android apks shpuld support zip files like quintet"), found by checksum; copy it into private storage | a wrong file is refused, the right one starts. The search passes `tools/test_rom_file.sh` on a PC (13 cases, 2026-12-29); in the app from build 5 |
 | 4 | Into the background: pause, silence, save battery RAM and a state; continue on return, also after Android closed the app | tested by script in an emulator, or stated as not tested |
 | 5 | Controller works at once, in the game and in the menus; all 12 game buttons can be remapped (CONTROLS), saved at once. **Required** (user, 2026-12-29); on-screen buttons are an extra | see "Controllers" |
 | 6 | GOD MODE and reduced flashing in GAME OPTIONS, off by default; correct picture shape | same menu as on PC |

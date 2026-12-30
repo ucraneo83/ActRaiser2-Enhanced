@@ -8,7 +8,7 @@ This project stands on other people's work.
 | [recomp-ui](https://github.com/mstan/recomp-ui) by Matthew Stanley | the start window, and the flash filter behind "Reduced flashing" | MIT; carries Dear ImGui, stb and tinyfiledialogs with their own licences |
 | [SDL 2](https://www.libsdl.org) | picture, sound, controllers | zlib |
 | Lato, Noto Sans Symbols 2, OpenMoji | fonts of the start window | SIL OFL 1.1 (Lato, Noto), CC BY-SA 4.0 (OpenMoji) |
-| Settings menu, flicker detector, glibc header, build method | from the Quintet Enhanced Recomp project; the menu grew out of soulblazerecomp's by [NineKain](https://github.com/NineKain/soulblazerecomp) | PolyForm Noncommercial 1.0.0 |
+| Settings menu, flicker detector, glibc header, build method, the way the Android app finds a ROM in a zip | from the Quintet Enhanced Recomp project; the menu grew out of soulblazerecomp's by [NineKain](https://github.com/NineKain/soulblazerecomp) | PolyForm Noncommercial 1.0.0 |
 | How the menu and the flash filter are connected, the menu's controller fixes (Select + Start, L2 and R2), Android's false controllers | from the U.N. Squadron recomp of the same maintainer | PolyForm Noncommercial 1.0.0 |
 
 What this project adds was built with Claude, from Anthropic, under the maintainer's supervision.

@@ -5,12 +5,13 @@ NOT YET RUN ON A REAL ANDROID DEVICE. It was built and checked on a PC only: it 
 
 What you need
   - Android 9 or newer, 64-bit (arm64).
-  - Your own copy of ActRaiser 2 (USA) as a .sfc or .smc file. The app contains no ROM and no game data.
+  - Your own copy of ActRaiser 2 (USA), as it is (.sfc, .smc) or inside a zip file. The app finds it by its
+    checksum, so the file's name does not matter. The app contains no ROM and no game data.
     CRC32 of the right file: 4901F718
 
 Install and start
   1. Open ActRaiser2-Android.apk on the phone and allow the installation when Android asks.
-  2. In the launcher, choose your ROM file. The app keeps its own copy, so this is needed only once.
+  2. In the launcher, choose your ROM file or the zip it is in. The app keeps its own copy, so this is needed only once.
   3. Play. The app asks for no permissions and does not use the internet.
 
 Controls

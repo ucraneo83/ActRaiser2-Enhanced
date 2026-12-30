@@ -6,19 +6,19 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.res.AssetManager;
-import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.provider.OpenableColumns;
 import android.util.Log;
 import android.view.KeyEvent;
 import android.view.InputDevice;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Toast;
 
 import org.libsdl.app.SDLActivity;
 
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -197,23 +197,30 @@ public class ActRaiser2Activity extends SDLActivity {
         }).start();
     }
 
+    /** The path of the ROM in the app's own folder, or "" when it is not in the chosen file. */
     private String fetch(Uri uri) {
-        String name = "game.sfc";
-        try (Cursor c = getContentResolver().query(uri, new String[] {OpenableColumns.DISPLAY_NAME}, null, null, null)) {
-            if (c != null && c.moveToFirst() && c.getString(0) != null) name = c.getString(0);
-        } catch (RuntimeException e) {
-            Log.w(TAG, "the chosen file has no name", e);
-        }
-        name = name.replaceAll("[^A-Za-z0-9 ._()\\[\\]!-]", "_").replaceAll("^\\.+", "_");
-        File folder = new File(getFilesDir(), "roms");
-        File to = new File(folder, name);
+        File folder = new File(getFilesDir(), "roms"), chosen = new File(getCacheDir(), "chosen"), to = new File(folder, RomFile.NAME);
         try (InputStream in = getContentResolver().openInputStream(uri)) {
-            if (in == null || (!folder.isDirectory() && !folder.mkdirs())) return "";
-            copy(in, to);
+            if (in == null || (!folder.isDirectory() && !folder.mkdirs())) throw new IOException("no file or no folder");
+            copy(in, chosen);
+            byte[] rom = RomFile.find(chosen);
+            if (rom == null) {
+                tell("This is not ActRaiser 2 (USA).\nThe file, or one inside the zip, must have the CRC32 "
+                        + String.format("%08X", RomFile.CRC) + ".");
+                return "";
+            }
+            copy(new ByteArrayInputStream(rom), to);
             return to.getAbsolutePath();
         } catch (IOException | RuntimeException e) {
-            Log.e(TAG, "could not copy the chosen file", e);
+            Log.e(TAG, "could not take the chosen file", e);
+            tell("The chosen file could not be read.");
             return "";
+        } finally {
+            chosen.delete();
         }
+    }
+
+    private void tell(String text) {
+        runOnUiThread(() -> Toast.makeText(this, text, Toast.LENGTH_LONG).show());
     }
 }

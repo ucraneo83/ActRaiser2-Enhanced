@@ -25,7 +25,7 @@ is met as a release yet.
 
 ### Android APK
 
-New Essential (user, 2026-12-29). Built, signed and checked by file (build 4); not run on any device; see `ANDROID.md`.
+New Essential (user, 2026-12-29). Built, signed and checked by file (build 5); not run on any device; see `ANDROID.md`.
 
 ### God mode
 
