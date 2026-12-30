@@ -3,7 +3,8 @@
 A simulated controller (tools/pad_shim.c) is plugged in; the program runs at its normal speed without a window. Checked:
 the 12 default buttons reach the game; Select + Start held opens the settings; the d-pad and A walk through them; a game
 button can be moved to the trigger R2; the game then gets it from there, also after a new start; a controller that SDL counts as
-the second plays, and so do two at once; the menu's dead zone for the stick counts. The same menu and
+the second plays, and so do two at once; the menu's dead zone for the stick counts; holding right turns a switch once;
+reduced flashing and its strength are kept after a new start; a full disk leaves a settings file as it was. The same menu and
 input code runs on Android and Windows; a real controller is not part of this test."""
 import os
 import re
@@ -156,6 +157,46 @@ def main():
     s.tilt(16000)                                               # 49 %
     got = seen(run('stick', s))
     check("the menu's dead zone counts", got == [BIT['Up'], BIT['Right']], ' '.join('%04x' % w for w in got))
+
+    def flashing(name):                                         # each time it is turned on it says so in the log
+        return re.findall(r'reduced flashing\] active, limit (\d+)', open(f'{OUT}/{name}/log.txt').read())
+    s = Script(FILM)
+    s.hold('menu', 1400, BACK, START, wait=600)
+    for _ in range(MENU_ROW - 2):
+        s.hold('', 80, DOWN, wait=120)
+    s.hold('', 80, A, wait=300)                                 # ACCESSIBILITY
+    s.hold('', 1500, RIGHT, wait=300)                           # the switch, held
+    before = s.t, s.lines[:]
+    s.hold('', 80, START, wait=300)                             # close: the open menu holds the game
+    run('switch', s)
+    s.t, s.lines = before
+    held = flashing('switch')
+    s.hold('', 80, DOWN, wait=120)                              # the same again: off, then on with the other strength
+    s.hold('', 80, RIGHT, wait=120)
+    s.hold('', 80, UP, wait=120)
+    s.hold('', 80, RIGHT, wait=300)
+    s.hold('', 80, START, wait=300)
+    run('strength', s)
+    strong = flashing('strength')
+    run('keep', Script(FILM))
+    kept = flashing('keep')
+    check('holding right turns a switch once', len(held) == 1, str(held))
+    check('reduced flashing at MAXIMUM is kept after a new start', len(kept) == 1 and kept == strong[-1:] and kept[0] != held[0],
+          f'{held} {strong} {kept}')
+
+    # "<file>.new" on a full disk (/dev/full): the settings file must stay as it was.
+    c = '''#include "safe_file.h"
+#include <unistd.h>
+int main(void) { char t[64]; FILE *f = SafeFile_Open("full.ini", "w", t, sizeof t); if (!f) return 2; fprintf(f, "new");
+  if (SafeFile_Commit(f, t, "full.ini")) return 3;
+  f = SafeFile_Open("full.ini", "w", t, sizeof t); fprintf(f, "after"); return SafeFile_Commit(f, t, "good.ini") ? 0 : 4; }'''
+    open(OUT + '/full.c', 'w').write(c)
+    subprocess.run(['cc', '-I', D + '/../port/src', 'full.c', '-o', 'full'], cwd=OUT, check=True)
+    open(OUT + '/full.ini', 'w').write('old')
+    os.symlink('/dev/full', OUT + '/full.ini.new')
+    code = subprocess.run(['./full'], cwd=OUT, stderr=subprocess.DEVNULL).returncode
+    check('a full disk leaves the settings file alone', code == 0 and open(OUT + '/full.ini').read() == 'old'
+          and open(OUT + '/good.ini').read() == 'after', str(code))
     return 0 if ok else 1
 
 

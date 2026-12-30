@@ -19,6 +19,38 @@ index 001b69cf..1e7fa2e3 100644
      file(GLOB _gen_sources CONFIGURE_DEPENDS "${gen_dir}/*.c")
      if(_gen_sources)
          if(SNESRECOMP_SETUP_HOST)
+diff --git a/runner/src/desktop/config.c b/runner/src/desktop/config.c
+index 322e0e8a..7ec02512 100644
+--- a/runner/src/desktop/config.c
++++ b/runner/src/desktop/config.c
+@@ -13,6 +13,7 @@
+ #include <string.h>
+ #include "sdl_compat.h"
+ #include "util.h"
++#include "safe_file.h"
+ 
+ enum {
+   kKeyMod_ScanCode = 0x200,
+@@ -1467,15 +1468,17 @@ void WriteConfigFile(const char *filename) {
+       }
+   }
+ 
+-  FILE *o = fopen(filename, "wb");
++  char temp[1100];
++  FILE *o = SafeFile_Open(filename, "wb", temp, sizeof temp);   /* a full disk must not empty the old file */
+   if (o) {
+     if (out.p) fwrite(out.p, 1, out.len, o);
+-    fclose(o);
++    if (!SafeFile_Commit(o, temp, filename)) goto done;
+     /* Once: from here on the file says which keys the player chose. */
+     s_state_key_moved[0] = s_state_key_moved[1] = false;
+   } else {
+     fprintf(stderr, "Warning: unable to write config file %s\n", filename);
+   }
++done:
+   free(out.p);
+   free(kvs);
+   free(data);
 diff --git a/runner/src/desktop/headless_capture.c b/runner/src/desktop/headless_capture.c
 index 50876d18..8676cd0f 100644
 --- a/runner/src/desktop/headless_capture.c
@@ -361,6 +393,62 @@ index 670f50c7..68fc7864 100644
  } SnesDesktopHostGame;
  
  /* The whole program. Returns the process exit code. */
+diff --git a/runner/src/keybinds.c b/runner/src/keybinds.c
+index 01dcb2c9..32bbf5d6 100644
+--- a/runner/src/keybinds.c
++++ b/runner/src/keybinds.c
+@@ -5,6 +5,7 @@
+  * defaults when missing. Edit and restart to apply.
+  */
+ #include "keybinds.h"
++#include "safe_file.h"
+ 
+ #include <stdio.h>
+ #include <string.h>
+@@ -201,7 +202,8 @@ static void write_player_section(FILE *f, const char *section, const PlayerBinds
+ }
+ 
+ static void write_defaults(const char *path) {
+-    FILE *f = fopen(path, "w");
++    char temp[1100];
++    FILE *f = SafeFile_Open(path, "w", temp, sizeof temp);
+     if (!f) return;
+     fprintf(f,
+         "# SNES Controller Keybinds\n"
+@@ -223,8 +225,7 @@ static void write_defaults(const char *path) {
+         snprintf(section, sizeof(section), "player%d", i + 3);
+         write_player_section(f, section, &s_binds.extra[i]);
+     }
+-    fclose(f);
+-    printf("[Keybinds] Wrote %s\n", path);
++    if (SafeFile_Commit(f, temp, path)) printf("[Keybinds] Wrote %s\n", path);
+ }
+ 
+ static void load_ini(const char *path) {
+diff --git a/runner/src/launcher_cache.c b/runner/src/launcher_cache.c
+index 0802753c..ac9ccfe1 100644
+--- a/runner/src/launcher_cache.c
++++ b/runner/src/launcher_cache.c
+@@ -1,4 +1,5 @@
+ #include "launcher_cache.h"
++#include "safe_file.h"
+ 
+ #include "host_paths.h"
+ 
+@@ -43,9 +44,9 @@ int snesrecomp_rom_cache_write(const char *rom_path) {
+ 
+     char cfg_path[512];
+     if (!rom_cache_path(cfg_path, sizeof(cfg_path))) return 0;
+-    FILE *f = fopen(cfg_path, "w");
++    char temp[520];
++    FILE *f = SafeFile_Open(cfg_path, "w", temp, sizeof(temp));
+     if (!f) return 0;
+-    int ok = fprintf(f, "%s\n", rom_path) >= 0;
+-    if (fclose(f) != 0) ok = 0;
+-    return ok;
++    fprintf(f, "%s\n", rom_path);
++    return SafeFile_Commit(f, temp, cfg_path);
+ }
 diff --git a/runner/src/setup_host_dispatch.c b/runner/src/setup_host_dispatch.c
 index 826327da..4bb0e233 100644
 --- a/runner/src/setup_host_dispatch.c

@@ -1,6 +1,155 @@
+diff --git a/src/common/kb_profiles.c b/src/common/kb_profiles.c
+index a9da006..cfc8e64 100644
+--- a/src/common/kb_profiles.c
++++ b/src/common/kb_profiles.c
+@@ -5,6 +5,7 @@
+ // reached through the same code page as the variable that named it.
+ 
+ #include "kb_profiles.h"
++#include "safe_file.h"
+ #include "mouse_bindings.h"
+ #include "launcher_sdlcompat.h"   // SDL scancode names (SDL 2 or 3)
+ 
+@@ -431,7 +432,8 @@ static char* kbp_trim(char* s) {
+ static int kbp_generic_save(const RuiKbAdapter* a, const char* path, int player,
+                             const char* dst) {
+     int keys[KBP_KEYS];
+-    FILE* f = fopen(dst, "w");
++    char temp[4200];
++    FILE* f = SafeFile_Open(dst, "w", temp, sizeof(temp));
+     if (!f) return 0;
+     kbp_read_keys(a, path, player, keys);
+     fprintf(f,
+@@ -447,8 +449,7 @@ static int kbp_generic_save(const RuiKbAdapter* a, const char* path, int player,
+         else
+             fprintf(f, "%-9s = %s\n", a->button_ids[b], kbp_name_of(a, keys[b * a->slots]));
+     }
+-    const int failed = ferror(f);
+-    return fclose(f) == 0 && !failed;
++    return SafeFile_Commit(f, temp, dst);
+ }
+ 
+ /* Reads the player's section of `src` (else [player1]) into `keys`, where a
+diff --git a/src/common/keybinds.c b/src/common/keybinds.c
+index 5b8bb8d..ef4c7f6 100644
+--- a/src/common/keybinds.c
++++ b/src/common/keybinds.c
+@@ -5,6 +5,7 @@
+  * defaults when missing. Edit and restart to apply.
+  */
+ #include "keybinds.h"
++#include "safe_file.h"
+ #include "mouse_bindings.h"
+ 
+ #include <stdio.h>
+@@ -179,6 +180,24 @@ static FILE *open_ini_file(const char *path, const char *mode) {
+ #endif
+ }
+ 
++/* Closes f, written as temp, and puts it in path's place if it is complete. */
++static int commit_ini_file(FILE *f, const char *temp, const char *path) {
++#ifdef _WIN32
++    if (s_ini_path_utf8) {
++        int ok = !ferror(f);
++        if (fclose(f)) ok = 0;
++        wchar_t *from = (wchar_t *)SDL_iconv_string("UTF-16LE", "UTF-8", temp, strlen(temp) + 1);
++        wchar_t *to = (wchar_t *)SDL_iconv_string("UTF-16LE", "UTF-8", path, strlen(path) + 1);
++        ok = ok && from && to && MoveFileExW(from, to, 1 /* replace */);
++        if (!ok && from) _wremove(from);
++        SDL_free(from);
++        SDL_free(to);
++        return ok;
++    }
++#endif
++    return SafeFile_Commit(f, temp, path);
++}
++
+ static void derive_ini_path(const char *exe_path) {
+     if (!exe_path || !*exe_path) {
+         strcpy(s_ini_path, "keybinds.ini");
+@@ -218,7 +237,9 @@ static void write_player_section(FILE *f, const char *section, const PlayerBinds
+ }
+ 
+ static void write_defaults(const char *path) {
+-    FILE *f = open_ini_file(path, "w");
++    char temp[4200];   /* a full disk must not empty the old file */
++    if (snprintf(temp, sizeof(temp), "%s.new", path) >= (int)sizeof(temp)) return;
++    FILE *f = open_ini_file(temp, "w");
+     if (!f) return;
+     fprintf(f,
+         "# Controller Keybinds\n"
+@@ -243,7 +264,7 @@ static void write_defaults(const char *path) {
+         snprintf(section, sizeof(section), "player%d", i + 3);
+         write_player_section(f, section, &s_binds.extra[i]);
+     }
+-    fclose(f);
++    if (!commit_ini_file(f, temp, path)) return;
+     printf("[Keybinds] Wrote %s\n", path);
+ }
+ 
+diff --git a/src/common/launcher_ini.inc b/src/common/launcher_ini.inc
+index 7d2ff69..761e8d0 100644
+--- a/src/common/launcher_ini.inc
++++ b/src/common/launcher_ini.inc
+@@ -2,6 +2,7 @@
+  * get persistence fixes through a pin bump, without adding a translation unit.
+  * The settings regression includes this same implementation without SDL binds. */
+ #include "launcher_ini.h"
++#include "safe_file.h"
+ 
+ #include <ctype.h>
+ #include <stdio.h>
+@@ -122,8 +123,9 @@ void launcher_ini_kv_write(const char* path, const char* section,
+         }
+     }
+ 
+-    FILE* f = fopen(path, "wb");
+-    if (f) { for (int i = 0; i < n; ++i) { fputs(lines[i], f); fputc('\n', f); } fclose(f); }
++    char temp[4200];   /* a full disk must not empty the old file */
++    FILE* f = SafeFile_Open(path, "wb", temp, sizeof(temp));
++    if (f) { for (int i = 0; i < n; ++i) { fputs(lines[i], f); fputc('\n', f); } (void)SafeFile_Commit(f, temp, path); }
+     for (int i = 0; i < n; ++i) free(lines[i]);
+     free(lines); free(text);
+ }
+diff --git a/src/common/launcher_model.c b/src/common/launcher_model.c
+index d4ad54b..5f05a52 100644
+--- a/src/common/launcher_model.c
++++ b/src/common/launcher_model.c
+@@ -20,6 +20,7 @@
+ // into any game or either prototype backend.
+ 
+ #include "launcher_model.h"
++#include "safe_file.h"
+ #include "launcher_system.h"
+ #include "launcher_input.h"
+ 
+@@ -3975,17 +3976,14 @@ static void lm_write_sidecar_in_dir(const char* dir, const char* name,
+         remove(path);
+         return;
+     }
+-    FILE* f = fopen(path, "w");
++    char temp[1120];
++    FILE* f = SafeFile_Open(path, "w", temp, sizeof(temp));
+     if (!f) {
+         fprintf(stderr,"[launcher] Could not save %s: %s\n",path,strerror(errno));
+         return;
+     }
+-    int failed = fprintf(f, "%s\n", value) < 0;
+-    int write_error = failed ? errno : 0;
+-    if (fclose(f) != 0) { failed = 1; write_error = errno; }
+-    if (failed)
+-        fprintf(stderr,"[launcher] Could not finish saving %s: %s\n",path,
+-            write_error ? strerror(write_error) : "write failed");
++    fprintf(f, "%s\n", value);
++    (void)SafeFile_Commit(f, temp, path);
+ }
+ 
+ /* Dashboard-only cartridge hosts do not run finish_setup(), the wizard's
+diff --git a/src/common/launcher_platform_sdl2.c b/src/common/launcher_platform_sdl2.c
+index 1f5811e..ced2c45 100644
 --- a/src/common/launcher_platform_sdl2.c
 +++ b/src/common/launcher_platform_sdl2.c
-@@ -317,7 +317,7 @@
+@@ -317,7 +317,7 @@ bool launcher_platform_open(LauncherPlatform* p, const char* title,
      SDL_GL_MakeCurrent(p->window, p->gl);
      SDL_GL_SetSwapInterval(1);
  

@@ -4,7 +4,7 @@ Build @BUILD@, @DATE@. File: ActRaiser2-Android.apk (CRC32 @APK@)
 NOT YET RUN ON A REAL ANDROID DEVICE. It was built and checked on a PC only: it may fail to start, or run slowly.
 
 What you need
-  - Android 9 or newer, 64-bit (arm64).
+  - Android 9 or newer, 64-bit.
   - Your own copy of ActRaiser 2 (USA), as it is (.sfc, .smc) or inside a zip file. The app finds it by its
     checksum, so the file's name does not matter. The app contains no ROM and no game data.
     CRC32 of the right file: 4901F718

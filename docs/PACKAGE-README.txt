@@ -3,7 +3,13 @@ ACTRAISER 2 ENHANCED - PC AND STEAM DECK PORT
 
 Builds (CRC32 of the program)
   Build @BUILD@, @DATE@: Windows @WIN@, Steam Deck @DECK@
-    New: God mode for test runs, off by default. Everything else as in build 1.
+    Menu: Select + Start held for a second opens it; L2 and R2 can be chosen as
+    buttons; the dead zone chosen there counts; holding left or right turns a
+    switch once. A second controller also plays the game. Settings files are no
+    longer emptied when the disk is full. All licence texts are now included.
+    Builds 3 to 7 were for Android only.
+  Build 2, 2026-12-29: Windows ECAAEC73, Steam Deck 7FC88F31
+    God mode for test runs, off by default. Everything else as in build 1.
   Build 1, 2026-12-29: Windows 44A0861B, Steam Deck 13E0158E
     First test build.
 
@@ -62,10 +68,14 @@ CHECKED (by script, without a window, not on a Steam Deck)
   and the choices are kept for the next start. Start window: drawn, finds the ROM.
   Reduced flashing on these routes: at Standard, the only visible change is a cut
   to black before the stage, which fades for about 0.2 seconds.
+  Build 8, Steam Deck program: a simulated controller works the game and the
+  menu, and changed buttons are kept; stopped for 20 seconds, as in sleep, the
+  game goes on with its sound. Both packed programs, from the start to the title
+  menu: the same pictures and sound on Windows and Linux.
 
 NOT CHECKED YET
-  A real screen, a real controller, how it sounds, speed on the Steam Deck, sleep
-  and wake, bosses, the later parts of every stage.
+  A real screen, a real controller, how it sounds, speed and sleep on the Steam
+  Deck itself, bosses, the later parts of every stage.
 
 CREDITS AND LICENCE
   Built on snesrecomp and recomp-ui by their authors; SDL 2 by its authors. The

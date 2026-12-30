@@ -28,13 +28,10 @@ for A in $ABIS; do
   "$BIN/llvm-nm" -D --defined-only "$J/jniLibs/$A/libmain.so" | grep " T SDL_main$" > /dev/null || { echo "no SDL_main"; exit 1; }
 done
 # The same launcher files and accessibility package as the Steam Deck build.
-C=$J/assets/content; mkdir -p "$C/licenses" "$J/java/org/libsdl"
+C=$J/assets/content; mkdir -p "$C" "$J/java/org/libsdl"
 cp -r "$P/build-deck/assets" "$P/build-deck/mods" "$C/"
 find "$C" \( -name state.toml -o -name .gitkeep \) -delete
-cp "$P/LICENSE" "$C/licenses/LICENSE.txt"; cp "$P/snesrecomp/LICENSE" "$C/licenses/LICENSE-snesrecomp.txt"
-cp "$P/snesrecomp/THIRD_PARTY_ATTRIBUTION.md" "$C/licenses/THIRD_PARTY_ATTRIBUTION.txt"
-cp "$P/recomp-ui/LICENSE" "$C/licenses/LICENSE-recomp-ui.txt"; cp "$D/docs/CREDITS.md" "$C/licenses/CREDITS.txt"
-cp "$SDL/LICENSE.txt" "$C/licenses/LICENSE-SDL2.txt"
+python3 -B "$D/tools/licences.py" "$P" "$SDL/LICENSE.txt" "$C/licenses"
 cp -r "$SDL/android-project/app/src/main/java/org/libsdl/app" "$J/java/org/libsdl/"
 cd "$W/app"
 nice -n 15 gradle --offline --no-daemon --max-workers=2 --console=plain -Pbuild="$N" assembleRelease > "$L/apk.log" 2>&1 \
@@ -44,7 +41,8 @@ O=$W/ActRaiser2-Android.apk; rm -f "$O"
 sh "$HOME/android/keys/sign.sh" app/build/outputs/apk/release/app-release-unsigned.apk "$O"
 "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --min-sdk-version 28 "$O"; ls -l "$O"
 cd "$D/tools"; nice -n 15 python3 -B check_apk.py "$O"
-# The two files that are handed out.
+# The two files that are handed out; an APK for the emulator only is not.
+[[ " $ABIS " == *" arm64-v8a "* ]] || exit 0
 R=$D/release; mkdir -p "$R"; cp "$O" "$R/"
 sed -e "s/@BUILD@/$N/; s/@DATE@/$(date +%F)/; s/@APK@/$(python3 -c "import sys,zlib; print('%08X' % zlib.crc32(open(sys.argv[1],'rb').read()))" "$O")/" \
   -e 's/$/\r/' "$D/docs/ANDROID-README.txt" > "$R/ActRaiser2-Android-README.txt"

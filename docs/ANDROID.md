@@ -1,10 +1,10 @@
 # Android APK: assessment and plan
 
 Rule (user, 2026-12-29): recomps and ports also ship an Android APK, without the ROM or any game data.
-**Practical for this project.** Written on 2026-12-29. **Build 7
-(APK CRC32 308DE92C) is built, signed and checked by file, but no build has ever been started on an Android device.**
-The program in it is build 2's plus the Android part and the menu's controller fixes; there is no Windows or Steam Deck
-build with those fixes yet. Build 3 is withdrawn: see "Controllers".
+**Practical for this project.** Written on 2026-12-29, last changed on 2026-12-30. **Build 8 is built, signed and checked
+by file, but no build has ever been started on an Android device, nor in the emulator.** Windows and Steam Deck have a build
+8 of the same program. Builds 1 to 7 lack the licence texts of the launcher's fonts and of Dear ImGui.
+Build 3 is withdrawn: see "Controllers".
 
 ## What is already there
 
@@ -14,6 +14,8 @@ build with those fixes yet. Build 3 is withdrawn: see "Controllers".
 - `src/main.c` already names its entry point the way SDL's Android activity expects.
 - On this PC (WSL): Android SDK 34, NDK 27.3, build tools, JDK, Gradle 8.7 with the Android plugin in its cache, and
   the SDL2 2.32.10 source (`~/android/src`, shared: `build_android.sh` works on a copy).
+- The Android emulator (Android 14, x86_64), shared by all projects: `tools/emulator.sh`. The APK holds the program for phones
+  (arm64) and for the emulator (x86_64), so that the file handed out can be the file that is tested.
 - Our program runs the ROM through the interpreter, so no recompiled game code exists that could end up in the APK.
 
 ## What we wrote
@@ -42,10 +44,13 @@ build with those fixes yet. Build 3 is withdrawn: see "Controllers".
 
 ## Controllers
 
-Tested in the Steam Deck program with a simulated controller (`tools/test_controller.py`, 7 of 7 checks, 2026-12-29); Android
+Tested in the Steam Deck program with a simulated controller (`tools/test_controller.py`, 10 of 10 checks, 2026-12-30); Android
 shares its menu and input code. The 12 default buttons reach the game; Select + Start held opens the settings; the d-pad and
 A walk through them; a game button can be moved to R2 and stays there after a new start; a controller that SDL counts as the
-second plays; two at once both play; the menu's dead zone counts. The last three fail on the programs before their fixes.
+second plays; two at once both play; the menu's dead zone counts. Those three fail on the programs before their fixes. New in build 8: holding right turns a
+switch once (seven times in a second and a half before); reduced flashing and its strength are kept after a new start; a full disk leaves a
+settings file as it was (`port/src/safe_file.h`; the first two faults were found by U.N. Squadron, the launcher's files by
+Quintet, Demon's Crest and Cybernator).
 Not tested: a real controller, and what concerns only Android in the list below. That was found by reading the code, here and
 in the U.N. Squadron, Cybernator, Gargoyle's Quest and Quintet ports. Build 7 is the first with all of these fixes.
 
@@ -68,4 +73,6 @@ in the U.N. Squadron, Cybernator, Gargoyle's Quest and Quintet ports. Build 7 is
 - The APK is signed with one key for all the user's projects (user, 2026-12-29), through a script outside the repository.
   The key must be kept: an app signed with another one cannot update this one, and uninstalling loses the saves.
 - The launcher's restart does nothing on Android, so anything that relies on it needs another way.
-- No Android emulator is installed here, so without one the first real start will be on the user's phone.
+- The emulator takes about 2 GB of the PC's memory. On 2026-12-30 it started and the app was installed, but free memory fell from 2.7 to
+  0.7 GB and WSL stopped answering, so it was closed before the app was started. It needs a quiet PC. Its image has no file
+  picker, so choosing the ROM can only be tried on a phone.

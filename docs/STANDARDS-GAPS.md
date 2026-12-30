@@ -9,9 +9,9 @@ is met as a release yet.
 
 | Requirement | State | What is left |
 |---|---|---|
-| Windows and Steam Deck packages, Quintet's method | build 2 packed, both programs run by script; Windows and Linux give the same pictures | speed on the Deck |
+| Windows and Steam Deck packages, Quintet's method | build 8 packed; both programs run by script (build 8: from the start to the title menu, 30 pictures and the sound the same); Windows and Linux give the same pictures | speed on the Deck |
 | Default controller map, playable at once | in snesrecomp (`[GamepadMap]`) | try with a real gamepad; default for A/B jump, X/Y attack |
-| Controller remapping | in the settings menu and the start window | try with a real gamepad |
+| Controller remapping | in the settings menu and the start window; tested with a simulated controller, kept after a new start | try with a real gamepad |
 | Controller database, stick dead zone | dead zone in snesrecomp; the launcher (recomp-ui) reads a `gamecontrollerdb.txt` but ships none | decide whether to include one; try a real gamepad |
 | Correct aspect, 1280x800 | aspect choices in snesrecomp | look at it on the Deck |
 | Portable installation | config, saves and settings beside the program | - |
@@ -21,11 +21,11 @@ is met as a release yet.
 | **Testing mode with God mode** | in the settings menu (GAME OPTIONS), off by default, reachable with the pad; tested by script 2026-12-29, see below | try it on the Deck; bosses |
 | Documentation statement, licence | in the README | done: README, `licenses/` in the packages |
 | Windows build stated as not run on real Windows hardware | done: the package README says that nobody has played it and that it was only run by script on one Windows 11 PC | - |
-| Suspend / resume (Deck) | not checked | first by script with Quintet's `tests\suspend.py` (stops the program for 20 s and lets it go on; checks pace, picture, sound), then on the Deck |
+| Suspend / resume (Deck) | by script on the PC: stopped for 20 s, then on at 60 pictures a second, sound without a hole (`tools/test_sleep.py`, 2026-12-30) | on the Deck itself |
 
 ### Android APK
 
-New Essential (user, 2026-12-29). Built, signed and checked by file (build 7); not run on any device; see `ANDROID.md`.
+New Essential (user, 2026-12-29). Built, signed and checked by file (build 8); not run on any device; see `ANDROID.md`.
 
 ### God mode
 

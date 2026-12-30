@@ -3,6 +3,7 @@
 Method of Quintet Recomp's tests/pack.py and U.N. Squadron's tools/pack.py. It stops when a package holds a ROM,
 a save, bytes of the ROM or this user's name, or when the Linux program asks for more than glibc 2.35."""
 import datetime, os, re, shutil, subprocess, sys, tarfile, zipfile, zlib
+import licences
 from rom_check import chunks, rom_bytes
 
 H = os.path.expanduser('~')
@@ -22,7 +23,7 @@ os.makedirs(OUT, exist_ok=True)
 progs = {}
 for plat, build, exe in (('Windows', 'build-win', EXE + '.exe'), ('SteamDeck', 'build-deck', EXE)):
     d = f'{T}/{NAME}-{plat}'
-    os.makedirs(d + '/licenses')
+    os.makedirs(d)
     for y in ('assets', 'mods'):
         shutil.copytree(f'{S}/{build}/{y}', f'{d}/{y}', ignore=shutil.ignore_patterns('state.toml', '.gitkeep'))
     q = f'{d}/{exe}'
@@ -45,11 +46,7 @@ for plat, build, exe in (('Windows', 'build-win', EXE + '.exe'), ('SteamDeck', '
             need = {x.lower() for x in re.findall(r'DLL Name: (\S+)', text)}
             extra = {x for x in need if x not in WINDOWS and not x.startswith('api-ms-win-crt-')}
             assert need and not extra, f'{f} needs {extra}'
-    for a, t in ((S + '/LICENSE', 'LICENSE.txt'), (S + '/snesrecomp/LICENSE', 'LICENSE-snesrecomp.txt'),
-                 (S + '/snesrecomp/THIRD_PARTY_ATTRIBUTION.md', 'THIRD_PARTY_ATTRIBUTION.txt'),
-                 (S + '/recomp-ui/LICENSE', 'LICENSE-recomp-ui.txt'), (D + '/docs/CREDITS.md', 'CREDITS.txt'),
-                 (SDL2 + '/share/licenses/SDL2/LICENSE.txt', 'LICENSE-SDL2.txt')):
-        shutil.copy(a, f'{d}/licenses/{t}')
+    licences.copy(S, SDL2 + '/share/licenses/SDL2/LICENSE.txt', d + '/licenses')
     progs[plat] = crc(q)
 
 readme = open(D + '/docs/PACKAGE-README.txt', encoding='ascii').read()
