@@ -1,3 +1,140 @@
+diff --git a/src/common/backends/imgui/launcher_imgui.cpp b/src/common/backends/imgui/launcher_imgui.cpp
+index 57056f2..e9691ca 100644
+--- a/src/common/backends/imgui/launcher_imgui.cpp
++++ b/src/common/backends/imgui/launcher_imgui.cpp
+@@ -2492,6 +2492,52 @@ void row_run_ahead(LauncherModel* m, const LauncherTheme& th) {
+ }
+ 
+ // ---- views -----------------------------------------------------------------
++// A Super Nintendo cartridge, W wide and W / 1.55 high. Without room for it in the
++// GAME card (a phone, a low window) a small one stands beside the title instead.
++bool g_small_cartridge = false;
++void draw_snes_cartridge(float x0, float y0, float W) {
++    const LauncherTheme& th = *g_th;
++    ImDrawList* dl = ImGui::GetWindowDrawList();
++    const float H = W / 1.55f, line = std::max(1.0f, H * 0.012f);
++    auto at = [&](float x, float y) { return ImVec2(x0 + W * x, y0 + H * y); };
++    auto grey = [](float v) { return imcol(lng_rgba(v, v, v * 1.03f, 1)); };
++    auto box = [&](float l, float t0, float r, float b, ImU32 c, float round) {
++        dl->AddRectFilled(at(l, t0), at(r, b), c, W * round); };
++    // the wings, a little lower than the middle, each with grooves
++    for (int side = 0; side < 2; side++) {
++        const float l = side ? 0.80f : 0.0f, r = side ? 1.0f : 0.20f;
++        box(l, 0.045f, r, 1.0f, grey(0.36f), 0.018f);
++        dl->AddRectFilled(ImVec2(at(l, 0).x + line, at(0, 0.045f).y + line), ImVec2(at(r, 0).x - line, at(0, 1.0f).y - line), grey(0.58f), W * 0.015f);
++        for (int i = 0; i < 5; i++) {
++            const float y = 0.185f + i * 0.135f, a = side ? 0.835f : 0.008f, b = side ? 0.992f : 0.165f;
++            dl->AddRectFilled(at(a, y), ImVec2(at(b, 0).x, at(0, y).y + line * 1.5f), grey(0.36f));
++            dl->AddRectFilled(ImVec2(at(a, 0).x, at(0, y).y + line * 1.5f), ImVec2(at(b, 0).x, at(0, y).y + line * 2.5f), grey(0.70f));
++        }
++        const ImVec2 s = at(side ? 0.915f : 0.085f, 0.90f);
++        dl->AddCircleFilled(s, W * 0.017f, grey(0.36f), 20);
++        dl->AddCircleFilled(s, W * 0.009f, grey(0.20f), 16);
++    }
++    // the middle
++    box(0.165f, 0.0f, 0.835f, 1.0f, grey(0.36f), 0.018f);
++    dl->AddRectFilled(ImVec2(at(0.165f, 0).x + line, y0 + line), ImVec2(at(0.835f, 0).x - line, y0 + H - line), grey(0.68f), W * 0.015f);
++    dl->AddRectFilled(ImVec2(at(0.185f, 0).x, y0 + line), ImVec2(at(0.815f, 0).x, y0 + line * 2.0f), grey(0.80f));
++    // label
++    box(0.215f, 0.075f, 0.785f, 0.555f, grey(0.40f), 0.014f);
++    dl->AddRectFilled(ImVec2(at(0.215f, 0).x + line, at(0, 0.075f).y + line), ImVec2(at(0.785f, 0).x - line, at(0, 0.555f).y - line), imcol(lng_rgba(0.259f, 0.0f, 0.518f, 1)), W * 0.012f);
++    box(0.245f, 0.425f, 0.755f, 0.505f, imcol(lng_rgba(0.678f, 0.0f, 0.0f, 1)), 0.006f);
++    {
++        static const char name[] = "ActRaiser 2";
++        const float size = H * 0.155f;
++        const ImVec2 n = ImGui::GetFont()->CalcTextSizeA(size, FLT_MAX, 0.0f, name);
++        dl->AddText(ImGui::GetFont(), size, ImVec2(at(0.5f, 0).x - n.x * 0.5f, at(0, 0.25f).y - n.y * 0.5f),
++                    imcol(th.accent), name);
++    }
++    // recess below it, darker towards its upper edge
++    box(0.295f, 0.655f, 0.705f, 0.93f, grey(0.40f), 0.008f);
++    box(0.305f, 0.700f, 0.695f, 0.93f, grey(0.60f), 0.004f);
++    box(0.305f, 0.905f, 0.695f, 0.93f, grey(0.76f), 0.004f);
++}
++
+ // Box art, centered, framed. No neon glow — the art is photographic content and
+ // a violet halo around it reads as a bug, not a design. Glow is reserved for
+ // the PLAY CTA, where it means "this is the action".
+@@ -2511,36 +2557,19 @@ void hero_boxart_centered(const LauncherTexture& t, float box_h, float avail_w)
+         dl->AddRect(mn, mx, imcol(th.border), px(4.0f), 0, px(1.0f));
+         ImGui::Dummy(ImVec2(iw, ih));
+     } else {
+-        // No box art was supplied for this game — draw a tasteful SNES-cartridge
+-        // placeholder so the GAME card never shows dead space. Game-agnostic: any
+-        // title that declares no boxart.tga gets this instead of an empty slot.
+-        float iw = bh * 0.72f;               // match a box-art portrait aspect
+-        if (iw > avail_w) iw = avail_w;
+-        float ih = bh;
+-        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (avail_w - iw) * 0.5f);  // center
+-        ImVec2 p = ImGui::GetCursorScreenPos();
+-        ImVec2 mn = p, mx = ImVec2(p.x + iw, p.y + ih);
+-        dl->AddRectFilled(mn, mx, imcol(th.panel_hovered), px(6.0f));
+-        dl->AddRect(mn, mx, imcol(th.border), px(6.0f), 0, px(1.0f));
+-
+-        // cartridge body, centered in the slot
+-        float cw = iw * 0.52f, ch = cw * 1.04f;
+-        float cx = (mn.x + mx.x) * 0.5f, cy = (mn.y + mx.y) * 0.5f;
+-        ImVec2 bmn = ImVec2(cx - cw * 0.5f, cy - ch * 0.5f);
+-        ImVec2 bmx = ImVec2(cx + cw * 0.5f, cy + ch * 0.5f);
+-        dl->AddRectFilled(bmn, bmx, imcol(th.accent_dim), cw * 0.10f);
+-        // top ridges
+-        for (int i = 0; i < 3; i++) {
+-            float rx = bmn.x + cw * (0.20f + i * 0.24f);
+-            dl->AddRectFilled(ImVec2(rx, bmn.y - ch * 0.05f),
+-                              ImVec2(rx + cw * 0.12f, bmn.y + ch * 0.10f),
+-                              imcol(th.accent), cw * 0.03f);
+-        }
+-        // recessed label window
+-        dl->AddRectFilled(ImVec2(bmn.x + cw * 0.16f, bmn.y + ch * 0.30f),
+-                          ImVec2(bmx.x - cw * 0.16f, bmx.y - ch * 0.16f),
+-                          imcol(th.panel), cw * 0.04f);
+-        ImGui::Dummy(ImVec2(iw, ih));
++        // No box art was supplied for this game: draw a Super Nintendo cartridge
++        // (the American shape: grooved wings, label, recess, two screws) so the
++        // GAME card never shows dead space. From the Quintet Enhanced Recomp project; the
++        // label has the violet and the red of ActRaiser 2's title screen (docs/DESIGN.md)
++        // and the name in the window's own letters: no official art, no logo.
++        float W = bh * 1.30f;
++        if (W > avail_w * 0.86f) W = avail_w * 0.86f;
++        const float H = W / 1.55f;
++        const float slot = std::min(bh, H * 1.25f);       // no wide gap where the card is narrow
++        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (avail_w - W) * 0.5f);  // center
++        const ImVec2 p = ImGui::GetCursorScreenPos();
++        draw_snes_cartridge(p.x, p.y + (slot - H) * 0.5f, W);
++        ImGui::Dummy(ImVec2(W, slot));
+     }
+ }
+ 
+@@ -3677,6 +3706,7 @@ void draw_game_panel(LauncherModel* m, const LauncherTheme& th, bool fill_h = fa
+         float art_h = card_h - reserve;
+         if (art_h > px(368.0f)) art_h = px(368.0f);   // allow a larger hero box art (~15% bigger than before)
+         // Artwork yields to controls when the card is short.
++        g_small_cartridge = art_h < px(96.0f) && !g_boxart.id;
+         if (art_h >= px(96.0f)) {
+             if (linked_ps2 && !g_boxart.id) {
+                 // A linked PS2 title without supplied box art still gets its own
+@@ -18059,7 +18089,7 @@ void draw_setup_wizard_modal(LauncherModel* m, const LauncherTheme& th) {
+             (plat == SETUP_PLAT_GBA)
+                 ? "Select your verified Game Boy Advance ROM (.gba)."
+             : (plat == SETUP_PLAT_SNES)
+-                ? "Select your Super Nintendo ROM (.sfc / .smc)."
++                ? "Select your Super Nintendo ROM (.sfc / .smc / .zip)."
+                 : "Select your game ROM file.";
+         ImGui::TextColored(col(th.text_muted), "%s", media_help);
+     }
+@@ -18701,6 +18731,12 @@ void draw_ui(LauncherModel* m, const LauncherTheme& th, int logical_w, int logic
+         rui_game_version_text();
+         ImGui::PopStyleColor();
+     ImGui::EndGroup();
++    if (m->view == LNG_VIEW_DASHBOARD && g_small_cartridge) {
++        const ImVec2 from = ImGui::GetItemRectMin(), to = ImGui::GetItemRectMax();
++        const float h = to.y - from.y, x = to.x + px(28.0f), w = h * 1.55f;
++        if (x + w + px(24.0f) + px(226.0f) < ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x)
++            draw_snes_cartridge(x, from.y, w);
++    }
+     {   // right-aligned top-level navigation
+         const float gap = px(6.0f);
+         const float resume_x = ImGui::GetCursorPosX();
 diff --git a/src/common/kb_profiles.c b/src/common/kb_profiles.c
 index a9da006..cfc8e64 100644
 --- a/src/common/kb_profiles.c
@@ -112,10 +249,10 @@ index 7d2ff69..761e8d0 100644
      free(lines); free(text);
  }
 diff --git a/src/common/launcher_model.c b/src/common/launcher_model.c
-index d4ad54b..5f05a52 100644
+index d4ad54b..c7371dd 100644
 --- a/src/common/launcher_model.c
 +++ b/src/common/launcher_model.c
-@@ -20,6 +20,7 @@
+@@ -20,10 +20,12 @@
  // into any game or either prototype backend.
  
  #include "launcher_model.h"
@@ -123,7 +260,43 @@ index d4ad54b..5f05a52 100644
  #include "launcher_system.h"
  #include "launcher_input.h"
  
-@@ -3975,17 +3976,14 @@ static void lm_write_sidecar_in_dir(const char* dir, const char* name,
+ #include "crc32.h"
++#include "rom_zip.h"
+ #include "consoles/psx/memcard_format.h"   // PSX-specific; used only under SAVE_MEMCARD
+ #include "sha256.h"
+ #include "sha1.h"
+@@ -1768,6 +1770,13 @@ static void lm_identify_rom(LauncherModel* m, const uint8_t* buf, size_t n) {
+     if (archive) {
+         const char* noun = (m->rom_noun && m->rom_noun[0]) ? m->rom_noun : "ROM";
+         m->rom_verdict = LNG_ROM_ARCHIVE;
++        if (!strcmp(archive, "ZIP")) {       /* a ZIP is looked into (rom_zip.h): the ROM is not in this one */
++            char wanted[640];
++            lm_rom_requirement(m, wanted, sizeof(wanted));
++            snprintf(m->rom_detail, sizeof(m->rom_detail), "The right %s is not in this ZIP. %s needs %s.", noun,
++                     m->game_name && m->game_name[0] ? m->game_name : "This game", wanted);
++            return;
++        }
+         snprintf(m->rom_detail, sizeof(m->rom_detail),
+                  "This is a %s archive, not a %s. Extract it first, then "
+                  "select the %s file that was inside.", archive, noun, noun);
+@@ -2010,9 +2019,13 @@ static void lm_adopt_rom(LauncherModel* m, const char* path) {
+                 if (!disc_verify) {
+                     fseek(f, 0, SEEK_SET);
+                     uint8_t* buf = (uint64_t)n <= SIZE_MAX ? (uint8_t*)malloc((size_t)n) : NULL;
+-                    if (buf && fread(buf, 1, (size_t)n, f) == (size_t)n)
+-                        lm_identify_rom(m, buf, (size_t)n);
+-                    else
++                    if (buf && fread(buf, 1, (size_t)n, f) == (size_t)n) {
++                        size_t got = (size_t)n;      /* a zipped ROM reads as the ROM */
++                        if (rom_zip_unwrap(&buf, &got))
++                            snprintf(m->rom_size, sizeof(m->rom_size), "%.2f MB (%zu Mbit)",
++                                     (double)got / (1024.0 * 1024.0), got / 131072);
++                        lm_identify_rom(m, buf, got);
++                    } else
+                         lm_set_rom_unreadable(m, "This file could not be read.");
+                     free(buf);
+                 }
+@@ -3975,17 +3988,14 @@ static void lm_write_sidecar_in_dir(const char* dir, const char* name,
          remove(path);
          return;
      }
@@ -145,6 +318,18 @@ index d4ad54b..5f05a52 100644
  }
  
  /* Dashboard-only cartridge hosts do not run finish_setup(), the wizard's
+@@ -6427,8 +6437,10 @@ static bool lm_read_whole_file(const char* path, uint8_t** out_data, size_t* out
+     if (!buf) { fclose(f); return false; }
+     if (n > 0 && fread(buf, 1, (size_t)n, f) != (size_t)n) { free(buf); fclose(f); return false; }
+     fclose(f);
++    size_t got = (size_t)n;
++    rom_zip_unwrap(&buf, &got);          /* a zipped ROM reads as the ROM */
+     *out_data = buf;
+-    *out_len  = (size_t)n;
++    *out_len  = got;
+     return true;
+ }
+ 
 diff --git a/src/common/launcher_platform_sdl2.c b/src/common/launcher_platform_sdl2.c
 index 1f5811e..ced2c45 100644
 --- a/src/common/launcher_platform_sdl2.c
@@ -158,3 +343,25 @@ index 1f5811e..ced2c45 100644
          SDL_RaiseWindow(p->window);   // foreground + keyboard focus (gamepad/kbd nav)
  
      launcher_platform_refresh_metrics(p);
+diff --git a/src/consoles/snes/snes_profile.h b/src/consoles/snes/snes_profile.h
+index 8cf8ab2..14e8c08 100644
+--- a/src/consoles/snes/snes_profile.h
++++ b/src/consoles/snes/snes_profile.h
+@@ -47,7 +47,7 @@ static const int kSnesGamepadBindOrder[LNG_SNES_PAD_BUTTON_COUNT] = {
+ static const char* const kPanelsSettingsSnes[]  = { "video", "audio", "system", "hotkeys", NULL };
+ 
+ // ---- ROM file-picker filter -----------------------------------------------------
+-static const char* const kSnesRomPatterns[] = { "*.sfc", "*.smc", "*.fig", "*.swc" };
++static const char* const kSnesRomPatterns[] = { "*.sfc", "*.smc", "*.fig", "*.swc", "*.zip" };
+ #define LNG_SNES_ROM_PATTERN_COUNT \
+     ((int)(sizeof(kSnesRomPatterns) / sizeof(kSnesRomPatterns[0])))
+ 
+@@ -108,7 +108,7 @@ static const SystemProfile kSystemProfileSnes = {
+     /* screen_kind_names */ NULL,   /* legacy Raw/CRT/Composite/Trinitron set */
+     /* screen_kind_count */ 0,
+     /* rom_filter        */ { kSnesRomPatterns, LNG_SNES_ROM_PATTERN_COUNT,
+-                              "SNES ROM (.sfc .smc .fig .swc)" },
++                              "SNES ROM (.sfc .smc .fig .swc .zip)" },
+     /* renderer_labels   */ NULL,
+     /* hide_audio_freq   */ 0,
+     /* brand             */ NULL,

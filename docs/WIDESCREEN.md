@@ -47,8 +47,10 @@ screen wide, so both sides are black there. World map, title and password page k
 2. **Fairness.** Because the game goes on treating them as outside, enemies wake where they always did, and the game
    plays the same in both shapes. The price: an enemy at the side stands still until it reaches the original picture.
    (The Quintet games wake them earlier.) Nothing odd was seen in the first three stages.
-3. **Far backgrounds.** Layer 2 moves line by line in most stages (a table changes `$210F`, elsewhere `$210D`). It has to
-   go on seamlessly at the sides; some stages keep only a 256-dot wide map for it.
+3. **Far backgrounds.** Layer 2 moves line by line in most stages (a table changes `$210F`, elsewhere `$210D`) and has a map
+   of its own, which repeats. In the saved states it gave the tiles drawn in 13 of 14 stages; beside the picture, picture memory
+   held leftovers in Benefic and Gratis. Death Field moves its background in another way: there the program falls back to picture
+   memory, and the sides need a look.
 4. **Status row** (layer 3, 256 dots wide): stays whole in the middle or goes to the edges.
 5. **Boss rooms and scenes** that hold the camera: what is beside them may never have been meant to be seen. Each needs a
    look, and a fallback to the original shape where it is wrong.
@@ -63,3 +65,15 @@ screen wide, so both sides are black there. World map, title and password page k
 4. Bosses, scenes, map, menus: wide or the original shape, room by room.
 5. Checks: with 4:3 chosen, pictures and game memory exactly as before. Wide: game memory and the middle 256 columns the
    same as in 4:3, no garbage at the sides on the recorded routes, speed on every platform.
+6. After every change that reaches a build (user, 2026-12-30: "Widescreen modes should be color sprite and background tested on
+   the edges all the time"): `tools/wide_edges.py` on a wide run, and its sheet of both edges looked at, for colours (fades,
+   colour effects), sprites (popping up, cut in half, at the wrong side) and background (leftovers, layers that stop short).
+   The test finds lines at the old border: on the run before the mist fix it reported 91 of 215 groups of pictures, after it 6
+   of 45 in Industen. Those 6 are no fault: a gap between two trunks of the far background begins at that very column.
+7. Scrolling, frame by frame (user, same day: "Scrolling has issues kn this 16:10 ?square pixel mode iodate all"):
+   `tools/wide_scroll.py`. In 34,992 wide frames of the first three stages, in all four directions: no dropout, no side that
+   jumps, no camera jump except at the start of a room. Open: 16:10 and each pixel shape; how the finished picture is enlarged
+   (step 3b of `PLAN.md`). `tools/test_wide.sh` runs all the wide checks in one go, for every build that has the wide picture.
+8. Before a release (user, 2026-12-30, after seeing faults in another recomp): the wide picture with both pixel shapes (4:3
+   television and square) and with each option on and off (reduced flashing, God mode), looking at the pictures. Our menu has no
+   square pixels today; the width rule in `Widescreen_PrepareFrame` stops at 342 columns, but 16:9 with square pixels needs 398.

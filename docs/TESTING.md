@@ -3,8 +3,9 @@
 A first test build. Please say which build (README, first lines), where in the game, and what you did.
 
 1. **Start:** the start window opens, finds or asks for the ROM, and starts the game. Are its colours readable?
+   Try your ROM as a zip as well. Does the drawn cartridge look right?
 2. **Controller:** works at once, without setup. A and B jump, X and Y attack. Is the stick comfortable?
-3. **Picture:** full screen on the Deck, right shape, nothing cut off.
+3. **Picture:** full screen on the Deck, right shape, nothing cut off. When the picture scrolls, do lines or columns shimmer?
 4. **Speed and sound:** steady in the opening, on the map and in the first stage; no crackling. Turn on
    PICTURE > FPS COUNTER in the menu: it should stay at 60. Where does it drop?
 5. **Settings menu** (Select + L3): is the text large enough? Do volume, picture and buttons keep their new values

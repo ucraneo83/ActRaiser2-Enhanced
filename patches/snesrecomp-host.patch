@@ -157,7 +157,7 @@ index d39a48b5..69e50d3e 100644
 +int  snesrecomp_vsync_modes(void);
 +int  snesrecomp_pad_guid(char *out, size_t cap);
 diff --git a/runner/src/desktop/host_main.c b/runner/src/desktop/host_main.c
-index 21d22c2b..b27c688d 100644
+index 21d22c2b..5814a457 100644
 --- a/runner/src/desktop/host_main.c
 +++ b/runner/src/desktop/host_main.c
 @@ -717,6 +717,8 @@ static struct RendererFuncs g_renderer_funcs;
@@ -253,7 +253,61 @@ index 21d22c2b..b27c688d 100644
  static void RewindKeyDown(int key, int repeat) {
    (void)repeat;
    /* An arrow bound to the d-pad already reaches the pad word, where
-@@ -5267,7 +5314,7 @@ static int desktop_main(const SnesDesktopHostGame *game, int argc, char **argv)
+@@ -3501,7 +3548,11 @@ static SDL_Texture *g_blur_texture;
+ static bool g_blur_shown;
+ enum { kBlurSdlW = 128, kBlurSdlH = 96 };
+ 
++/* Even pixels at any size of the screen: from the Quintet Enhanced Recomp project, in the game's own src folder. */
++#include "sharp_scale.h"
++
+ static void SdlRenderer_Destroy(void) {
++  SharpScale_Reset();
+   if (g_blur_texture) SDL_DestroyTexture(g_blur_texture);
+   g_blur_texture = NULL;
+   g_blur_shown = false;
+@@ -3593,6 +3644,9 @@ static bool SdlBlurPrepare(void) {
+ static void SdlDrawPicture(void) {
+   /* SDL3's SDL_RenderTexture takes SDL_FRect, not SDL_Rect. */
+   if (g_blur_shown) snesrecomp_sdl_render_texture(g_renderer, g_blur_texture, NULL, NULL);
++  if (!g_config.linear_filtering &&
++      SharpScale_Copy(g_renderer, g_texture, &g_sdl_renderer_rect, &g_sdl_present_rect))
++    return;
+   snesrecomp_sdl_render_texture(g_renderer, g_texture, &g_sdl_renderer_rect, &g_sdl_present_rect);
+ }
+ 
+@@ -4111,11 +4165,8 @@ static void netplay_poll_events(void *ctx, int *want_soft_exit) {
+  * to the executable or in the working directory. Not a requirement — it is
+  * the habit tools/regen.sh documents, and skipping the prompt for someone
+  * who already followed it is the whole point. */
+-static int FindRomBesideExe(char *out, size_t cap) {
+-  const char *name = g_game->rom_file;
++static int FindRomBesideExeAs(const char *name, char *out, size_t cap) {
+   FILE *f;
+-  if (!name || !name[0])
+-    return 0;
+   if (snesrecomp_exe_dir_path(name, out, cap)) {
+     f = fopen(out, "rb");
+     if (f) {
+@@ -4141,6 +4192,18 @@ static int FindRomBesideExe(char *out, size_t cap) {
+   out[0] = '\0';
+   return 0;
+ }
++static int FindRomBesideExe(char *out, size_t cap) {
++  const char *name = g_game->rom_file;
++  if (!name || !name[0])
++    return 0;
++  if (FindRomBesideExeAs(name, out, cap))
++    return 1;
++  /* The same name as a zip (rom_zip.h reads it). */
++  char zip[512];
++  const char *dot = strrchr(name, '.');
++  snprintf(zip, sizeof(zip), "%.*s.zip", (int)(dot ? dot - name : (long)strlen(name)), name);
++  return FindRomBesideExeAs(zip, out, cap);
++}
+ 
+ /* ── main ─────────────────────────────────────────────────────────────────── */
+ 
+@@ -5267,7 +5330,7 @@ static int desktop_main(const SnesDesktopHostGame *game, int argc, char **argv)
  #endif
    PadGestureConfigure(&g_rewind_gesture, g_config.rewind_gesture, "Select+R3",
                        "rewind", "RewindGesture");
@@ -262,7 +316,7 @@ index 21d22c2b..b27c688d 100644
      PadGestureConfigure(&g_launcher_gesture, g_config.launcher_gesture,
                          "Select+L3", "launcher", "LauncherGesture");
    tier2_capture_configure(args.expose_coverage_mod || g_config.expose_coverage_mod,
-@@ -6333,7 +6380,7 @@ static int desktop_main(const SnesDesktopHostGame *game, int argc, char **argv)
+@@ -6333,7 +6396,7 @@ static int desktop_main(const SnesDesktopHostGame *game, int argc, char **argv)
        continue;
      }
      if (g_paused && !prepare_frame && !g_savestate_menu_hotkey && !g_state_menu_pad_hotkey && !g_rewind_hotkey &&
@@ -271,7 +325,7 @@ index 21d22c2b..b27c688d 100644
        g_present_alpha = 1;
        DrawPpuFrameWithPerf();
        snes_host_clock_reset(&video_clock, MonotonicSeconds(), g_simulation_hz, presentation_hz);
-@@ -6620,6 +6667,15 @@ static int desktop_main(const SnesDesktopHostGame *game, int argc, char **argv)
+@@ -6620,6 +6683,15 @@ static int desktop_main(const SnesDesktopHostGame *game, int argc, char **argv)
        continue;   /* guest was frozen: no frame to run or present */
      }
      g_open_launcher_hotkey = 0;
@@ -287,7 +341,7 @@ index 21d22c2b..b27c688d 100644
      if (RunRewindRequest(&running))
        continue;   /* guest was frozen: no frame to run or present */
      /* Exactly ONE poll_open per frame: it latches the previous word to edge
-@@ -7175,6 +7231,11 @@ static bool KeyRunsWhileHeld(int cmd) {
+@@ -7175,6 +7247,11 @@ static bool KeyRunsWhileHeld(int cmd) {
  }
  
  static void HandleInput(int keyCode, int keyMod, bool pressed) {
@@ -299,7 +353,7 @@ index 21d22c2b..b27c688d 100644
    if (g_game && g_game->quick_state_actions) {
      SDL_Scancode scan = snesrecomp_sdl_scancode_from_key((SDL_Keycode)keyCode);
      for (int i = 0; i < 2; ++i)
-@@ -7277,7 +7338,7 @@ static void SeatRawJoystick(SDL_Joystick *joystick) {
+@@ -7277,7 +7354,7 @@ static void SeatRawJoystick(SDL_Joystick *joystick) {
    memset(gi, 0, sizeof(*gi));
    gi->joystick = joystick;
    gi->raw_joystick = true;
@@ -308,7 +362,7 @@ index 21d22c2b..b27c688d 100644
    gi->joystick_id = id;
    for (int j = 0; j < kSnesHostPadSeats; ++j)
      gi->used |= g_raw_in_use[j] == (uint32)id + 1;
-@@ -7290,9 +7351,27 @@ static void SeatRawJoystick(SDL_Joystick *joystick) {
+@@ -7290,9 +7367,27 @@ static void SeatRawJoystick(SDL_Joystick *joystick) {
   * extra interface can be such a joystick, and it left the real gamepad as
   * player 2, which a one-player game never reads. A raw joystick the player
   * picked, or has pressed a button on, keeps its seat. */
@@ -336,7 +390,7 @@ index 21d22c2b..b27c688d 100644
    return gi->raw_joystick && !gi->used && !g_config.player_guid[j][0] &&
           g_seat_instance[j] != (uint32)gi->joystick_id + 1;
  }
-@@ -7349,8 +7428,11 @@ static void OpenOneGamepad(int i) {
+@@ -7349,8 +7444,11 @@ static void OpenOneGamepad(int i) {
      GamepadInfo *gi = &g_gamepad[found_idx];
      SDL_Joystick *displaced = gi->joystick;
      if (displaced) UnseatRawJoystick(gi);
@@ -349,7 +403,7 @@ index 21d22c2b..b27c688d 100644
      gi->joystick_id = joystick_id;
      if (displaced) SeatRawJoystick(displaced);
    } else {
-@@ -7472,6 +7554,41 @@ static void ApplyVolume(void) {
+@@ -7472,6 +7570,41 @@ static void ApplyVolume(void) {
  #endif
    g_sdl_audio_mixer_volume = (v * SNESRECOMP_SDL_MIX_MAXVOLUME + 50) / 100;
  }
@@ -391,7 +445,7 @@ index 21d22c2b..b27c688d 100644
  static void HandleVolumeAdjustment(int volume_adjustment) {
    g_config.volume = IntMin(IntMax(0, g_config.volume + volume_adjustment * 5), 100);
    ApplyVolume();
-@@ -7505,7 +7622,7 @@ static void HandleGamepadAxisInput(GamepadInfo *gi, int axis, Sint16 value) {
+@@ -7505,7 +7638,7 @@ static void HandleGamepadAxisInput(GamepadInfo *gi, int axis, Sint16 value) {
    if (axis == SDL_CONTROLLER_AXIS_LEFTX || axis == SDL_CONTROLLER_AXIS_LEFTY) {
      *(axis == SDL_CONTROLLER_AXIS_LEFTX ? &gi->last_axis_x : &gi->last_axis_y) = value;
      int buttons = 0;
@@ -429,6 +483,63 @@ index 670f50c7..68fc7864 100644
  } SnesDesktopHostGame;
  
  /* The whole program. Returns the process exit code. */
+diff --git a/runner/src/desktop/opengl.c b/runner/src/desktop/opengl.c
+index dfcb5ee7..76c3b01b 100644
+--- a/runner/src/desktop/opengl.c
++++ b/runner/src/desktop/opengl.c
+@@ -83,6 +83,7 @@ static void DrawBlurredBorders(const uint32_t *src, int w, int h, int dw, int dh
+   glViewport(0, 0, dw, dh);
+   glUseProgram(g_program);
+   glUniform1i(glGetUniformLocation(g_program, "exactNearest"), 0);
++  glUniform1i(glGetUniformLocation(g_program, "sharp"), 0);
+   glBindVertexArray(g_VAO);
+   glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+ }
+@@ -637,7 +638,9 @@ static void OpenGLRenderer_EndDraw(void) {
+     glUseProgram(g_program);
+     glUniform1i(glGetUniformLocation(g_program,"exactNearest"),enhanced && !g_config.linear_filtering);
+     glUniform4i(glGetUniformLocation(g_program,"nearestViewport"),viewport.x,viewport.y,viewport.width,viewport.height);
+-    int filter = g_config.linear_filtering ? GL_LINEAR : GL_NEAREST;
++    const bool sharp = !enhanced && !g_config.linear_filtering;
++    glUniform1i(glGetUniformLocation(g_program,"sharp"),sharp);
++    int filter = g_config.linear_filtering || sharp ? GL_LINEAR : GL_NEAREST;
+     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, filter);
+     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filter);
+     /* Linear filtering reads half a texel past the picture along its edges:
+@@ -668,6 +671,7 @@ static void OpenGLRenderer_EndDraw(void) {
+     glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+     glViewport(viewport.x, viewport.y, viewport.width, viewport.height);
+     glUseProgram(g_program); glUniform1i(glGetUniformLocation(g_program,"exactNearest"),0);
++    glUniform1i(glGetUniformLocation(g_program,"sharp"),0);
+     glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+     glBindVertexArray(g_VAO); glDrawArrays(GL_TRIANGLE_STRIP,0,4); glDisable(GL_BLEND);
+   }
+diff --git a/runner/src/desktop/present_shader.h b/runner/src/desktop/present_shader.h
+index ff441382..14f7d792 100644
+--- a/runner/src/desktop/present_shader.h
++++ b/runner/src/desktop/present_shader.h
+@@ -8,7 +8,7 @@
+ static inline const char *SnesGlPresentFragmentShader(void) {
+   return "#version 330 core\n"
+       "out vec4 FragColor; in vec2 TexCoord; uniform sampler2D texture1;\n"
+-      "uniform bool exactNearest; uniform ivec4 nearestViewport;\n"
++      "uniform bool exactNearest; uniform bool sharp; uniform ivec4 nearestViewport;\n"
+       "void main(void) {\n"
+       "  if (exactNearest) {\n"
+       "    ivec2 p=ivec2(gl_FragCoord.xy)-nearestViewport.xy;\n"
+@@ -16,6 +16,12 @@ static inline const char *SnesGlPresentFragmentShader(void) {
+       "    ivec2 size=textureSize(texture1,0);\n"
+       "    ivec2 at=((2*p+1)*size)/(2*nearestViewport.zw);\n"
+       "    FragColor=texelFetch(texture1,clamp(at,ivec2(0),size-1),0);\n"
++      /* Even pixels at any size (from the Quintet Enhanced Recomp project; needs GL_LINEAR): the middle of the
++       * pixel, except within one dot of the screen of a seam, where the two are blended over that dot. */
++      "  } else if (sharp) {\n"
++      "    vec2 size=vec2(textureSize(texture1,0)), px=TexCoord*size, seam=floor(px+0.5);\n"
++      "    px=seam+clamp((px-seam)/max(fwidth(px),vec2(1e-5)),-0.5,0.5);\n"
++      "    FragColor=texture(texture1,px/size);\n"
+       "  } else FragColor=texture(texture1,TexCoord);\n"
+       "}\n";
+ }
 diff --git a/runner/src/keybinds.c b/runner/src/keybinds.c
 index 01dcb2c9..32bbf5d6 100644
 --- a/runner/src/keybinds.c
@@ -485,6 +596,77 @@ index 0802753c..ac9ccfe1 100644
 +    fprintf(f, "%s\n", rom_path);
 +    return SafeFile_Commit(f, temp, cfg_path);
  }
+diff --git a/runner/src/launcher_picker.c b/runner/src/launcher_picker.c
+index 720b16fd..79e675c2 100644
+--- a/runner/src/launcher_picker.c
++++ b/runner/src/launcher_picker.c
+@@ -40,7 +40,7 @@ int snesrecomp_pick_rom_file(char *out, size_t max_len) {
+     ofn.lStructSize = sizeof(ofn);
+     ofn.hwndOwner = NULL;
+     ofn.lpstrFilter =
+-        "SNES ROMs (*.sfc;*.smc)\0*.sfc;*.smc\0All Files (*.*)\0*.*\0";
++        "SNES ROMs (*.sfc;*.smc;*.zip)\0*.sfc;*.smc;*.zip\0All Files (*.*)\0*.*\0";
+     ofn.lpstrFile = out;
+     ofn.nMaxFile = (DWORD)max_len;
+     ofn.lpstrTitle = "Select SNES ROM";
+@@ -53,11 +53,11 @@ int snesrecomp_pick_rom_file(char *out, size_t max_len) {
+     static const char *const pickers[] = {
+         "command -v zenity >/dev/null 2>&1 && "
+         "zenity --file-selection --title='Select SNES ROM' "
+-        "--file-filter='SNES ROMs (.sfc .smc) | *.sfc *.smc *.SFC *.SMC' "
++        "--file-filter='SNES ROMs (.sfc .smc .zip) | *.sfc *.smc *.zip *.SFC *.SMC *.ZIP' "
+         "--file-filter='All files | *' 2>/dev/null",
+         "command -v kdialog >/dev/null 2>&1 && "
+         "kdialog --getopenfilename \"${HOME:-/}\" "
+-        "'*.sfc *.smc *.SFC *.SMC|SNES ROMs' 2>/dev/null",
++        "'*.sfc *.smc *.zip *.SFC *.SMC *.ZIP|SNES ROMs' 2>/dev/null",
+         "command -v qarma >/dev/null 2>&1 && "
+         "qarma --file-selection --title='Select SNES ROM' 2>/dev/null",
+         "command -v osascript >/dev/null 2>&1 && "
+diff --git a/runner/src/mod_runtime.cpp b/runner/src/mod_runtime.cpp
+index b43fa185..b06692cc 100644
+--- a/runner/src/mod_runtime.cpp
++++ b/runner/src/mod_runtime.cpp
+@@ -1,3 +1,4 @@
++#include "rom_zip.h"
+ #include "mod_runtime.h"
+ #include <recomp_mod/archive.hpp>
+ #include "content_variant.h"
+@@ -2478,6 +2479,11 @@ bool sha256_file(const fs::path& path, std::string& out,
+                  std::string* error) {
+     std::vector<uint8_t> bytes;
+     if (!read_file(path, bytes, error)) return false;
++    size_t rom_size = 0;                 /* a zipped ROM counts as the ROM */
++    if (uint8_t* rom = rom_zip_extract(bytes.data(), bytes.size(), &rom_size)) {
++        bytes.assign(rom, rom + rom_size);
++        free(rom);
++    }
+     const size_t offset =
+         bytes.size() >= 512 && (bytes.size() % 0x8000u) == 512u ? 512u : 0u;
+     uint8_t digest[32];
+diff --git a/runner/src/rom_image_verify.c b/runner/src/rom_image_verify.c
+index c7028cc7..43a22bed 100644
+--- a/runner/src/rom_image_verify.c
++++ b/runner/src/rom_image_verify.c
+@@ -1,6 +1,7 @@
+ #include "rom_image_verify.h"
+ 
+ #include "crc32.h"
++#include "rom_zip.h"
+ #include "host_notice.h"
+ #include "sha256.h"
+ 
+@@ -47,6 +48,10 @@ static int rom_image_load(const char *path, RomImage *image) {
+         return 0;
+     }
+ 
++    size_t rom_size = (size_t)raw_size;
++    rom_zip_unwrap(&image->storage, &rom_size);   /* a zipped ROM reads as the ROM */
++    raw_size = (long)rom_size;
++
+     size_t header_size = ((size_t)raw_size % 1024 == 512) ? 512 : 0;
+     image->payload = image->storage + header_size;
+     image->payload_size = (size_t)raw_size - header_size;
 diff --git a/runner/src/setup_host_dispatch.c b/runner/src/setup_host_dispatch.c
 index 826327da..4bb0e233 100644
 --- a/runner/src/setup_host_dispatch.c
@@ -498,3 +680,25 @@ index 826327da..4bb0e233 100644
  #error "setup_host_dispatch.c is only compiled into SNESRECOMP_SETUP_HOST builds"
  #endif
  
+diff --git a/runner/src/util.c b/runner/src/util.c
+index d5d1dabe..1362be41 100644
+--- a/runner/src/util.c
++++ b/runner/src/util.c
+@@ -6,6 +6,7 @@
+ #include <stdio.h>
+ #include <string.h>
+ #include <stdarg.h>
++#include "rom_zip.h"
+ 
+ char *NextDelim(char **s, int sep) {
+   char *r = *s;
+@@ -56,6 +57,9 @@ uint8 *ReadWholeFile(const char *name, size_t *length) {
+   if (fread(buffer, 1, size, f) != size)
+     Die("fread failed");
+   fclose(f);
++  /* A zipped ROM reads as the ROM inside it; known by its first bytes, whatever it is called. */
++  if (size >= 4 && !memcmp(buffer, "PK\x03\x04", 4))
++    rom_zip_unwrap(&buffer, &size);
+   if (length) *length = size;
+   return buffer;
+ }

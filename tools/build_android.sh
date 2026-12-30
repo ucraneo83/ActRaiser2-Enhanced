@@ -5,6 +5,7 @@
 set -eo pipefail
 N=$1; shift; ABIS=${*:-arm64-v8a}; [ "$N" -gt 0 ]
 D=$(cd "$(dirname "$0")/.." && pwd); P=${PROJECT:-$HOME/ar2-recomp/projects/Actraiser2SNESRecomp}
+grep -q "AR2_BUILD \"$N\"" "$D/port/src/build_number.h" || { echo "port/src/build_number.h has another number"; exit 1; }
 W=$HOME/ar2-recomp/android; L=$HOME/ar2-recomp/logs; SDL=$W/SDL2; J=$W/app/app/src/main
 source "$HOME/android/env.sh"
 NDK=$ANDROID_HOME/ndk/27.3.13750724; BIN=$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin

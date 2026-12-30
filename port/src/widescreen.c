@@ -61,10 +61,12 @@ int Widescreen_WindowBaseWidth(int frame_w) {
     return (int)(240.0 * (shape > 0 ? shape : 16.0 / 9.0) + 0.5);
 }
 
-/* The map word of a tile of a layer; 0: outside its map. */
+/* The map word of a tile of a layer; 0: outside its map. Layer 2, the far background, repeats. */
 static int RoomTile(int layer, int tx, int ty, uint16_t *entry) {
-    const int bx = tx >> 1, by = ty >> 1;
-    if (tx < 0 || ty < 0 || bx >= s_room[layer].cols || by >= s_room[layer].rows) return 0;
+    int bx = tx >> 1, by = ty >> 1;
+    if (tx < 0 || ty < 0) return 0;
+    if (layer) { bx %= s_room[layer].cols; by %= s_room[layer].rows; }
+    if (bx >= s_room[layer].cols || by >= s_room[layer].rows) return 0;
     const unsigned at = s_room[layer].map + (unsigned)by * (unsigned)s_room[layer].cols + (unsigned)bx;
     *entry = (uint16_t)Word(s_room[layer].blocks + g_snes->ram[at & 0xFFFF] * 8u + (ty & 1) * 4u + (tx & 1) * 2u);
     return 1;
@@ -78,13 +80,13 @@ static WsShadowSource Provide(void *context, uint32_t tx, uint32_t ty, uint16_t 
 /* Is the picture this room? Scenes that draw their own tiles, and pictures while a room is being loaded, are not. */
 static int PictureIsRoom(int layer, int cx, int cy) {
     int same = 0, seen = 0;
-    const unsigned base = PPU_bgTilemapAdr(g_ppu, layer);
+    const unsigned base = PPU_bgTilemapAdr(g_ppu, layer), second = g_ppu->bgXsc[layer] & 1 ? 0x400u : 0u;
     for (int ty = (cy + 7) >> 3; ty <= (cy + 216) >> 3; ty += 3)
         for (int tx = (cx + 7) >> 3; tx <= (cx + 248) >> 3; tx += 3) {
             uint16_t v;
             if (!RoomTile(layer, tx, ty, &v)) continue;
             seen++;
-            same += g_ppu->vram[(base + (tx & 32 ? 0x400u : 0u) + (unsigned)(ty & 31) * 32u + (unsigned)(tx & 31)) & 0x7FFF] == v;
+            same += g_ppu->vram[(base + (tx & 32 ? second : 0u) + (unsigned)(ty & 31) * 32u + (unsigned)(tx & 31)) & 0x7FFF] == v;
         }
     return seen >= 20 && same * 100 >= seen * 75;
 }
@@ -244,10 +246,9 @@ void Widescreen_BeginSimFrame(unsigned number) {
         x[i] = Shown(kCameraX + i * 2, g_ppu->hScroll[i]);
         y[i] = Shown(kCameraY + i * 2, g_ppu->vScroll[i]);
         if (stage && cols > 0 && rows > 0 && map >= 0x2000 && blocks >= 0x2000 && map + (unsigned)(cols * rows) <= 0x10000 &&
-            /* a small layer 2 is whole in picture memory and repeats by itself */
-            (i == 0 || (s_room[0].on && cols > 32 && (g_ppu->bgXsc[1] & 3) == 1))) {
+            (i == 0 || (s_room[0].on && !(g_ppu->bgXsc[1] & 2)))) {
             s_room[i].cols = cols; s_room[i].rows = rows; s_room[i].map = map; s_room[i].blocks = blocks;
-            s_room[i].on = x[i] >= -16 && y[i] >= -16 && x[i] + 256 <= cols * 16 + 16 && PictureIsRoom(i, x[i], y[i]);
+            s_room[i].on = x[i] >= -16 && y[i] >= -16 && (i || x[i] + 256 <= cols * 16 + 16) && PictureIsRoom(i, x[i], y[i]);
         }
         again |= was && !s_room[i].on;
     }

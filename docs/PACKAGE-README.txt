@@ -3,6 +3,11 @@ ACTRAISER 2 ENHANCED - PC AND STEAM DECK PORT
 
 Builds (CRC32 of the program)
   Build @BUILD@, @DATE@: Windows @WIN@, Steam Deck @DECK@
+    The ROM may stay inside a zip. The start window shows a drawn cartridge.
+    The picture's pixels are all equally large at every screen size: before,
+    some columns and lines were wider than others and shimmered in motion.
+    Every start shows how to open the menu: hold Select + Start.
+  Build 9, 2026-12-30: Windows 571CD86E, Steam Deck 5D979155
     God mode: a rescue after a deadly hit could make the game crash some seconds
     later (builds 2 to 8). Corrected. Without God mode nothing changes.
   Build 8, 2026-12-30: Windows 33A93FCD, Steam Deck 859BA1E2
@@ -18,6 +23,7 @@ Builds (CRC32 of the program)
 
 WHAT YOU NEED
   Your own ROM: ActRaiser 2 (USA).sfc, 1.5 MB, CRC32 4901F718.
+  It may stay inside a zip: the program finds it there by its checksum.
   Any other version is refused. No part of the game is in this package.
 
 STEAM DECK
@@ -80,11 +86,14 @@ NOT CHECKED YET
   A real screen, a real controller, how it sounds, speed and sleep on the Steam
   Deck itself, bosses, the later parts of every stage.
 
+AI DISCLOSURE
+  What this project adds was written with Claude, an AI model from Anthropic,
+  under the maintainer's supervision.
+
 CREDITS AND LICENCE
   Built on snesrecomp and recomp-ui by their authors; SDL 2 by its authors. The
   settings menu comes from the Quintet Enhanced Recomp project; it grew out of
   Soul Blazer's by NineKain (PolyForm Noncommercial 1.0.0). All credits:
   licenses/CREDITS.txt.
-  What this project adds was built with Claude, from Anthropic, under the
-  maintainer's supervision. Licence: PolyForm Noncommercial 1.0.0.
+  Licence of what this project adds: PolyForm Noncommercial 1.0.0.
   ActRaiser 2 belongs to its rights holders. No claim is made over the game.

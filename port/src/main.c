@@ -26,6 +26,7 @@
  */
 
 #include "game_host.h"
+#include "build_number.h"
 #include "god_mode.h"
 #include "quintet_menu.h"
 #include "widescreen.h"
@@ -38,6 +39,7 @@
 #include "desktop/sdl_compat.h"
 #include "common_rtl.h"
 #include "desktop/config.h"
+#include "snes_osd.h"
 #include "snes_overlay_draw.h"
 #include "snes/cart.h"
 #include "snes/snes.h"
@@ -78,6 +80,15 @@ static void MenuHold(void) {
     else if (++held == 60) snesrecomp_open_game_menu();
 }
 
+/* With a controller nothing on the screen tells how to open the settings (the user looked for them in build 9), so every
+ * start says it once. Not in runs without a screen: tests compare pictures. */
+static void MenuHint(void) {
+    static int frame;
+    const char *driver = getenv("SDL_VIDEODRIVER");
+    if (frame > 90 || ++frame != 90 || (driver && !strcmp(driver, "dummy"))) return;
+    snes_osd_push("Menu: hold Select + Start", 6000);
+}
+
 /* Before the controllers are opened, and after every frame, because a remapping reads the settings file again. */
 static void Seats(struct SDL_Window *window) {
     (void)window;
@@ -98,6 +109,7 @@ static void MenuFrame(const SnesDesktopHostFrameStats *stats) {
     Steady();
     Qm_Frame();
     MenuHold();
+    MenuHint();
     GodMode_Frame();
     Seats(NULL);
 #ifdef __ANDROID__
@@ -120,7 +132,7 @@ SnesDesktopHostGame g_game_host = {
     .expected_sha256_hex = SNESRECOMP_ROM_EXPECTED_SHA256,
     .expected_crc32_hex  = SNESRECOMP_ROM_EXPECTED_CRC32,
     .game_id             = SNESRECOMP_ROM_GAME_ID,
-    .build_version       = SNES_GAME_VERSION,
+    .build_version       = SNES_GAME_VERSION ", build " AR2_BUILD,
     .game_info           = &kGameInfo,
     .num_players         = 1,
     /* No sram_path: the game keeps no battery save, only passwords. */

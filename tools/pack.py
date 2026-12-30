@@ -15,6 +15,7 @@ NAME, EXE = 'ActRaiser2', 'Actraiser2SNESRecomp'
 WINDOWS = {x + '.dll' for x in '''advapi32 bcrypt comctl32 comdlg32 d2d1 dbghelp dwmapi dwrite gdi32 imm32 iphlpapi kernel32 msvcrt
     ole32 oleaut32 opengl32 rpcrt4 setupapi shell32 shlwapi user32 uuid version winhttp winmm ws2_32'''.split()} | {'sdl2.dll'}
 number, OUT = sys.argv[1], os.path.abspath(sys.argv[2])
+assert f'AR2_BUILD "{number}"' in open(D + '/port/src/build_number.h').read(), 'port/src/build_number.h has another number'
 crc = lambda p: '%08X' % zlib.crc32(open(p, 'rb').read())
 
 shutil.rmtree(T, ignore_errors=True)

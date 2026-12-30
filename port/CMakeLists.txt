@@ -104,6 +104,9 @@ target_link_libraries(Actraiser2SNESRecomp PRIVATE ${SNESRECOMP_RUNNER_LIBRARIES
 target_compile_definitions(Actraiser2SNESRecomp PRIVATE
     SNES_GAME_VERSION="${SNESRECOMP_BUILD_VERSION}"
     SNES_GAME_TITLE="ActRaiser 2"
+    # The ROM inside a zip is found by this (src/rom_zip.h); the same numbers as in rom_identity.txt.
+    ROM_ZIP_WANTED_CRC=0x4901F718u
+    ROM_ZIP_WANTED_SIZE=1572864u
 )
 
 # Work in progress (docs/WIDESCREEN.md): without it the program shows the original 256 columns, as in build 9.

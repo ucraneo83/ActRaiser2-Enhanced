@@ -1,7 +1,11 @@
 ActRaiser 2 - Enhanced, for Android
 Build @BUILD@, @DATE@. File: ActRaiser2-Android.apk (CRC32 @APK@)
 
-NOT YET RUN ON A REAL ANDROID DEVICE. It was built and checked on a PC only: it may fail to start, or run slowly.
+Build 9 ran well on a real Android device (speed, controller; tried by the maintainer). This build was checked on a PC only.
+
+New in this build: the launcher says that a zip can be chosen (build 9 took one but did not say so) and shows a drawn
+cartridge. The picture's pixels are all equally large, so nothing should shimmer when the picture scrolls. Every start shows
+how to open the settings menu: hold Select + Start.
 
 What you need
   - Android 9 or newer, 64-bit.
@@ -39,7 +43,9 @@ What to look at first
   - Switch to another app and back. Then close it from the list of recent apps, and start it again.
   If something fails, the file Android/data/app.actraiser2.enhanced/files/log.txt says more (seen from a PC by USB).
 
+AI disclosure
+  What this project adds was written with Claude, an AI model from Anthropic, under the maintainer's supervision.
+
 Made by
-  What this project adds was built with Claude, from Anthropic, under the maintainer's supervision. It runs on
-  snesrecomp and recomp-ui, and uses SDL2. Licences and credits are inside the app (assets/content/licenses).
+  It runs on snesrecomp and recomp-ui, and uses SDL2. Licences and credits are inside the app (assets/content/licenses).
   ActRaiser 2 belongs to its owners; this project is not connected with them.

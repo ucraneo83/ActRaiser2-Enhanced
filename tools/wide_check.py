@@ -73,6 +73,7 @@ def main():
             if e:
                 diff.append((os.path.basename(p)[-10:-4], round(e, 2)))
     print(len(pics), 'pictures of size', Image.open(pics[0]).size, 'with something at the sides', sides, '; middle different in', len(diff), diff[:12])
+    fault = first not in (None, len(b) - 1) or bad or diff or not sides
     for i in range(0, len(pics), 30):
         m = Image.new('RGB', (6 * 262, 5 * 186))
         for k, p in enumerate(pics[i:i + 30]):
@@ -80,7 +81,8 @@ def main():
             m.paste(Image.open(p).convert('RGB').resize((260, 170)), (at[0], at[1] + 12))
             ImageDraw.Draw(m).text(at, os.path.basename(p)[-10:-4], fill='white')
         m.save(f'{out}/sheet_{i // 30}.png')
+    return 1 if fault else 0
 
 
 if __name__ == '__main__':
-    main()
+    sys.exit(main())
