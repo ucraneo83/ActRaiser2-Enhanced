@@ -84,6 +84,7 @@ def main():
     script, end, rooms = script_of(g, json.load(open(g.path(name + '_walk.s9x.json'))))
     with open(out + '/script.txt', 'w') as s:
         s.writelines(f"{n} {'+'.join(x.upper() for x in b) or '-'}\n" for n, b in script)
+    open(out + '/sync.txt', 'w').write(f'{ROOM:x}:' + ','.join(rooms))          # for tools/wide_check.py
     marks = range(step, end, step)
     if os.environ.get('ONLY'):                      # ONLY=FROM-TO: memory at each of these game frames, and stop there
         a, end = map(int, os.environ['ONLY'].split('-'))

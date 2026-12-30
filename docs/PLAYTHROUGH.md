@@ -5,6 +5,7 @@
 | Industen | beaten from New Game, buttons only, God mode on | the same: all 267 compared pictures, memory and slowdown, 15,643 game frames, to the words after the stage; pictures looked at, no mistake seen | 2026-12-29 |
 | Benefic | beaten, buttons only, God mode on: 20 health, 3 lives | the same from the stage's start to the words after it: every compared picture (one has 0.1 % of its dots different), memory and slowdown, to game frame 30,561; pictures looked at, no mistake seen | 2026-12-30 |
 | Tortoise Island | beaten, buttons only, God mode on: 20 health, 3 lives | the same from the stage's start to the words after it, to game frame 52,133: 361 pictures compared, two differ, neither a fault (see "Two pictures" below); memory and slowdown the same; pictures looked at, no mistake seen | 2026-12-30 |
+| Altheria | beaten, buttons only, God mode on: 20 health, 3 lives | the same from the stage's start to the words after it, to game frame 79,659: 398 pictures of the stage compared, two differ, only in the colour of the health beads (see "Health beads" below); memory and slowdown the same; pictures looked at, no mistake seen | 2026-12-30 |
 
 The test is mechanical (user's rule): God mode on, go through everything and look at the pictures. "The same": no compared
 picture (about one every 60 game frames) has a dot more than 12 of 255 apart, as in `STAGES.md`; in memory only leftovers on
@@ -16,6 +17,7 @@ cloud session, does not hold in this PC's Snes9x and was replaced. Nobody has li
 - `tools/fastcore.c`, `tools/fast.py`: the Snes9x core without pictures and sound, about 3,000 frames a second. Build
   the first with the command in its second line.
 - `tools/explore.py`: finds ways through a stage by itself, with buttons only.
+- `tools/room_map.py`: the whole room from the game's memory, also where the search has not been, with objects and places reached.
 - `tools/level_map.py`: a picture of a whole room out of the screens of a search. Waypoints read off it (`GUIDE`, see
   `tools/explore.py`) take the search on in minutes where it stood still before.
 - `tools/playthrough.py`: plays the stages in turn and keeps `pt_STAGE.s9x` in `~/ar2-recomp/ref`. The archive of a search is
@@ -46,6 +48,12 @@ archive is kept.
 - Tortoise Island: right along the sea bed (`$051A` = 24), then along the big sea serpent (25), whose gems and claw count as
   "beaten" one by one. Its last phase is red: three gems on the body at about (1032, 120), (1190, 240) and (1140, 350), then
   the eye at the right end at about (1370, 200) with 20 health: strike it from above.
+- Altheria (26, 51, 27, 28, 29): right along the arches, down the first shaft; in room 27 right, down, up the narrow shaft to
+  the door at (750, 250), down the great shaft at x 900, then left over the long spikes to the doors at the bottom left. Three
+  big fish count as "beaten". 28: ahead of the moving wall of spikes to its other end. 29, the boss: not the green head but
+  the flame in the statue's chest at (256, 240), 20 health (object `$1060`). When it dies its health is full again at once and
+  bit `$0100` of its flags is set. The small heads count as enemies hit, so the search needs `FOE="29:1060"`.
+- An enemy's health is at `$7F2014` plus the address of its object.
 - Two pictures of Tortoise Island that differ from Snes9x, and why:
   - 48508, the boss turned into coarse blocks: when his eye is hit, the game writes the size of the blocks (`$2106`: 2, 3,
     then 1; code at `C3:8A93`) in the middle of a picture. Down to row 68 both programs show the same 2-row blocks. Then ours
@@ -66,3 +74,8 @@ archive is kept.
 - Snes9x's own overclock setting is no way out: with it the game hangs at the start.
 - Buttons found in one version of Snes9x need not hold in another: the cloud session's route for Industen loses its way
   here near the end.
+- Before Altheria the map's spin is again a few steps apart (54214 to 54694), and one row breaks differently (54034).
+- Health beads, 62784 and 62876: green, two short, in Snes9x, full and blue in ours, although memory holds full health in
+  both when it is next compared. Probably God mode's own doing: it fills the health up after the frame, and the request to
+  draw the beads again can come too late for that hit; they are right again at the next one. Ours can show it too. To be
+  looked at when the routes are done, because a change to God mode now could upset the recorded ones.

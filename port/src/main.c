@@ -28,6 +28,7 @@
 #include "game_host.h"
 #include "god_mode.h"
 #include "quintet_menu.h"
+#include "widescreen.h"
 #include "game_rtl.h"
 #include "snesrecomp_rom_identity.h"  /* generated from rom_identity.txt */
 
@@ -103,7 +104,13 @@ static void MenuFrame(const SnesDesktopHostFrameStats *stats) {
     AndroidGlue_Frame();
 #endif
 }
-static void Forget(void) { ReducedFlashingForget(); GodMode_Forget(); }
+static void Forget(void) {
+    ReducedFlashingForget();
+    GodMode_Forget();
+#ifdef AR2_WIDESCREEN
+    Widescreen_Forget();
+#endif
+}
 
 SnesDesktopHostGame g_game_host = {
     .display_name        = "ActRaiser 2",
@@ -118,6 +125,13 @@ SnesDesktopHostGame g_game_host = {
     .num_players         = 1,
     /* No sram_path: the game keeps no battery save, only passwords. */
     .on_reset            = Forget,
+#ifdef AR2_WIDESCREEN
+    .widescreen_supported = 1,
+    .native_widescreen   = 1,
+    .prepare_frame       = Widescreen_PrepareFrame,
+    .window_base_width   = Widescreen_WindowBaseWidth,
+    .begin_sim_frame     = Widescreen_BeginSimFrame,
+#endif
     /* The settings menu: Select + L3, Select + Start held, Escape or Insert. */
     .after_run_frame     = MenuFrame,
     .menu_hotkey         = SDLK_INSERT,

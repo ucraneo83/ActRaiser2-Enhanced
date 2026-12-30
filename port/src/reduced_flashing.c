@@ -34,7 +34,7 @@ static int draw_frame(uint8_t *dst, size_t pitch, const uint8_t *field,
                       int width, int height, double alpha) {
     const size_t row = (size_t)width * 4, bytes = row * (size_t)height;
     (void)alpha;
-    if (!s_guard || !field || width != 256 || height <= 0) return 0;
+    if (!s_guard || !field || width < 256 || height <= 0) return 0;
     if (bytes > s_capacity) {
         uint8_t *grown = (uint8_t *)realloc(s_picture, bytes);
         if (!grown) return 0;
@@ -128,7 +128,11 @@ static const QmPalette kTitleScreen = {
     .line = 0xFF848684u, .dim = 0xFFA5A6C6u, .title = 0xFFE7E7C6u, .selected = 0xFFFFFFFFu, .value = 0xFF42A6C6u,
     .on = 0xFFA5E7C6u, .warn = 0xFFEF7D57u, .shadow = 0xFF000000u,
 };
-const QmGame kMenuGame = { .ini = "menu.ini", .palette = &kTitleScreen, .access_items = kItems, .n_access_items = 2,
+const QmGame kMenuGame = { .ini = "menu.ini",
+#ifdef AR2_WIDESCREEN
+                           .shapes = kQmShape_21x9,   /* all before it: AUTO, 4:3, 16:9, 16:10 */
+#endif
+                           .palette = &kTitleScreen, .access_items = kItems, .n_access_items = 2,
                            .items = kGameItems, .n_items = 1, .ini_key = GodMode_IniKey, .ini_write = GodMode_IniWrite };
 
 SNES_MOD_CONSTRUCTOR(register_reduced_flashing) {

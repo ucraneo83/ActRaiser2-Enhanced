@@ -105,6 +105,13 @@ target_compile_definitions(Actraiser2SNESRecomp PRIVATE
     SNES_GAME_VERSION="${SNESRECOMP_BUILD_VERSION}"
     SNES_GAME_TITLE="ActRaiser 2"
 )
+
+# Work in progress (docs/WIDESCREEN.md): without it the program shows the original 256 columns, as in build 9.
+option(AR2_WIDESCREEN "Offer the wider view in the stages" OFF)
+if(AR2_WIDESCREEN)
+    target_sources(Actraiser2SNESRecomp PRIVATE src/widescreen.c)
+    target_compile_definitions(Actraiser2SNESRecomp PRIVATE AR2_WIDESCREEN=1)
+endif()
 snesrecomp_target_sdl(Actraiser2SNESRecomp)
 
 # The desktop host: launcher flow, ROM resolution, config.ini + [KeyMap],

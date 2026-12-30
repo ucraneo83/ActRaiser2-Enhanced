@@ -57,8 +57,16 @@ def macro(r):
     return [(0, r.randrange(4, 50))]
 
 
+# A boss among small enemies: FOE="29:1060" = in room 29 ($051A) follow the health of the object at $1060 (it is at
+# $7F2014 + the object's address), not that of the enemy last hit. tools/room_map.py shows the objects.
+FOE = {int(r): int(o, 16) for r, o in (x.split(':') for x in filter(None, os.environ.get('FOE', '').split('/')))}
+
+
 def boss(f):
     """Health of the enemy last hit, if it is a big one; 0 for none"""
+    if f.w(ROOM2) in FOE:
+        o = FOE[f.w(ROOM2)]
+        return 0 if f.w(o + 4) & 0x100 else f.w(0x12014 + o)  # $0100: it is dying; the health may be full again then
     return f.w(BOSS) if f.w(BOSS + 2) >= 8 else 0
 
 
