@@ -1,0 +1,233 @@
+"""Find a way through a stage in the Snes9x core by exploring: python3 tools/explore.py STATE OUT [SECONDS] [WORKERS]
+
+STATE: a state of tools/ref.py (needs STATE.json, the buttons since power-on). The archive keeps, for every place in the
+stage (room and a square of 24 dots), the best way there for each quarter of the health. Places seldom tried are tried first.
+In a boss fight the place also counts the boss's health, so every hit on it is a step forward.
+OUT.pkl gets the archive. Nothing is written into the game: buttons only.
+"""
+import multiprocessing as mp
+import os
+import pickle
+import random
+import sys
+import time
+import zlib
+
+sys.setrecursionlimit(100000)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from fast import Fast, mask  # noqa: E402
+
+HERO, HX, HY, HSTATE = 0x649, 0x1030, 0x1032, 0x1034
+LIVES, HP, HPMAX, ROOM, ROOM2, TIMER, BOSS = 0x91b, 0x91d, 0x91f, 0x518, 0x51a, 0x94d, 0x953
+R, L, U, D, B, Y = (mask(x) for x in ('right', 'left', 'up', 'down', 'b', 'y'))
+
+
+def macro(r):
+    """A short piece of play: [(buttons, frames), ...]"""
+    way = r.choices([R, L, 0], [5, 4, 1])[0]
+    k = r.random()
+    if k < .10:
+        return [(way, r.randrange(6, 40))]
+    if k < .28:                                             # a jump goes 48 dots high, 80 after a run
+        way, back = r.choice([(R, L), (L, R)])
+        m = [(back, r.randrange(6, 40))] * (r.random() < .5) + [(way, r.randrange(16, 44)), (way | B, r.randrange(16, 30))]
+        if r.random() < .7:
+            way = r.choice([way, way, back])
+            m += [(way, r.randrange(1, 16)), (way | B, r.randrange(4, 70))]
+        return m
+    if k < .45:
+        return [(way | B, r.randrange(4, 26)), (way, r.randrange(2, 24))]
+    if k < .60:                                             # wings: second press in the air, held
+        way2 = r.choice([way, way, R, L, 0])
+        return [(way | B, r.randrange(10, 30)), (r.choice([way, 0, way2]), r.randrange(2, 14)),
+                (way2 | B, r.randrange(10, 80)), (r.choice([way2, 0]), r.randrange(1, 16))]
+    if k < .78:
+        return [(way | Y, 5), (way, r.randrange(4, 16))]
+    if k < .86:
+        return [(way | B, r.randrange(6, 20)), (way | Y, 5), (way, r.randrange(4, 14))]
+    if k < .92:                                             # dive with the sword
+        return [(way | B, r.randrange(10, 24)), (D | Y, 6), (D, r.randrange(4, 24))]
+    if k < .95:
+        return [(D, r.randrange(4, 12)), (D | Y, 5), (D, r.randrange(4, 14))]
+    if k < .97:
+        return [(U, r.randrange(4, 40))]
+    if k < .98:
+        return [(D | B, 6), (0, r.randrange(4, 16))]
+    return [(0, r.randrange(4, 50))]
+
+
+def boss(f):
+    """Health of the enemy last hit, if it is a big one; 0 for none"""
+    return f.w(BOSS) if f.w(BOSS + 2) >= 8 else 0
+
+
+def cell(f, won):
+    """(room, room, bosses beaten, minus the boss's health, x, y, in the air,
+    quarter of the health), so that healthy ways go on beside faster ones that were hit: the first four order the progress"""
+    h, q = boss(f), 24
+    if h:
+        q = 48
+    air = f.w(HSTATE) >> 9 & 1
+    return (f.w(ROOM), f.w(ROOM2), won, -h if h else -99, f.s(HX) // q, f.s(HY) // q, air, 0 if h else (f.w(HP) + 4) // 5)
+
+
+def alive(f, lives):
+    return f.w(LIVES) >= lives and f.w(HP) > 0 and not f.w(HSTATE) & 0x100
+
+
+def bcd(v):
+    return (v >> 4) * 10 + (v & 15)
+
+
+_f = None
+
+
+def work(job):
+    """From one state, several short random walks. Returns the cells reached with score, buttons and state."""
+    global _f
+    if _f is None:
+        _f = Fast()
+    f, (z, seed, tries, length, won0) = _f, job
+    s = zlib.decompress(z)
+    r = random.Random(seed)
+    f.load(s)
+    lives, found, frames = f.w(LIVES), {}, 0
+    for _ in range(tries):
+        f.load(s)
+        acts, t, won, was = [], 0, won0, boss(f)
+        for _ in range(length):
+            for m, n in macro(r):
+                f.run(m, n)
+                acts.append((m, n))
+                t += n
+            if not alive(f, lives):
+                break
+            if f.w(HERO) != HERO_SLOT or f.w(ROOM):         # between rooms: wait for the hero
+                for _ in range(60):
+                    f.run(0, 10)
+                    acts.append((0, 10))
+                    t += 10
+                    if f.w(HERO) == HERO_SLOT and f.w(HPMAX) and not f.w(ROOM):
+                        break
+            now = boss(f)
+            won += was > 0 and now == 0
+            was = now
+            c, v = cell(f, won), (f.w(HP), -t)
+            if c not in found or v > found[c][0]:
+                found[c] = (v, list(acts), t, bcd(f.m[TIMER]), zlib.compress(f.save(), 1))
+        frames += t
+    return found, frames
+
+
+HERO_SLOT = 0x1030
+
+
+def choose(arch, rooms, low, r):
+    """The place to go on from: mostly in the newest part of the stage, but the last fights are played again and again
+    for a better health at their end."""
+    parts = {}
+    for i, k in enumerate(arch):
+        parts.setdefault(k[:3], []).append((i, k))
+    order = sorted(parts, key=lambda q: rooms[q])
+    p = r.random()
+    q = order[-1]
+    fights = [x for x in order[:-1] if x in low]
+    if p > .92:
+        q = r.choice(order)
+    elif p > .62 and fights:
+        q = fights[-1] if r.random() < .7 else r.choice(fights)
+    here = parts[q]
+    fight = [k for _, k in here if k[3] != -99]
+    if fight and (q != order[-1] and r.random() < .85 or r.random() < .6):
+        steps = sorted({-k[3] for k in fight})              # the boss's health, lowest first
+        h = r.choices(steps, [.8 ** n for n in range(len(steps))])[0]
+        ks = [k for k in fight if k[3] == -h]
+        top = max(arch[k][0] for k in ks)
+        return r.choices(ks, [(1 + arch[k][5]) ** -.6 * .6 ** (top - arch[k][0]) for k in ks])[0]
+    ks = [(i, k) for i, k in here if k[3] == -99]
+    if not ks:
+        return r.choice(fight)
+    n = len(arch)
+    return r.choices(ks, [(1 + arch[k][5]) ** -.8 * (.1 + (arch[k][0] / 20) ** 1.5) * (.08 + 2 ** ((i - n) / 40)) * (.5 if k[6] else 1)
+                          for i, k in ks])[0][1]
+
+
+def explore(state, seconds, workers=2, log=print, stop=None, seed=0, keep=None):
+    """keep: a file for the archive, to go on from after a break"""
+    f = Fast()
+    f.load(state)
+    c0 = cell(f, 0)
+    # cell -> [health, time, parent, buttons, state, visits, timer]
+    arch = {c0: [f.w(HP), 0, None, [], zlib.compress(state, 1), 0, bcd(f.m[TIMER])]}
+    rooms = {c0[:3]: 0}                                     # (room, room, bosses beaten): order of discovery
+    low = {}                                                # the same: lowest health of its boss
+    if keep and os.path.exists(keep):
+        arch, rooms = pickle.load(open(keep, 'rb'))
+        arch = {k: n for k, n in arch.items() if not k[0]}
+        rooms = {q: i for i, q in enumerate(q for q in rooms if not q[0])}
+        for k in arch:
+            if k[3] != -99:
+                low[k[:3]] = min(low.get(k[:3], 99), -k[3])
+        log('goes on with', len(arch), 'cells')
+    r, t0, total, last = random.Random(seed), time.time(), 0, time.time()
+    with mp.Pool(workers) as pool:
+        busy = []
+        while time.time() - t0 < seconds:
+            while len(busy) < workers * 2:
+                k = choose(arch, rooms, low, r)
+                arch[k][5] += 1
+                busy.append((k, arch[k], pool.apply_async(work, ((arch[k][4], r.random(), *r.choice([(20, 1), (12, 2), (8, 4), (5, 7)]), k[2]),))))
+            ready = [b for b in busy if b[2].ready()]
+            if not ready:
+                time.sleep(.002)
+                continue
+            for b in ready:
+                busy.remove(b)
+                k, node, res = b
+                found, n = res.get()
+                total += n
+                for c, (v, acts, t, tm, z) in found.items():
+                    if c[3] != -99:
+                        low[c[:3]] = min(low.get(c[:3], 99), -c[3])
+                    if c[:3] not in rooms:
+                        rooms[c[:3]] = len(rooms)
+                        log(f'{time.time() - t0:6.0f}s room {c[:2]} beaten {c[2]} at {c[4] * 24},{c[5] * 24} health {v[0]} timer {tm} route {node[1] + t}')
+                    old = arch.get(c)
+                    # health counts, but time does too: one health point is worth 300 frames
+                    new = v[0] * 300 - (node[1] + t)
+                    if old is None or new > old[0] * 300 - old[1] + 60:
+                        arch[c] = [v[0], node[1] + t, node, acts, z, 0 if old is None or v[0] > old[0] + 1 else old[5] * .8, tm]
+                if stop and stop(arch, rooms):
+                    return arch, rooms
+            if time.time() - last > 30:
+                last = time.time()
+                if keep:
+                    pickle.dump((arch, rooms), open(keep + '.new', 'wb'))
+                    os.replace(keep + '.new', keep)
+                q = list(rooms)[-1]
+                here = [c for c in arch if c[:3] == q and c[3] == -99]
+                for x in [x for x in low if x in list(rooms)[-3:]]:
+                    lad = {}
+                    for c, n in arch.items():
+                        if c[:3] == x and c[3] != -99:
+                            lad[-c[3]] = max(lad.get(-c[3], 0), n[0])
+                    log('       fight', x, 'boss:hero', ' '.join(f'{h}:{lad[h]}' for h in sorted(lad)))
+                log(f'{last - t0:6.0f}s cells {len(arch)} rooms {len(rooms)} frames {total} now {q} boss {low.get(q)} best health '
+                    f'{max(arch[c][0] for c in arch if c[:3] == q)}', here and f'x {min(c[4] for c in here) * 24}..{max(c[4] for c in here) * 24} '
+                    f'y {min(c[5] for c in here) * 24}..{max(c[5] for c in here) * 24}')
+    return arch, rooms
+
+
+def way(node):
+    out = []
+    while node[2] is not None:
+        out = node[3] + out
+        node = node[2]
+    return out
+
+
+if __name__ == '__main__':
+    st = open(sys.argv[1], 'rb').read()
+    a, rm = explore(st, float(sys.argv[3]) if len(sys.argv) > 3 else 120, int(sys.argv[4]) if len(sys.argv) > 4 else 2,
+                    lambda *x: print(*x, flush=True))
+    pickle.dump((a, rm), open(sys.argv[2] + '.pkl', 'wb'))
