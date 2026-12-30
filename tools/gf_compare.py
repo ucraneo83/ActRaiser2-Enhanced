@@ -1,5 +1,6 @@
 """Play a route of tools/stages.py in the Snes9x core and in our build on the game's own frame count, and compare
-work memory and pictures. Run in WSL: python3 tools/gf_compare.py NAME [STEP]
+work memory and pictures. Run in WSL: python3 tools/gf_compare.py NAME [STEP]     (GOD=1: both with God mode;
+STEADY=1: both with one interrupt a step, see tools/ref.py; the routes of tools/playthrough.py need it)
 
 A game frame is one step of the game's counter at $30. It stands still while the game loads or lags, so slowdown in
 one of the two programs does not shift the buttons. Our build needs patches/snesrecomp-host.patch (clock ram:ADDR).
@@ -40,11 +41,11 @@ def script_of(g, held):
     return out, n
 
 
-def play(g, script, end, seen):
+def play(g, script, end, seen, took):
     """Power-on to game frame `end`; the buttons of game frame n are held until it is done. seen(n) after each.
-    Returns how many frames each game frame took."""
+    took gets how many frames each game frame took."""
     g.power_on()
-    n, last, i, now, took = 0, None, 0, [], []
+    n, last, i, now = 0, None, 0, []
     first = f = 0
     while n < end:
         while i < len(script) and script[i][0] <= n + 1:
@@ -59,22 +60,28 @@ def play(g, script, end, seen):
             first = f
             seen(n)
         last = c
-    return took
 
 
 def main():
     name, step = sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else 100
-    g = Ref()
+    god = os.environ.get('GOD', '0') != '0'
+    g = Ref(god=god)
     out = g.path('gf_' + name)
     shutil.rmtree(out, ignore_errors=True)
     for d in ('ref', 'our', 'cap', 'data'):
         os.makedirs(os.path.join(out, d))
+    g.power_on()
     script, end = script_of(g, json.load(open(g.path(name + '_walk.s9x.json'))))
     with open(out + '/script.txt', 'w') as s:
         s.writelines(f"{n} {'+'.join(x.upper() for x in b) or '-'}\n" for n, b in script)
     marks = range(step, end, step)
+    if os.environ.get('ONLY'):                      # ONLY=FROM-TO: memory at each of these game frames, and stop there
+        a, end = map(int, os.environ['ONLY'].split('-'))
+        marks = range(a, end)
+    open(out + '/data/menu.ini', 'w').write(f'godmode={int(god)}\n')
     open(out + '/data/config.ini', 'w').write('[Graphics]\nOutputMethod = SDL-Software\nIgnoreAspectRatio = 1\n')
     env = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy', SNESRECOMP_INPUT_CLOCK='ram:30',
+               AR2_TEST_STEADY=os.environ.get('STEADY', '0'),
                SNESRECOMP_RAM_SAVE=f'{out}/our:' + ','.join(map(str, marks)),
                SNESRECOMP_INPUT_CLOCK_LOG=out + '/clock.txt', SNESRECOMP_EXIT_AFTER_GAME_FRAME=str(end))
     with open(out + '/run.log', 'w') as log:
@@ -106,6 +113,9 @@ def main():
             d = np.where(a != b)[0]
             d = d[(d >= 0x10) & ~((d >= 0x1f00) & (d < 0x2000))]
             ram.append((n, len(d), [hex(i) for i in d[:6]], a[0x94d], b[0x94d]))
+            if os.environ.get('ONLY'):
+                d = d[(d < 0x148) | (d > 0x1cd)]    # not the leftovers on the stack
+                print(n, 'frames', took[-1], ours.get(n), 'differ', ' '.join(f'{i:x}:{a[i]:02x}/{b[i]:02x}' for i in d[:24]))
         if n in want:
             w, h, px = g.r.rgb()
             a = np.frombuffer(bytes(px), dtype='u1').reshape(h, w, 3)[:224]
@@ -113,7 +123,8 @@ def main():
             pics.append((n, (np.abs(a.astype(int) - b).max(2) > 12).mean() * 100))
             Image.fromarray(np.hstack([a, b])).save(f'{out}/ref/pair_{n:06d}.png')
 
-    took = play(g, script, end, seen)
+    took = []
+    play(g, script, end, seen, took)
     print(name, 'exit', r.returncode, 'game frames', end, 'frames: Snes9x', sum(took), 'ours', len(host))
     print('extra frames (loading, slowdown) per 500 game frames, Snes9x/ours:',
           ' '.join(f'{sum(took[i:i + 500]) - len(took[i:i + 500])}/'

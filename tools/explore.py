@@ -3,7 +3,8 @@
 STATE: a state of tools/ref.py (needs STATE.json, the buttons since power-on). The archive keeps, for every place in the
 stage (room and a square of 24 dots), the best way there for each quarter of the health. Places seldom tried are tried first.
 In a boss fight the place also counts the boss's health, so every hit on it is a step forward.
-OUT.pkl gets the archive. Nothing is written into the game: buttons only.
+OUT.pkl gets the archive. Buttons only; with God mode (GOD=0 in the environment turns it off) as in our build.
+The core runs in the worker processes alone: a second one in the same process would share its memory with the first.
 """
 import multiprocessing as mp
 import os
@@ -80,14 +81,38 @@ def bcd(v):
 
 
 _f = None
+GOD = os.environ.get('GOD', '1') != '0'
+
+
+def core():
+    global _f
+    if _f is None:
+        _f = Fast()
+        _f.god(GOD)
+    return _f
+
+
+def first(state):
+    """The start state, with God mode's part, as the archive wants it: cell, health, timer, state"""
+    f = core()
+    f.load(state)
+    return cell(f, 0), f.w(HP), bcd(f.m[TIMER]), zlib.compress(f.save(), 1)
+
+
+def ended(z, room, wait=300):
+    """Does this state come to a room by itself within wait * 10 frames, alive?"""
+    f = core()
+    f.load(zlib.decompress(z))
+    for _ in range(wait):
+        f.run(0, 10)
+        if f.w(ROOM2) == room:
+            return f.w(HP) > 0
+    return False
 
 
 def work(job):
     """From one state, several short random walks. Returns the cells reached with score, buttons and state."""
-    global _f
-    if _f is None:
-        _f = Fast()
-    f, (z, seed, tries, length, won0) = _f, job
+    f, (z, seed, tries, length, won0) = core(), job
     s = zlib.decompress(z)
     r = random.Random(seed)
     f.load(s)
@@ -124,23 +149,23 @@ HERO_SLOT = 0x1030
 
 def choose(arch, rooms, low, r):
     """The place to go on from: mostly in the newest part of the stage, but the last fights are played again and again
-    for a better health at their end."""
+    for a better health at their end. With God mode health does not matter: only the newest fight, mostly its last steps."""
     parts = {}
     for i, k in enumerate(arch):
         parts.setdefault(k[:3], []).append((i, k))
     order = sorted(parts, key=lambda q: rooms[q])
     p = r.random()
     q = order[-1]
-    fights = [x for x in order[:-1] if x in low]
+    fights = [] if GOD else [x for x in order[:-1] if x in low]
     if p > .92:
         q = r.choice(order)
     elif p > .62 and fights:
         q = fights[-1] if r.random() < .7 else r.choice(fights)
     here = parts[q]
     fight = [k for _, k in here if k[3] != -99]
-    if fight and (q != order[-1] and r.random() < .85 or r.random() < .6):
+    if fight and (q != order[-1] and r.random() < .85 or r.random() < (.9 if GOD else .6)):
         steps = sorted({-k[3] for k in fight})              # the boss's health, lowest first
-        h = r.choices(steps, [.8 ** n for n in range(len(steps))])[0]
+        h = r.choices(steps, [(.5 if GOD else .8) ** n for n in range(len(steps))])[0]
         ks = [k for k in fight if k[3] == -h]
         top = max(arch[k][0] for k in ks)
         return r.choices(ks, [(1 + arch[k][5]) ** -.6 * .6 ** (top - arch[k][0]) for k in ks])[0]
@@ -154,11 +179,10 @@ def choose(arch, rooms, low, r):
 
 def explore(state, seconds, workers=2, log=print, stop=None, seed=0, keep=None):
     """keep: a file for the archive, to go on from after a break"""
-    f = Fast()
-    f.load(state)
-    c0 = cell(f, 0)
+    pool = mp.get_context('spawn').Pool(workers)
+    c0, hp, tm, z = pool.apply(first, (state,))
     # cell -> [health, time, parent, buttons, state, visits, timer]
-    arch = {c0: [f.w(HP), 0, None, [], zlib.compress(state, 1), 0, bcd(f.m[TIMER])]}
+    arch = {c0: [hp, 0, None, [], z, 0, tm]}
     rooms = {c0[:3]: 0}                                     # (room, room, bosses beaten): order of discovery
     low = {}                                                # the same: lowest health of its boss
     if keep and os.path.exists(keep):
@@ -170,7 +194,8 @@ def explore(state, seconds, workers=2, log=print, stop=None, seed=0, keep=None):
                 low[k[:3]] = min(low.get(k[:3], 99), -k[3])
         log('goes on with', len(arch), 'cells')
     r, t0, total, last = random.Random(seed), time.time(), 0, time.time()
-    with mp.Pool(workers) as pool:
+    kept = last
+    with pool:
         busy = []
         while time.time() - t0 < seconds:
             while len(busy) < workers * 2:
@@ -197,11 +222,12 @@ def explore(state, seconds, workers=2, log=print, stop=None, seed=0, keep=None):
                     new = v[0] * 300 - (node[1] + t)
                     if old is None or new > old[0] * 300 - old[1] + 60:
                         arch[c] = [v[0], node[1] + t, node, acts, z, 0 if old is None or v[0] > old[0] + 1 else old[5] * .8, tm]
-                if stop and stop(arch, rooms):
+                if stop and stop(arch, rooms, pool):
                     return arch, rooms
             if time.time() - last > 30:
                 last = time.time()
-                if keep:
+                if keep and last - kept > 150:              # hundreds of MB
+                    kept = last
                     pickle.dump((arch, rooms), open(keep + '.new', 'wb'))
                     os.replace(keep + '.new', keep)
                 q = list(rooms)[-1]
@@ -215,6 +241,8 @@ def explore(state, seconds, workers=2, log=print, stop=None, seed=0, keep=None):
                 log(f'{last - t0:6.0f}s cells {len(arch)} rooms {len(rooms)} frames {total} now {q} boss {low.get(q)} best health '
                     f'{max(arch[c][0] for c in arch if c[:3] == q)}', here and f'x {min(c[4] for c in here) * 24}..{max(c[4] for c in here) * 24} '
                     f'y {min(c[5] for c in here) * 24}..{max(c[5] for c in here) * 24}')
+    if keep:
+        pickle.dump((arch, rooms), open(keep, 'wb'))
     return arch, rooms
 
 

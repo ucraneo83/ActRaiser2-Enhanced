@@ -2,16 +2,18 @@
 
 Each stage: from the world map to its place, land, find a way through with explore.py, then play that way again from the
 start of the stage without loading states. pt_STAGE.s9x (and .json, all buttons since power-on) is the state on the map
-after it. Without arguments: every stage not beaten yet, in the order below. Nothing is written into the game.
+after it. Without arguments: every stage not beaten yet, in the order below. Buttons only, with our build's God mode
+(GOD=0 in the environment turns it off).
 """
 import os
 import sys
 import time
 
+os.environ.setdefault('STEADY', '1')                        # so that the ways also hold in our build: see ref.py
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import explore as E  # noqa: E402
 import stages as S  # noqa: E402
-from fast import Fast, names  # noqa: E402
+from fast import names  # noqa: E402
 from ref import Ref  # noqa: E402
 
 MAP = 10                                                    # $51a on the world map
@@ -21,16 +23,6 @@ WORKERS = int(os.environ.get('WORKERS', 2))
 
 def say(*x):
     print(time.strftime('%H:%M:%S'), *x, flush=True)
-
-
-def ended(f, z):
-    """Does this state end on the world map by itself? (the last boss of a stage is beaten)"""
-    f.load(E.zlib.decompress(z))
-    for _ in range(300):
-        f.run(0, 10)
-        if f.w(E.ROOM2) == MAP:
-            return f.w(E.HP) > 0
-    return False
 
 
 def enter(g, name):
@@ -54,16 +46,16 @@ def enter(g, name):
 
 def beat(g, name):
     start = open(g.path(f'pt_{name}_in.s9x'), 'rb').read()
-    f, tried = Fast(), {}
+    tried = {}
 
-    def stop(arch, rooms):
+    def stop(arch, rooms, pool):                            # the last boss of a stage is beaten: back on the map
         for k, n in list(arch.items()):
             q = k[:3]
             if k[2] and k[3] == -99 and tried.get(q, (0, 0))[0] < 4 and (tried.get(q, (0, 0))[1] != id(n)):
                 if q != list(rooms)[-1] and q in tried:
                     continue
                 tried[q] = (tried.get(q, (0, 0))[0] + 1, id(n))
-                if ended(f, n[4]):
+                if pool.apply(E.ended, (n[4], MAP)):
                     stop.node = n
                     return True
         return False
@@ -89,7 +81,7 @@ def beat(g, name):
 
 
 def main():
-    g = Ref()
+    g = Ref(god=E.GOD)
     todo = sys.argv[1:] or list(S.AT)
     last = open(g.path('pt_last')).read().strip() if os.path.exists(g.path('pt_last')) else None
     if last is None:

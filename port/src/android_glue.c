@@ -10,6 +10,7 @@
 #include <jni.h>
 #include <stdatomic.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "common_rtl.h"
@@ -75,6 +76,11 @@ static int OpenFile(const char *title, const char *const *patterns, int count, c
 }
 
 void AndroidGlue_Install(void) {
+  /* SDL lists the phone's motion sensor as a joystick, first of all: it would take the player's seat from a real
+   * controller, and tilting would move the hero. In the environment, because SDL_Quit (launcher) clears SDL's hints. */
+  setenv("SDL_ACCELEROMETER_AS_JOYSTICK", "0", 1);
+  /* Controllers through Android's own input, not SDL's USB driver: that one asks for permissions this app has not. */
+  setenv("SDL_JOYSTICK_HIDAPI", "0", 1);
   const char *dir = SDL_AndroidGetInternalStoragePath();
   if (dir && snprintf(g_state, sizeof g_state, "%s/" STATE_NAME, dir) >= (int)sizeof g_state) g_state[0] = 0;
   /* What the program reports goes to log.txt in the app's folder under Android/data, for looking into a fault. */
@@ -114,4 +120,17 @@ JNIEXPORT void JNICALL Java_app_actraiser2_enhanced_ActRaiser2Activity_nativeBut
 JNIEXPORT void JNICALL Java_app_actraiser2_enhanced_ActRaiser2Activity_nativeOpenMenu(JNIEnv *env, jclass cls) {
   (void)env; (void)cls;
   if (atomic_load(&g_playing)) snesrecomp_open_game_menu();
+}
+
+/* On-screen buttons in the settings menu: 0 up, 1 down, 2 left, 3 right, 4 choose, 5 back, 6 close. Key events without
+ * a key's place (scancode), so that the page for keyboard keys never takes a touch for a new key. */
+JNIEXPORT void JNICALL Java_app_actraiser2_enhanced_ActRaiser2Activity_nativeMenu(JNIEnv *env, jclass cls, jint what) {
+  static const SDL_Keycode keys[] = { SDLK_UP, SDLK_DOWN, SDLK_LEFT, SDLK_RIGHT, SDLK_RETURN, SDLK_ESCAPE, SDLK_INSERT };
+  (void)env; (void)cls;
+  if (what < 0 || what >= (int)(sizeof keys / sizeof keys[0]) || !Qm_IsOpen()) return;
+  SDL_Event ev = { .type = SDL_KEYDOWN };
+  ev.key.state = SDL_PRESSED;
+  ev.key.keysym.sym = keys[what];
+  ev.key.keysym.scancode = SDL_SCANCODE_UNKNOWN;
+  SDL_PushEvent(&ev);
 }

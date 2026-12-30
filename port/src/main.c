@@ -35,6 +35,13 @@
 #define SDL_MAIN_HANDLED 1
 #endif
 #include "desktop/sdl_compat.h"
+#include "common_rtl.h"
+#include "desktop/config.h"
+#include "snes_overlay_draw.h"
+#include "snes/cart.h"
+#include "snes/snes.h"
+#include <stdlib.h>
+#include <string.h>
 #ifdef __ANDROID__
 /* SDLActivity loads libmain.so and dlsyms its SDL_main. */
 #define main SDL_main
@@ -49,12 +56,46 @@
 #endif
 
 extern const QmGame kMenuGame;
+
+/* For our tests only, with AR2_TEST_STEADY=1: the same change in memory as rom_for_test() in tools/ref.py, so that
+ * button routes found in Snes9x fit here too. */
+static void Steady(void) {
+    static int done;
+    if (done++) return;
+    const char *on = getenv("AR2_TEST_STEADY");
+    uint8_t *wait = g_snes->cart->rom + 0xbde0;
+    if (on && *on == '1' && !memcmp(wait, "\xaf\x10\x42\x00\xaf\x10\x42\x00", 8)) memset(wait, 0xea, 4);
+}
+
+/* Many small controllers have no stick to click, so Select + L3 is not enough: Select and Start held for a second
+ * open the settings too (from the U.N. Squadron port). Read after remapping, so it follows the player's own buttons. */
+void snesrecomp_open_game_menu(void);
+static void MenuHold(void) {
+    static int held;
+    const uint32_t both = SNES_PAD_SELECT | SNES_PAD_START;
+    if ((RtlGetPadState(0) & both) != both) held = 0;
+    else if (++held == 60) snesrecomp_open_game_menu();
+}
+
+#ifdef __ANDROID__
+/* The launcher ties player 1 to one device, or to the keyboard, and the host then ignores every other controller (found
+ * by the Cybernator port). On a phone any controller plays. */
+static void AnyController(struct SDL_Window *window) {
+    (void)window;
+    g_config.enable_gamepad[0] = true;
+    g_config.player_guid[0][0] = 0;
+}
+#endif
+
 static void MenuFrame(const SnesDesktopHostFrameStats *stats) {
     (void)stats;
+    Steady();
     Qm_Frame();
+    MenuHold();
     GodMode_Frame();
 #ifdef __ANDROID__
     AndroidGlue_Frame();
+    AnyController(NULL);     /* a remapping reads the file again */
 #endif
 }
 static void Forget(void) { ReducedFlashingForget(); GodMode_Forget(); }
@@ -72,9 +113,12 @@ SnesDesktopHostGame g_game_host = {
     .num_players         = 1,
     /* No sram_path: the game keeps no battery save, only passwords. */
     .on_reset            = Forget,
-    /* The settings menu: Select + L3, Escape or Insert. */
+    /* The settings menu: Select + L3, Select + Start held, Escape or Insert. */
     .after_run_frame     = MenuFrame,
     .menu_hotkey         = SDLK_INSERT,
+#ifdef __ANDROID__
+    .attach_window       = AnyController,   /* before the controllers are opened */
+#endif
     .menu_open           = Qm_Open,
     .menu_is_open        = Qm_IsOpen,
     .menu_event          = Qm_Event,

@@ -2,12 +2,12 @@
 
 | Stage | Snes9x core | Our build, same buttons | Date |
 |---|---|---|---|
-| Industen | beaten, buttons only, no God mode, no life lost; ends with 1 health | beaten; apart from Snes9x in the slowdown of the forest (game frames 5,293 to about 6,100), after that every compared picture the same, to the map (12,942 game frames) | 2026-12-29 |
-| Benefic | snail boss reached with 2 of 20 health, not beaten | - | 2026-12-29 |
+| Industen | beaten from New Game, buttons only, God mode on | the same: all 267 compared pictures, memory and slowdown, 15,643 game frames, to the words after the stage; pictures looked at, no mistake seen | 2026-12-29 |
 
-Stage 1 was done in a cloud session. From here on the runs use God mode (user's rule), as the test is mechanical: go
-through everything and look at the pictures. "The same": no compared picture (about one every 60 game frames) has a
-dot more than 12 of 255 apart, as in `STAGES.md`.
+The test is mechanical (user's rule): God mode on, go through everything and look at the pictures. "The same": no compared
+picture (about one every 60 game frames) has a dot more than 12 of 255 apart, as in `STAGES.md`; in memory only leftovers on
+the stack differ. Both programs run with `STEADY=1`, see below. An older way through Industen without God mode, from a
+cloud session, does not hold in this PC's Snes9x and was replaced. Nobody has listened to the sound of these runs.
 
 ## How it works
 
@@ -19,9 +19,10 @@ dot more than 12 of 255 apart, as in `STAGES.md`.
 - `routes/playthrough.txt`: the buttons so far, from power-on. `tools/route.py import FILE NAME` turns them back into a state,
   `tools/gf_compare.py NAME` plays them in our build.
 
-To go on from the routes: import `playthrough.txt` as `industen1` and `to_benefic_start.txt` as `benefic0`; copy
-`benefic0_walk.s9x` and its `.json` to `pt_benefic_in.*`, `industen1_walk.*` to `pt_industen.*`; write `industen` into
-`pt_last`; then `LIMIT=3400 WORKERS=2 python3 tools/playthrough.py benefic`.
+To go on from the route on another PC: `STEADY=1 GOD=1 python3 tools/route.py import routes/playthrough.txt industen`,
+copy `industen_walk.s9x*` to `pt_industen.s9x*` in `~/ar2-recomp/ref`, write `industen` into `pt_last` there, then
+`LIMIT=1500 WORKERS=1 python3 tools/playthrough.py`. A search that stands still often gets on after a new start: its
+archive is kept.
 
 ## Learned about the game
 
@@ -30,7 +31,16 @@ To go on from the routes: import `playthrough.txt` as `industen1` and `to_benefi
 - Benefic: up the ledges on the right to the high leaf, back left along the high ledges, then a snake as mid-boss at
   about (900, 180) with 16 health. Second room (`$051A` = 23): the slope up to the right; the stage boss is a giant snail
   at about (1350, 150) with 20 health, whose head comes out only now and then; no hit on it has counted yet.
-- Slowdown: the main loop (`C0:8080`) waits for the screen refresh by polling `$4210`, and `$30` counts refresh
-  interrupts, not steps of play. If a slow step ends just at the refresh, the interrupt can run twice for one step.
-  Whether it does depends on a few processor cycles, so two programs can come apart by one step there. Read from the
-  code, not measured.
+- Slowdown (measured 2026-12-29): the main loop (`C0:8080`) turns the refresh interrupt off while it works and on again
+  before it waits, so in slowdown too one interrupt belongs to one step, except in one small window: the wait
+  (`C0:BDDC`) first reads `$4210`, and a refresh between switching the interrupt on and that read runs the interrupt but
+  is then not seen, so the game waits for a second one. In the forest of Industen that happened in Snes9x at game frame
+  5,211 and not in our build; which program is nearer the console there is not known. It is a matter of a few processor
+  cycles, and after it the same buttons no longer fit.
+- `STEADY=1` closes that window in both programs, in memory and for tests only: four NOPs in place of the first read
+  (`rom_for_test()` in `tools/ref.py`, `AR2_TEST_STEADY=1` in our build). Slowdown stays. With it, a run of 14,273 game
+  frames through Industen was the same in both programs in every compared picture, in memory (but for leftovers on the
+  stack) and in the extra frames of slowdown. The ways of `tools/playthrough.py` are found with it.
+- Snes9x's own overclock setting is no way out: with it the game hangs at the start.
+- Buttons found in one version of Snes9x need not hold in another: the cloud session's route for Industen loses its way
+  here near the end.

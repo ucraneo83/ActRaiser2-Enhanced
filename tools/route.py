@@ -1,4 +1,4 @@
-"""Button routes as text, for the repository: python3 tools/route.py export STATE FILE | import FILE NAME [EXTRA_FRAMES]
+"""Button routes as text, for the repository: python3 tools/route.py export STATE FILE | import FILE NAME [EXTRA_FRAMES]     (GOD=1: with God mode)
 
 export: the buttons since power-on of a state of tools/ref.py. import: plays the file from power-on and keeps the state as
 NAME_walk.s9x, which tools/gf_compare.py NAME then plays in both programs."""
@@ -16,7 +16,7 @@ if __name__ == '__main__':
             f.writelines(f"{n} {'+'.join(b) or '-'}\n" for b, n in held)
     else:
         steps = [x.split() for x in open(sys.argv[2])]
-        g = Ref()
+        g = Ref(god=os.environ.get('GOD', '0') != '0')
         g.power_on()
         for n, b in steps:
             g.run(int(n), *([] if b == '-' else b.split('+')))

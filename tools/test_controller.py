@@ -1,0 +1,132 @@
+"""A controller in the Steam Deck program, from its buttons to the game: python3 tools/test_controller.py   (WSL, about 2 minutes)
+
+A simulated controller (tools/pad_shim.c) is plugged in; the program runs at its normal speed without a window. Checked:
+the 12 default buttons reach the game; Select + Start held opens the settings; the d-pad and A walk through them; a game
+button can be moved to the trigger R2; the game then gets it from there, also after a new start. The same menu and
+input code runs on Android and Windows; a real controller is not part of this test."""
+import os
+import re
+import shutil
+import subprocess
+import sys
+
+W = os.path.expanduser('~/ar2-recomp')
+D = os.path.dirname(os.path.abspath(__file__))
+OUT = W + '/ctl'
+EXE = os.environ.get('AR2_EXE', W + '/projects/Actraiser2SNESRecomp/build-deck/Actraiser2SNESRecomp')
+A, B, X, Y, BACK, GUIDE, START, L3, R3, LB, RB, UP, DOWN, LEFT, RIGHT = range(15)
+L2, R2 = 100, 101
+# the pad word at $4218 as the game keeps it at $0601: B Y Select Start Up Down Left Right A X L R, from bit 15 down
+BIT = {n: 1 << 15 - i for i, n in enumerate('B Y Select Start Up Down Left Right A X L R'.split())}
+BIT['A'] |= BIT['B']                                            # the game itself: A jumps like B, X strikes like Y
+BIT['X'] |= BIT['Y']
+DEFAULT = dict(Up=UP, Down=DOWN, Left=LEFT, Right=RIGHT, A=B, B=A, X=Y, Y=X, L=LB, R=RB, Select=BACK, Start=START)
+STEP = 5
+FILM = 3000                                                     # the opening film: later the game plays its demo with buttons of its own
+
+
+class Script:
+    def __init__(self, at):
+        self.t, self.lines, self.asked = at, [], []
+
+    def hold(self, what, ms, *buttons, wait=250):
+        for b in buttons:
+            self.lines.append((self.t, b, 1))
+        if what:
+            self.asked.append((what, self.t, self.t + ms))
+        self.t += ms
+        for b in buttons:
+            self.lines.append((self.t, b, 0))
+        self.t += wait
+
+
+def run(name, s):
+    d = f'{OUT}/{name}'
+    os.makedirs(d + '/ram', exist_ok=True)
+    open(d + '/pad.txt', 'w').writelines(f'{t} {b} {v}\n' for t, b, v in sorted(s.lines, key=lambda x: x[0]))
+    end = s.t * 60 // 1000 + 60
+    env = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy', LD_PRELOAD=OUT + '/pad_shim.so', PAD_SCRIPT=d + '/pad.txt',
+               SNESRECOMP_RAM_SAVE=f'{d}/ram:' + ','.join(map(str, range(STEP, end, STEP))))
+    with open(d + '/log.txt', 'w') as log:
+        subprocess.run([EXE, '--rom', W + '/ActRaiser2.sfc', '--no-launcher', '--data-dir', OUT + '/data', '--exit-at-frame', str(end)],
+                       env=env, stdout=log, stderr=log, timeout=s.t / 1000 + 60)
+    words = []
+    for f in sorted(x for x in os.listdir(d + '/ram') if x.startswith('wram')):     # numbered by the game's own frames
+        m = open(f'{d}/ram/{f}', 'rb').read()
+        words.append(m[0x601] | m[0x602] << 8)
+    return words
+
+
+def seen(words):
+    """The different pad words in order, without the pauses"""
+    out = []
+    for w in words:
+        if w and (not out or out[-1] != w):
+            out.append(w)
+        elif not w and out and out[-1]:
+            out.append(0)
+    return [w for w in out if w]
+
+
+def main():
+    shutil.rmtree(OUT, ignore_errors=True)
+    os.makedirs(OUT + '/data')
+    flags = subprocess.run(['sdl2-config', '--cflags'], capture_output=True, text=True, check=True).stdout.split()
+    subprocess.run(['cc', '-O2', '-shared', '-fPIC', *flags, D + '/pad_shim.c', '-o', OUT + '/pad_shim.so', '-ldl'], check=True)
+    # The program writes its own settings file; without a screen only the software output works.
+    ini = OUT + '/data/config.ini'
+    run('first', Script(0))
+    text = open(ini).read()
+    text, n = re.subn(r'(?m)^OutputMethod *=.*$', 'OutputMethod = SDL-Software', text)
+    if not n:
+        text = text.replace('[Graphics]\n', '[Graphics]\nOutputMethod = SDL-Software\n', 1)
+    open(ini, 'w').write(text)
+    ok = True
+
+    def check(what, good, more=''):
+        nonlocal ok
+        ok &= bool(good)
+        print('ok    ' if good else 'FAULT ', what, more, flush=True)
+
+    # The first scene lasts about four seconds and B and Start skip it: three runs.
+    order, got = [], []
+    for part in ('Up Down Left Right L R', 'Select X Y A B', 'Start'):
+        s = Script(FILM)
+        for n in part.split():
+            s.hold(n, 400, DEFAULT[n])
+        order += part.split()
+        got += seen(run('default' + part.split()[0], s))
+    check('the 12 default buttons', got == [BIT[n] for n in order], ' '.join('%04x' % w for w in got))
+
+    s = Script(FILM)
+    s.hold('menu', 1400, BACK, START, wait=600)
+    for _ in range(MENU_ROW):
+        s.hold('', 80, DOWN, wait=120)
+    s.hold('', 80, A, wait=300)                                 # CONTROLS
+    s.hold('', 80, DOWN, wait=120)
+    s.hold('', 80, A, wait=300)                                 # the controller's buttons
+    for _ in range(6):                                          # Up Down Left Right Select Start, A
+        s.hold('', 80, DOWN, wait=120)
+    s.hold('', 80, A, wait=500)
+    s.hold('', 200, R2, wait=500)
+    s.hold('', 80, START, wait=800)                             # close
+    s.hold('A', 500, R2)
+    s.hold('nothing', 500, B)
+    got = seen(run('remap', s))
+    line = [x.strip() for x in open(OUT + '/data/config.ini') if x.strip().startswith('Controls =')]
+    check('remapped line saved', line and line[0].split('=')[1].split(',')[6].strip() == 'R2', line[0] if line else 'no line')
+    check('A comes from R2 now, no longer from B', got[:2] == [BIT['Select'] | BIT['Start'], BIT['A']] and BIT['B'] not in got, ' '.join('%04x' % w for w in got))
+
+    s = Script(FILM)
+    s.hold('A', 500, R2)
+    s.hold('nothing', 500, B)
+    s.hold('B', 500, A)
+    got = seen(run('again', s))
+    check('kept after a new start', got == [BIT['A'], BIT['B']], ' '.join('%04x' % w for w in got))
+    return 0 if ok else 1
+
+
+MENU_ROW = int(os.environ.get('MENU_ROW', 3))                   # CONTROLS on the first page of the settings
+
+if __name__ == '__main__':
+    sys.exit(main())

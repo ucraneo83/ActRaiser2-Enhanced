@@ -15,6 +15,7 @@ final class TouchPad extends View {
     // The host's order of the buttons.
     private static final int B = 1, Y = 2, SELECT = 4, START = 8, UP = 16, DOWN = 32, LEFT = 64, RIGHT = 128,
             A = 256, X = 512, L = 1024, R = 2048, MENU = 4096;
+    static final int BACK = 5;                                // of nativeMenu()
 
     /** Place in units of the screen's height: x from the left edge, or from the right edge when negative. */
     private static final class Button {
@@ -87,7 +88,7 @@ final class TouchPad extends View {
             InputDevice d = InputDevice.getDevice(id);
             if (d != null && !d.isVirtual()
                     && (d.getSources() & InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD
-                    && d.hasKeys(KeyEvent.KEYCODE_BUTTON_A)[0]) return true;
+                    && d.hasKeys(KeyEvent.KEYCODE_BUTTON_X)[0]) return true;      // not a fingerprint reader or a remote
         }
         return false;
     }
@@ -130,15 +131,9 @@ final class TouchPad extends View {
         if (now == held) return;
         held = now;
         if (mode == 2) {
-            // The settings menu listens to the keyboard: arrows, Enter, Backspace, Insert.
             ActRaiser2Activity.nativeButtons(0);
-            if ((pressed & UP) != 0) ActRaiser2Activity.tapKey(KeyEvent.KEYCODE_DPAD_UP);
-            if ((pressed & DOWN) != 0) ActRaiser2Activity.tapKey(KeyEvent.KEYCODE_DPAD_DOWN);
-            if ((pressed & LEFT) != 0) ActRaiser2Activity.tapKey(KeyEvent.KEYCODE_DPAD_LEFT);
-            if ((pressed & RIGHT) != 0) ActRaiser2Activity.tapKey(KeyEvent.KEYCODE_DPAD_RIGHT);
-            if ((pressed & (B | START)) != 0) ActRaiser2Activity.tapKey(KeyEvent.KEYCODE_ENTER);
-            if ((pressed & A) != 0) ActRaiser2Activity.tapKey(KeyEvent.KEYCODE_DEL);
-            if ((pressed & MENU) != 0) ActRaiser2Activity.tapKey(KeyEvent.KEYCODE_INSERT);
+            int[][] moves = {{UP, 0}, {DOWN, 1}, {LEFT, 2}, {RIGHT, 3}, {B | START, 4}, {A, BACK}, {MENU, 6}};
+            for (int[] m : moves) if ((pressed & m[0]) != 0) ActRaiser2Activity.nativeMenu(m[1]);
         } else {
             ActRaiser2Activity.nativeButtons(now & 0xFFF);
             if ((pressed & MENU) != 0) ActRaiser2Activity.nativeOpenMenu();

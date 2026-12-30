@@ -5,4 +5,4 @@ only, no game data. `playthrough.txt` always reaches as far as the playthrough d
 
     python3 tools/route.py import routes/playthrough.txt NAME     # makes NAME_walk.s9x, for gf_compare.py NAME
 
-`to_benefic_start.txt`: the same up to the first frame of play in Benefic (not beaten yet).
+Found with God mode and with one interrupt a step: set `GOD=1 STEADY=1` for both commands (`docs/PLAYTHROUGH.md`).

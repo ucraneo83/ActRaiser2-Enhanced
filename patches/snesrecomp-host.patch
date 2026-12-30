@@ -89,7 +89,7 @@ index d39a48b5..69e50d3e 100644
 +int  snesrecomp_vsync_modes(void);
 +int  snesrecomp_pad_guid(char *out, size_t cap);
 diff --git a/runner/src/desktop/host_main.c b/runner/src/desktop/host_main.c
-index 21d22c2b..20981164 100644
+index 21d22c2b..42dd5c93 100644
 --- a/runner/src/desktop/host_main.c
 +++ b/runner/src/desktop/host_main.c
 @@ -717,6 +717,8 @@ static struct RendererFuncs g_renderer_funcs;
@@ -203,7 +203,35 @@ index 21d22c2b..20981164 100644
    if (g_game && g_game->quick_state_actions) {
      SDL_Scancode scan = snesrecomp_sdl_scancode_from_key((SDL_Keycode)keyCode);
      for (int i = 0; i < 2; ++i)
-@@ -7472,6 +7528,41 @@ static void ApplyVolume(void) {
+@@ -7290,9 +7346,27 @@ static void SeatRawJoystick(SDL_Joystick *joystick) {
+  * extra interface can be such a joystick, and it left the real gamepad as
+  * player 2, which a one-player game never reads. A raw joystick the player
+  * picked, or has pressed a button on, keeps its seat. */
++#ifdef __ANDROID__
++/* Android also lists fingerprint readers and remotes as pads: a cross and one button. A real controller has more
++ * (found by the U.N. Squadron port). */
++static bool WeakPad(SDL_JoystickID id) {
++#if SNESRECOMP_SDL3
++  char *m = SDL_GetGamepadMappingForID(id);
++#else
++  SDL_GameController *pad = SDL_GameControllerFromInstanceID(id);
++  char *m = pad ? SDL_GameControllerMapping(pad) : NULL;
++#endif
++  const bool weak = m && !strstr(m, ",x:") && !strstr(m, ",leftshoulder:") && !strstr(m, ",leftx:");
++  SDL_free(m);
++  return weak;
++}
++#endif
+ static bool SeatOpenToGamepad(int j) {
+   const GamepadInfo *gi = &g_gamepad[j];
+   if (gi->joystick_id == -1) return true;
++#ifdef __ANDROID__
++  if (!gi->raw_joystick && WeakPad(gi->joystick_id)) return true;
++#endif
+   return gi->raw_joystick && !gi->used && !g_config.player_guid[j][0] &&
+          g_seat_instance[j] != (uint32)gi->joystick_id + 1;
+ }
+@@ -7472,6 +7546,41 @@ static void ApplyVolume(void) {
  #endif
    g_sdl_audio_mixer_volume = (v * SNESRECOMP_SDL_MIX_MAXVOLUME + 50) / 100;
  }

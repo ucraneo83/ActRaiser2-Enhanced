@@ -26,7 +26,8 @@ WINDOWS
   window, on one Windows 11 PC. The maintainer tests on a Steam Deck.
 
 CONTROLS
-  Settings menu: Select + L3, or Esc or Insert. The game pauses behind it.
+  Settings menu: Select + L3, or hold Select + Start for a second, or Esc or
+  Insert. The game pauses behind it.
   Save states: Select + R. Rewind: Select + R3.
   Controller: same places as on the Super Nintendo. In the stages A and B jump,
   X and Y attack.

@@ -1,9 +1,10 @@
 # Android APK: assessment and plan
 
 Rule (user, 2026-12-29): recomps and ports also ship an Android APK, without the ROM or any game data.
-**Practical for this project.** Written on 2026-12-29. **Build 3
-(APK CRC32 89E06265) is built, signed and checked by file, but it has never been started on any Android device.**
-The program in it is build 2's plus the Android part; there is no Windows or Steam Deck build 3 yet.
+**Practical for this project.** Written on 2026-12-29. **Build 4
+(APK CRC32 8203A65C) is built, signed and checked by file, but no build has ever been started on an Android device.**
+The program in it is build 2's plus the Android part and the menu's controller fixes; there is no Windows or Steam Deck
+build with those fixes yet. Build 3 is withdrawn: see "Controllers".
 
 ## What is already there
 
@@ -35,9 +36,25 @@ The program in it is build 2's plus the Android part; there is no Windows or Ste
 | 2 | App: data folder in the app's private storage; launcher pictures, fonts and mods unpacked from the APK at first start | the launcher opens |
 | 3 | Choose the ROM with Android's file picker; copy it into private storage; same identity check as on PC | a wrong file is refused, the right one starts |
 | 4 | Into the background: pause, silence, save battery RAM and a state; continue on return, also after Android closed the app | tested by script in an emulator, or stated as not tested |
-| 5 | Controller works at once and can be remapped; on-screen buttons for phones without one | both reach every menu |
+| 5 | Controller works at once, in the game and in the menus; all 12 game buttons can be remapped (CONTROLS), saved at once. **Required** (user, 2026-12-29); on-screen buttons are an extra | see "Controllers" |
 | 6 | GOD MODE and reduced flashing in GAME OPTIONS, off by default; correct picture shape | same menu as on PC |
 | 7 | Signed APK with a fixed name; `rombytes`-style search for pieces of the ROM; README and TESTING lines | nothing found; docs say it has not been run on a real device |
+
+## Controllers
+
+Tested in the Steam Deck program with a simulated controller (`tools/test_controller.py`, 2026-12-29), which shares the menu
+and the input code with Android: the 12 default buttons reach the game, Select + Start held opens the settings, the d-pad and A
+walk through them, a game button can be moved to R2, and it stays there after a new start.
+Not tested: a real controller, and everything in the list below, which was found by reading the code, here and in the U.N.
+Squadron, Cybernator and Gargoyle's Quest ports. Build 3 has these faults, build 4 has the way out of each.
+
+- SDL lists the phone's motion sensor as a joystick, first of all: switched off.
+- Fingerprint readers and remotes can appear as a controller with a cross and one button: they lose the seat to a real one.
+- The launcher ties player 1 to one device or to the keyboard: on Android every controller may play.
+- SDL's own USB driver registers a receiver in a way that ends the app at the start on Android 14: registered properly,
+  driver switched off, and the app is marked as made for Android 13.
+- Controllers without clickable sticks could not open the settings: Select + Start held for a second does. L2 and R2 can be
+  chosen as buttons. A touch in the page for keyboard keys no longer overwrites a key.
 
 ## Risks
 

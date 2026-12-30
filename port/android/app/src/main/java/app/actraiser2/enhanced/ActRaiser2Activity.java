@@ -1,10 +1,14 @@
 package app.actraiser2.enhanced;
 
 import android.app.Activity;
+import android.content.BroadcastReceiver;
+import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.res.AssetManager;
 import android.database.Cursor;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.provider.OpenableColumns;
 import android.util.Log;
@@ -34,6 +38,7 @@ public class ActRaiser2Activity extends SDLActivity {
     static native int nativeMode();
     static native void nativeButtons(int buttons);
     static native void nativeOpenMenu();
+    static native void nativeMenu(int what);
 
     private final SynchronousQueue<String> picked = new SynchronousQueue<>();
     private TouchPad touchPad;
@@ -67,6 +72,15 @@ public class ActRaiser2Activity extends SDLActivity {
         }
     }
 
+    /** SDL 2.32's HIDDeviceManager registers its receivers without saying whether other apps may reach them. From
+     *  Android 13 on that has to be said (an app made for Android 14 is closed for it): no, they may not. */
+    @Override
+    public Intent registerReceiver(BroadcastReceiver receiver, IntentFilter filter) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
+            return super.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED);
+        return super.registerReceiver(receiver, filter);
+    }
+
     @Override
     protected void onDestroy() {
         super.onDestroy();
@@ -97,18 +111,13 @@ public class ActRaiser2Activity extends SDLActivity {
             int mode = nativeMode();
             if (mode != 0) {
                 if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) {
-                    if (mode == 2) tapKey(KeyEvent.KEYCODE_DEL);
+                    if (mode == 2) nativeMenu(TouchPad.BACK);
                     else nativeOpenMenu();
                 }
                 return true;
             }
         }
         return super.dispatchKeyEvent(event);
-    }
-
-    static void tapKey(int code) {
-        SDLActivity.onNativeKeyDown(code);
-        SDLActivity.onNativeKeyUp(code);
     }
 
     // ── The program's own files: launcher pictures, fonts, the accessibility package, licences ──

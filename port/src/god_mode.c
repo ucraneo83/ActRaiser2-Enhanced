@@ -10,11 +10,13 @@
 #include <stdint.h>
 #include <string.h>
 
+#ifndef GOD_MODE_ONLY          /* tools/fastcore.c takes in this file without the host and the menu */
 #include "game_host.h"
 #include "god_mode.h"
 #include "quintet_menu.h"
 
 extern uint8_t g_ram[0x20000];
+#endif
 
 /* Work RAM. */
 enum {

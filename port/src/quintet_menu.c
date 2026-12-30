@@ -178,7 +178,7 @@ static const struct { const char *tok, *label; int btn; } kPad[] = {
   { "L3", "L3", kGamepadBtn_L3 }, { "R3", "R3", kGamepadBtn_R3 },
   { "Lb", "L1/LB", kGamepadBtn_L1 }, { "L1", "L1/LB", kGamepadBtn_L1 },
   { "Rb", "R1/RB", kGamepadBtn_R1 }, { "R1", "R1/RB", kGamepadBtn_R1 },
-  { "L2", "L2/LT", -1 }, { "R2", "R2/RT", -1 }, { "Guide", "GUIDE", -1 },
+  { "L2", "L2/LT", kGamepadBtn_L2 }, { "R2", "R2/RT", kGamepadBtn_R2 }, { "Guide", "GUIDE", -1 },
   { "A", "A/CROSS", kGamepadBtn_A }, { "B", "B/CIRCLE", kGamepadBtn_B },
   { "X", "X/SQUARE", kGamepadBtn_X }, { "Y", "Y/TRIANGLE", kGamepadBtn_Y },
 };
@@ -297,6 +297,7 @@ static struct {
   int hdx, hdy;                     /* held direction (d-pad / stick) */
   uint32_t hs, hl;
   int sx, sy;                       /* stick state */
+  int trig[2];                      /* L2, R2 pressed */
 } M;
 
 enum { MAIN_PICTURE, MAIN_WIDE, MAIN_ACCESS, MAIN_VOLUME, MAIN_CONTROLS, MAIN_GAME, MAIN_STATES, MAIN_RESET, MAIN_RESUME, MAIN_QUIT, MAIN_N };
@@ -475,6 +476,7 @@ static void Move(int dx, int dy) {
 }
 
 static void BindKey(SDL_Scancode sc) {
+  if (sc == SDL_SCANCODE_UNKNOWN) return;   /* a touch button, not a key */
   const int idx = kKbIdx[M.capture];
   const SDL_Scancode old = keybinds_get_button(1, idx);
   for (int r = 0; r < NB; r++)           /* swap on conflict */
@@ -555,6 +557,12 @@ void Qm_Event(const SDL_Event *ev, int pad_button) {
     } else if (ax == SDL_CONTROLLER_AXIS_LEFTY && d != M.sy) {
       M.sy = d;
       if (d) { Move(0, d); SetHeld(0, d); } else M.hdy = 0;
+    } else if (ax == SDL_CONTROLLER_AXIS_TRIGGERLEFT || ax == SDL_CONTROLLER_AXIS_TRIGGERRIGHT) {
+      /* The triggers are axes, so a press is made here; the same limits as in the host. */
+      const int t = ax == SDL_CONTROLLER_AXIS_TRIGGERRIGHT, was = M.trig[t];
+      if (v >= 16000) M.trig[t] = 1; else if (v < 12000) M.trig[t] = 0;
+      if (M.trig[t] && !was && M.capture >= 0 && M.scr == SCR_PADS && SDL_GetTicks() - M.capture_t > 150)
+        BindPad(t ? kGamepadBtn_R2 : kGamepadBtn_L2);
     }
     break;
   }
@@ -766,9 +774,10 @@ static void DrawControls(void) {
   snprintf(b, sizeof b, "%d%%", (g_config.gamepad_deadzone * 100 + 16383) / 32767);
   Choice(66, b, s == CTL_DEAD, C_BLUE);
   RowAt(CTL_BACK, 82, "BACK", C_LIGHT);
-  Text(24, 108, Tr("SHORTCUTS"), C_BLUE);
-  static const char *const cut[3][2] = { { "SAVE STATES", "SELECT + R" }, { "REWIND", "SELECT + R3" }, { "THIS MENU", "SELECT + L3" } };
-  for (int i = 0; i < 3; i++) { Text(24, 122 + 14 * i, Tr(cut[i][0]), C_DIM); TextR(122 + 14 * i, cut[i][1], C_DIM); }
+  Text(24, 104, Tr("SHORTCUTS"), C_BLUE);
+  static const char *const cut[4][2] = { { "SAVE STATES", "SELECT + R" }, { "REWIND", "SELECT + R3" }, { "THIS MENU", "SELECT + L3" },
+    { "OR HOLD 1 SEC", "SELECT + START" } };
+  for (int i = 0; i < 4; i++) { Text(24, 117 + 14 * i, Tr(cut[i][0]), C_DIM); TextR(117 + 14 * i, cut[i][1], C_DIM); }
   Footer(help[s]);
 }
 

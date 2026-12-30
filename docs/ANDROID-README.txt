@@ -14,7 +14,8 @@ Install and start
   3. Play. The app asks for no permissions and does not use the internet.
 
 Controls
-  - A controller works at once. Select + L3 opens the settings menu; buttons can be changed there.
+  - A controller works at once. Select + L3, or Select and Start held for a second, opens the
+    settings menu. Every game button can be changed there, under CONTROLS, and is kept.
   - Without a controller, SNES buttons are shown on the screen. MENU, or the phone's Back button, opens the settings.
     In the menu: the arrows move, B chooses, A goes back.
 
