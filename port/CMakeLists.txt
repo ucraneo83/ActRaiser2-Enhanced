@@ -36,7 +36,19 @@ set(SNESRECOMP_ENABLE_MODS ON CACHE BOOL
     "Mod package loader + trusted plugins (required for every title)" FORCE)
 include(${SNESRECOMP_ROOT}/runner/runner.cmake)
 
-add_executable(Actraiser2SNESRecomp
+if(ANDROID)
+    # SDL2 from source, and the program as the library that SDL's activity loads (tools/build_android.sh).
+    set(SDL_SHARED ON CACHE BOOL "" FORCE)
+    set(SDL_STATIC OFF CACHE BOOL "" FORCE)
+    set(SDL_TEST OFF CACHE BOOL "" FORCE)
+    add_subdirectory("${AR2_SDL2_SOURCE}" "${CMAKE_BINARY_DIR}/SDL2" EXCLUDE_FROM_ALL)
+    add_library(Actraiser2SNESRecomp SHARED src/android_glue.c)
+    set_target_properties(Actraiser2SNESRecomp PROPERTIES OUTPUT_NAME main)
+    target_link_libraries(Actraiser2SNESRecomp PRIVATE android log)
+else()
+    add_executable(Actraiser2SNESRecomp)
+endif()
+target_sources(Actraiser2SNESRecomp PRIVATE
     ${SNESRECOMP_RUNNER_SOURCES}
     src/main.c
     src/host_contract.c

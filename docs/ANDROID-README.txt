@@ -1,0 +1,43 @@
+ActRaiser 2 - Enhanced, for Android
+Build @BUILD@, @DATE@. File: ActRaiser2-Android.apk (CRC32 @APK@)
+
+NOT YET RUN ON A REAL ANDROID DEVICE. It was built and checked on a PC only: it may fail to start, or run slowly.
+
+What you need
+  - Android 9 or newer, 64-bit (arm64).
+  - Your own copy of ActRaiser 2 (USA) as a .sfc or .smc file. The app contains no ROM and no game data.
+    CRC32 of the right file: 4901F718
+
+Install and start
+  1. Open ActRaiser2-Android.apk on the phone and allow the installation when Android asks.
+  2. In the launcher, choose your ROM file. The app keeps its own copy, so this is needed only once.
+  3. Play. The app asks for no permissions and does not use the internet.
+
+Controls
+  - A controller works at once. Select + L3 opens the settings menu; buttons can be changed there.
+  - Without a controller, SNES buttons are shown on the screen. MENU, or the phone's Back button, opens the settings.
+    In the menu: the arrows move, B chooses, A goes back.
+
+In the settings menu, both off at first
+  - GAME OPTIONS > GOD MODE: for testing, no damage or death.
+  - ACCESSIBILITY > REDUCED FLASHING: softens sudden flashes of the whole screen. It is no guarantee for people with
+    photosensitive epilepsy.
+
+Saving
+  The game itself only gives passwords. Save states: Select + R. Rewind: Select + R3 on a controller.
+
+Leaving the app
+  - When you switch to another app, the game is kept. If Android closes it meanwhile, it goes on from there next time.
+  - Removing the app deletes your saves and the copy of the ROM.
+
+What to look at first
+  - Does it start, and does choosing the ROM work?
+  - Is it smooth, and is the sound clean? Please note the phone's model.
+  - Are the buttons on the screen in the right place and large enough?
+  - Switch to another app and back. Then close it from the list of recent apps, and start it again.
+  If something fails, the file Android/data/app.actraiser2.enhanced/files/log.txt says more (seen from a PC by USB).
+
+Made by
+  What this project adds was built with Claude, from Anthropic, under the maintainer's supervision. It runs on
+  snesrecomp and recomp-ui, and uses SDL2. Licences and credits are inside the app (assets/content/licenses).
+  ActRaiser 2 belongs to its owners; this project is not connected with them.

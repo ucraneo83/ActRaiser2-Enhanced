@@ -1,0 +1,25 @@
+// The native part is compiled by tools/build_android.sh and lies ready in src/main/jniLibs.
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'app.actraiser2.enhanced'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'app.actraiser2.enhanced'
+        minSdk 28
+        targetSdk 34
+        versionCode((project.findProperty('build') ?: '1') as int)
+        versionName "build ${project.findProperty('build') ?: '1'}"
+    }
+    buildTypes {
+        release {
+            minifyEnabled false                     // left unsigned: tools/build_android.sh signs it
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+    }
+    lint { checkReleaseBuilds false }
+    androidResources { noCompress 'tga' }
+}

@@ -3,6 +3,7 @@
 Method of Quintet Recomp's tests/pack.py and U.N. Squadron's tools/pack.py. It stops when a package holds a ROM,
 a save, bytes of the ROM or this user's name, or when the Linux program asks for more than glibc 2.35."""
 import datetime, os, re, shutil, subprocess, sys, tarfile, zipfile, zlib
+from rom_check import chunks, rom_bytes
 
 H = os.path.expanduser('~')
 D = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -14,24 +15,6 @@ WINDOWS = {x + '.dll' for x in '''advapi32 bcrypt comctl32 comdlg32 d2d1 dbghelp
     ole32 oleaut32 opengl32 rpcrt4 setupapi shell32 shlwapi user32 uuid version winhttp winmm ws2_32'''.split()} | {'sdl2.dll'}
 number, OUT = sys.argv[1], os.path.abspath(sys.argv[2])
 crc = lambda p: '%08X' % zlib.crc32(open(p, 'rb').read())
-
-
-def counting(c):
-    """Evenly rising bytes or 16-bit words: found in any program."""
-    v = [list(c)] + [[int.from_bytes(c[i:i + 2], e) for i in range(o, 31, 2)] for o in (0, 1) for e in ('big', 'little')]
-    return any(len({(y - x) % (256 if k == 0 else 65536) for x, y in zip(w, w[1:])}) == 1 for k, w in enumerate(v))
-
-
-rom = open(D + '/roms/ActRaiser 2 (USA).sfc', 'rb').read()
-chunks = {rom[i:i + 32] for i in range(0, len(rom) - 31, 32)}
-chunks = {c for c in chunks if len(set(c)) > 12 and not counting(c)}
-
-
-def rom_bytes(data):
-    return [data[i:i + 32] for i in range(len(data) - 31) if data[i:i + 32] in chunks]
-
-
-assert rom_bytes(b'xyz' + rom[0x8000:0x10000]), 'the ROM check finds nothing even in the ROM'
 
 shutil.rmtree(T, ignore_errors=True)
 os.makedirs(T)

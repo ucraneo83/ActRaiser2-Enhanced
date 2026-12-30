@@ -40,12 +40,23 @@
 #define main SDL_main
 #endif
 
+#ifdef __ANDROID__
+#include "android_glue.h"
+#endif
+
 #ifndef SNES_GAME_VERSION
 #define SNES_GAME_VERSION "dev"
 #endif
 
 extern const QmGame kMenuGame;
-static void MenuFrame(const SnesDesktopHostFrameStats *stats) { (void)stats; Qm_Frame(); GodMode_Frame(); }
+static void MenuFrame(const SnesDesktopHostFrameStats *stats) {
+    (void)stats;
+    Qm_Frame();
+    GodMode_Frame();
+#ifdef __ANDROID__
+    AndroidGlue_Frame();
+#endif
+}
 static void Forget(void) { ReducedFlashingForget(); GodMode_Forget(); }
 
 SnesDesktopHostGame g_game_host = {
@@ -76,5 +87,12 @@ SnesDesktopHostGame g_game_host = {
 int main(int argc, char **argv)
 {
     Qm_Install(&kMenuGame);
+#ifdef __ANDROID__
+    AndroidGlue_Install();
+    const int rc = snesrecomp_desktop_main(&g_game_host, argc, argv);
+    AndroidGlue_Finish();
+    return rc;
+#else
     return snesrecomp_desktop_main(&g_game_host, argc, argv);
+#endif
 }

@@ -1,0 +1,28 @@
+"""Check a finished APK: python3 tools/check_apk.py FILE.apk   (WSL, about 20 s)
+No ROM, save or piece of the ROM; nothing of this user's name; the files the program needs are there."""
+import os, sys, zipfile, zlib
+from rom_check import chunks, rom_bytes
+
+path = sys.argv[1]
+user = os.environ['USER'].lower().encode()
+with zipfile.ZipFile(path) as z:
+    assert z.testzip() is None
+    names = z.namelist()
+    for n in names:
+        data = z.read(n)
+        assert not n.lower().endswith(('.sfc', '.smc', '.srm', '.sav', '.cfg', '.state')), n
+        # The certificate is the user's own; it is reported, not refused.
+        if user in data.lower():
+            assert n.startswith('META-INF/'), f'user name in {n}'
+            print('user name in the signature file', n)
+        hit = rom_bytes(data)
+        assert not hit, (n, len(hit), hit[0].hex())
+assert user not in open(path, 'rb').read().lower(), 'user name in the signature block'
+abis = sorted({n.split('/')[1] for n in names if n.startswith('lib/')})
+for need in ['classes.dex', 'assets/content/assets/fonts/LatoLatin-Regular.ttf', 'assets/content/assets/img/pad.tga',
+             'assets/content/mods/preloaded/packages/actraiser2.accessibility/1.0.0/manifest.toml',
+             'assets/content/licenses/LICENSE.txt'] + [f'lib/{a}/{f}' for a in abis for f in ('libmain.so', 'libSDL2.so')]:
+    assert need in names, need + ' is missing'
+assert abis
+print(f'APK checks passed: {len(names)} files, {" ".join(abis)}, {len(chunks)} pieces of the ROM looked for,',
+      os.path.getsize(path), 'bytes, CRC32 %08X' % zlib.crc32(open(path, 'rb').read()))

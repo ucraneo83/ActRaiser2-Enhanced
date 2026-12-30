@@ -1,6 +1,6 @@
 # ActRaiser 2 — Enhanced (native recompilation)
 
-A **native Windows / Steam Deck** version of *ActRaiser 2* (SNES, 1993), built by
+A **native Windows / Steam Deck / Android** version of *ActRaiser 2* (SNES, 1993), built by
 **static recompilation** on the community **snesrecomp** framework
 (github.com/mstan/snesrecomp · mirror of RetroPortingToolKit/snesrecomp).
 
@@ -8,16 +8,17 @@ ActRaiser 2 has **no official PC release** — *ActRaiser Renaissance* (2021) re
 first game — and (as of 2026-12-28) **no community recompilation or decompilation exists**.
 This project is a genuine, non-redundant native route for the sequel.
 
-> **Status: first test packages (build 1, 2026-12-29), local only.** Steam Deck and Windows programs reach the title
-> and part of the first stage by script; nobody has played them yet. Nothing published. See **[docs/BRINGUP.md](docs/BRINGUP.md)**
-> and, for what a release still lacks, **[docs/STANDARDS-GAPS.md](docs/STANDARDS-GAPS.md)**.
+> **Status: test builds (2026-12-29).** Windows and Steam Deck: build 2. Android: build 3, made but **never started
+> on a real device**. Nobody has played the Windows build; it was only run by script. All 14 stages were entered and
+> walked for a minute by script without a crash. A playthrough of the whole game is under way (`docs/PLAN.md`,
+> `docs/ANDROID.md`).
 
 ## How it works — bring your own ROM
 
 You supply an ActRaiser 2 (USA) ROM you legally own, and the program plays the game from it.
 **We ship no game data, ever:** no ROM, no SNES graphics or audio, and no code made from the ROM.
 
-The planned Windows and Steam Deck packages therefore run the game's code through snesrecomp's
+The Windows, Steam Deck and Android packages therefore run the game's code through snesrecomp's
 interpreter. Local builds made from your own ROM can also compile the game's routines to native
 code; that is what the trial build does for part of the game. Such builds are not distributed.
 
