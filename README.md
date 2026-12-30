@@ -13,6 +13,10 @@ This project is a genuine, non-redundant native route for the sequel.
 > walked for a minute by script without a crash. A playthrough of the whole game is under way (`docs/PLAN.md`,
 > `docs/ANDROID.md`).
 
+## AI disclosure
+
+What this project adds was written with Claude, an AI model from Anthropic, under the maintainer's supervision.
+
 ## How it works — bring your own ROM
 
 You supply an ActRaiser 2 (USA) ROM you legally own, and the program plays the game from it.
