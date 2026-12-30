@@ -2,7 +2,8 @@
 
 A simulated controller (tools/pad_shim.c) is plugged in; the program runs at its normal speed without a window. Checked:
 the 12 default buttons reach the game; Select + Start held opens the settings; the d-pad and A walk through them; a game
-button can be moved to the trigger R2; the game then gets it from there, also after a new start. The same menu and
+button can be moved to the trigger R2; the game then gets it from there, also after a new start; a controller that SDL counts as
+the second still plays. The same menu and
 input code runs on Android and Windows; a real controller is not part of this test."""
 import os
 import re
@@ -123,6 +124,12 @@ def main():
     s.hold('B', 500, A)
     got = seen(run('again', s))
     check('kept after a new start', got == [BIT['A'], BIT['B']], ' '.join('%04x' % w for w in got))
+    os.environ['PAD_SECOND'] = '1'
+    s = Script(FILM)
+    s.hold('A', 500, R2)
+    s.hold('B', 500, A)
+    got = seen(run('second', s))
+    check('a controller that SDL counts as the second plays too', got == [BIT['A'], BIT['B']], ' '.join('%04x' % w for w in got))
     return 0 if ok else 1
 
 

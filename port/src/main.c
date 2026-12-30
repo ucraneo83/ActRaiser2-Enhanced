@@ -77,15 +77,19 @@ static void MenuHold(void) {
     else if (++held == 60) snesrecomp_open_game_menu();
 }
 
-#ifdef __ANDROID__
-/* The launcher ties player 1 to one device, or to the keyboard, and the host then ignores every other controller (found
- * by the Cybernator port). On a phone any controller plays. */
-static void AnyController(struct SDL_Window *window) {
+/* Before the controllers are opened, and after every frame, because a remapping reads the settings file again. */
+static void Seats(struct SDL_Window *window) {
     (void)window;
+    /* One player: a controller that SDL counts as the second would sit in seat 2, which the game never reads (found by
+     * Quintet Recomp). */
+    g_config.enable_gamepad[1] = false;
+#ifdef __ANDROID__
+    /* The launcher ties player 1 to one device, or to the keyboard, and the host then ignores every other controller
+     * (found by the Cybernator port). On a phone any controller plays. */
     g_config.enable_gamepad[0] = true;
     g_config.player_guid[0][0] = 0;
-}
 #endif
+}
 
 static void MenuFrame(const SnesDesktopHostFrameStats *stats) {
     (void)stats;
@@ -93,9 +97,9 @@ static void MenuFrame(const SnesDesktopHostFrameStats *stats) {
     Qm_Frame();
     MenuHold();
     GodMode_Frame();
+    Seats(NULL);
 #ifdef __ANDROID__
     AndroidGlue_Frame();
-    AnyController(NULL);     /* a remapping reads the file again */
 #endif
 }
 static void Forget(void) { ReducedFlashingForget(); GodMode_Forget(); }
@@ -116,9 +120,7 @@ SnesDesktopHostGame g_game_host = {
     /* The settings menu: Select + L3, Select + Start held, Escape or Insert. */
     .after_run_frame     = MenuFrame,
     .menu_hotkey         = SDLK_INSERT,
-#ifdef __ANDROID__
-    .attach_window       = AnyController,   /* before the controllers are opened */
-#endif
+    .attach_window       = Seats,
     .menu_open           = Qm_Open,
     .menu_is_open        = Qm_IsOpen,
     .menu_event          = Qm_Event,

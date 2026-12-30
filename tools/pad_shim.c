@@ -19,10 +19,12 @@ int SDL_PollEvent(SDL_Event *ev) {
   static int (*real)(SDL_Event *);
   if (!real) real = (int (*)(SDL_Event *))dlsym(RTLD_NEXT, "SDL_PollEvent");
   if (!pad && SDL_WasInit(SDL_INIT_GAMECONTROLLER) && SDL_WasInit(SDL_INIT_VIDEO)) {
+    /* PAD_SECOND=1: SDL counts the controller as player 2, as on a phone that lists a fingerprint reader first. */
     const int i = SDL_JoystickAttachVirtual(SDL_JOYSTICK_TYPE_GAMECONTROLLER, SDL_CONTROLLER_AXIS_MAX, 15, 0);
     pad = i >= 0 ? SDL_JoystickOpen(i) : NULL;
     fprintf(stderr, "[pad_shim] controller %s\n", pad ? "attached" : "FAILED");
     if (!pad) exit(9);
+    if (getenv("PAD_SECOND")) SDL_JoystickSetPlayerIndex(pad, 1);
     SDL_JoystickSetVirtualAxis(pad, SDL_CONTROLLER_AXIS_TRIGGERLEFT, -32768);
     SDL_JoystickSetVirtualAxis(pad, SDL_CONTROLLER_AXIS_TRIGGERRIGHT, -32768);
     script = fopen(getenv("PAD_SCRIPT"), "r");
