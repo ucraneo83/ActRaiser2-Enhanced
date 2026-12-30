@@ -161,7 +161,18 @@ def pull(ks, room):
         d = [far(k, p) for _, k in ks]
         if min(d) > 30:
             return [.03 + 2 ** ((min(d) - x) / 40) for x in d]
+    if room in GUIDE:                                       # all reached: stay about the last one, an exit or a boss
+        return [.1 + 2 ** (-far(k, GUIDE[room][-1]) / 60) for _, k in ks]
     return [1] * len(ks)
+
+
+def advance(rooms):
+    """The parts of the stage, the furthest last: by when their room was first seen, then by when they were. An enemy
+    beaten late in an earlier room makes a new part there, but is no step forward."""
+    seen = {}
+    for q, i in rooms.items():
+        seen[q[1]] = min(i, seen.get(q[1], i))
+    return sorted(rooms, key=lambda q: (seen[q[1]], rooms[q]))
 
 
 def choose(arch, rooms, low, r):
@@ -170,7 +181,7 @@ def choose(arch, rooms, low, r):
     parts = {}
     for i, k in enumerate(arch):
         parts.setdefault(k[:3], []).append((i, k))
-    order = sorted(parts, key=lambda q: rooms[q])
+    order = [q for q in advance(rooms) if q in parts]
     p = r.random()
     q = order[-1]
     fights = [] if GOD else [x for x in order[:-1] if x in low]
@@ -249,9 +260,9 @@ def explore(state, seconds, workers=2, log=print, stop=None, seed=0, keep=None):
                     kept = last
                     pickle.dump((arch, rooms), open(keep + '.new', 'wb'))
                     os.replace(keep + '.new', keep)
-                q = list(rooms)[-1]
+                q = advance(rooms)[-1]
                 here = [c for c in arch if c[:3] == q and c[3] == -99]
-                for x in [x for x in low if x in list(rooms)[-3:]]:
+                for x in [x for x in low if x in advance(rooms)[-3:]]:
                     lad = {}
                     for c, n in arch.items():
                         if c[:3] == x and c[3] != -99:

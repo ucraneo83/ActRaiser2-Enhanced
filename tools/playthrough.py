@@ -52,7 +52,7 @@ def beat(g, name):
         for k, n in list(arch.items()):
             q = k[:3]
             if k[2] and k[3] == -99 and tried.get(q, (0, 0))[0] < 4 and (tried.get(q, (0, 0))[1] != id(n)):
-                if q != list(rooms)[-1] and q in tried:
+                if q != E.advance(rooms)[-1] and q in tried:
                     continue
                 tried[q] = (tried.get(q, (0, 0))[0] + 1, id(n))
                 if pool.apply(E.ended, (n[4], MAP)):

@@ -4,6 +4,7 @@
 |---|---|---|---|
 | Industen | beaten from New Game, buttons only, God mode on | the same: all 267 compared pictures, memory and slowdown, 15,643 game frames, to the words after the stage; pictures looked at, no mistake seen | 2026-12-29 |
 | Benefic | beaten, buttons only, God mode on: 20 health, 3 lives | the same from the stage's start to the words after it: every compared picture (one has 0.1 % of its dots different), memory and slowdown, to game frame 30,561; pictures looked at, no mistake seen | 2026-12-30 |
+| Tortoise Island | beaten, buttons only, God mode on: 20 health, 3 lives | the same from the stage's start to the words after it, to game frame 52,133: 361 pictures compared, two differ, neither a fault (see "Two pictures" below); memory and slowdown the same; pictures looked at, no mistake seen | 2026-12-30 |
 
 The test is mechanical (user's rule): God mode on, go through everything and look at the pictures. "The same": no compared
 picture (about one every 60 game frames) has a dot more than 12 of 255 apart, as in `STAGES.md`; in memory only leftovers on
@@ -42,6 +43,16 @@ archive is kept.
 - Benefic: up the ledges on the right to the high leaf, back left along the high ledges, over the vine to the upper left,
   then right along the top to a snake as mid-boss at about (900, 180) with 16 health. Second room (`$051A` = 23): the slope up to the right; the stage boss is a giant snail
   at about (1350, 150) with 20 health, whose head comes out only now and then: only then do hits count.
+- Tortoise Island: right along the sea bed (`$051A` = 24), then along the big sea serpent (25), whose gems and claw count as
+  "beaten" one by one. Its last phase is red: three gems on the body at about (1032, 120), (1190, 240) and (1140, 350), then
+  the eye at the right end at about (1370, 200) with 20 health: strike it from above.
+- Two pictures of Tortoise Island that differ from Snes9x, and why:
+  - 48508, the boss turned into coarse blocks: when his eye is hit, the game writes the size of the blocks (`$2106`: 2, 3,
+    then 1; code at `C3:8A93`) in the middle of a picture. Down to row 68 both programs show the same 2-row blocks. Then ours
+    ends the block it is in and goes on with the new size, as ares and Mesen count; Snes9x starts a new block at the write.
+    It is one picture a change.
+  - 51408, one row of the turning map (as 29839 after Benefic): the game changes the angle while the picture is drawn, so both
+    pictures have a break there; ours is one row higher (after row 75, not 76), a matter of a few processor cycles.
 - Slowdown (measured 2026-12-29): the main loop (`C0:8080`) turns the refresh interrupt off while it works and on again
   before it waits, so in slowdown too one interrupt belongs to one step, except in one small window: the wait
   (`C0:BDDC`) first reads `$4210`, and a refresh between switching the interrupt on and that read runs the interrupt but
