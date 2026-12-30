@@ -1,9 +1,9 @@
-"""A controller in the Steam Deck program, from its buttons to the game: python3 tools/test_controller.py   (WSL, about 2 minutes)
+"""A controller in the Steam Deck program, from its buttons to the game: python3 tools/test_controller.py   (WSL, about 1.5 minutes)
 
 A simulated controller (tools/pad_shim.c) is plugged in; the program runs at its normal speed without a window. Checked:
 the 12 default buttons reach the game; Select + Start held opens the settings; the d-pad and A walk through them; a game
 button can be moved to the trigger R2; the game then gets it from there, also after a new start; a controller that SDL counts as
-the second still plays. The same menu and
+the second plays, and so do two at once; the menu's dead zone for the stick counts. The same menu and
 input code runs on Android and Windows; a real controller is not part of this test."""
 import os
 import re
@@ -16,7 +16,7 @@ D = os.path.dirname(os.path.abspath(__file__))
 OUT = W + '/ctl'
 EXE = os.environ.get('AR2_EXE', W + '/projects/Actraiser2SNESRecomp/build-deck/Actraiser2SNESRecomp')
 A, B, X, Y, BACK, GUIDE, START, L3, R3, LB, RB, UP, DOWN, LEFT, RIGHT = range(15)
-L2, R2 = 100, 101
+L2, R2, STICK, SECOND = 100, 101, 200, 1000
 # the pad word at $4218 as the game keeps it at $0601: B Y Select Start Up Down Left Right A X L R, from bit 15 down
 BIT = {n: 1 << 15 - i for i, n in enumerate('B Y Select Start Up Down Left Right A X L R'.split())}
 BIT['A'] |= BIT['B']                                            # the game itself: A jumps like B, X strikes like Y
@@ -29,6 +29,10 @@ FILM = 3000                                                     # the opening fi
 class Script:
     def __init__(self, at):
         self.t, self.lines, self.asked = at, [], []
+
+    def tilt(self, value, ms=500, wait=250, pad=0):
+        self.lines += [(self.t, pad + STICK, value), (self.t + ms, pad + STICK, 0)]
+        self.t += ms + wait
 
     def hold(self, what, ms, *buttons, wait=250):
         for b in buttons:
@@ -130,6 +134,28 @@ def main():
     s.hold('B', 500, A)
     got = seen(run('second', s))
     check('a controller that SDL counts as the second plays too', got == [BIT['A'], BIT['B']], ' '.join('%04x' % w for w in got))
+    del os.environ['PAD_SECOND']
+
+    os.environ['PAD_TWO'] = '1'
+    s = Script(FILM)
+    s.hold('A', 400, R2)
+    s.hold('A', 400, SECOND + R2)
+    s.tilt(30000, 400, pad=SECOND)
+    s.hold('B', 400, SECOND + A)
+    got = seen(run('two', s))
+    check('two controllers, both play', got == [BIT['A'], BIT['A'], BIT['Right'], BIT['B']], ' '.join('%04x' % w for w in got))
+    del os.environ['PAD_TWO']
+
+    # The host writes a dead zone for each player with its other settings; the menu's own choice (40 %) must still count.
+    text = open(ini).read()
+    open(ini, 'w').write(text + '\n[Controller]\nDeadzoneP1 = 25\n')
+    open(OUT + '/data/menu.ini', 'a').write('deadzone=40\ndzbase=25\n')
+    s = Script(FILM)
+    s.tilt(10000)                                               # 31 %
+    s.hold('Up', 300, UP)
+    s.tilt(16000)                                               # 49 %
+    got = seen(run('stick', s))
+    check("the menu's dead zone counts", got == [BIT['Up'], BIT['Right']], ' '.join('%04x' % w for w in got))
     return 0 if ok else 1
 
 

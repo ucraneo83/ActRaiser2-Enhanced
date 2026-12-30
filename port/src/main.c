@@ -80,9 +80,10 @@ static void MenuHold(void) {
 /* Before the controllers are opened, and after every frame, because a remapping reads the settings file again. */
 static void Seats(struct SDL_Window *window) {
     (void)window;
-    /* One player: a controller that SDL counts as the second would sit in seat 2, which the game never reads (found by
-     * Quintet Recomp). */
-    g_config.enable_gamepad[1] = false;
+    /* One player: the second seat plays player 1 too (OnePlayer in host_main.c), so it is open to any controller: one that
+     * SDL counts as the second, or one beside a handheld's own buttons. */
+    g_config.enable_gamepad[1] = true;
+    g_config.player_guid[1][0] = 0;
 #ifdef __ANDROID__
     /* The launcher ties player 1 to one device, or to the keyboard, and the host then ignores every other controller
      * (found by the Cybernator port). On a phone any controller plays. */

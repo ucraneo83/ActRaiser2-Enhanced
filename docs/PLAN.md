@@ -15,7 +15,7 @@ Difficulty mode and Godly Master support (`DESIGN.md`) are extras and wait until
 | 7 | Whole game by script, New Game to credits, **God mode on** (user, 2026-12-29, relayed by the WSL Director: tests are mechanical and use the screen to catch mistakes) | every stage, boss, scene, menu and text gone through in our build and its pictures looked at; mistakes listed and closed | started: 1 of 14. Industen from New Game to its end, the same as in Snes9x in every compared picture, 2026-12-29; see `PLAYTHROUGH.md` |
 | 8 | Mechanics and sprites, in short separate checks with God mode **off** (damage, death, lives; off plays as before) | damage, score, timer, lives and magic against Snes9x on equal input; sprites compared per stage | started: memory and pictures identical for a minute of play in Demon's Cave and in stretches of Death Field and stage 1, see `STAGES.md`; bosses, magic, other stages open |
 | 9 | Essentials left; God mode done by script 2026-12-29 | only the points that need the Deck itself: real pad, legibility, sleep and wake, speed | open |
-| 9b | Android APK (Essential since 2026-12-29), see `ANDROID.md` | APK built and checked as far as possible without a phone | build 6 made and checked by file 2026-12-29, controller tested with a simulated one on the Steam Deck program; never started on a device |
+| 9b | Android APK (Essential since 2026-12-29), see `ANDROID.md` | APK built and checked as far as possible without a phone | build 7 made and checked by file 2026-12-29, controller tested with a simulated one on the Steam Deck program; never started on a device |
 | 10 | Final audit in a fresh session | findings closed | open |
 
 Order: 1 to 3 first, because a crash or a slow stage changes everything after it. 7 is by far the largest step.

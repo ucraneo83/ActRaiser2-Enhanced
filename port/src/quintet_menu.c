@@ -65,6 +65,13 @@ static int g_fps;
 static int g_deadzone;                       /* chosen here, percent; 0 = the launcher's value counts */
 static int g_dzbase;                         /* the launcher's value when it was chosen */
 static int g_dzlauncher, g_dzset = -1;       /* the launcher's value now; the raw value last put into g_config */
+/* The host keeps a value for all players and, once its settings are saved, one for each that goes before it (found by the
+ * U.N. Squadron port). */
+static void DeadzoneSet(int percent) {
+  g_config.gamepad_deadzone = (percent * 32767 + 50) / 100;
+  for (int i = 0; i < kSnesHostPadSeats; i++) g_config.gamepad_deadzone_player[i] = g_config.gamepad_deadzone;
+}
+static int DeadzonePercent(void) { return (ConfigPlayerDeadzone(0) * 100 + 16383) / 32767; }
 
 /* The CRT filter needs a shader file and host calls this game does not have; its page is never reached. */
 static int g_crt[5] = { 70, 10, 10, 25, 110 };
@@ -134,12 +141,12 @@ void Qm_Frame(void) {
   if (open_at >= 0 && open_at-- == 0) snesrecomp_open_game_menu();
   Load();
   /* Two places set the stick: the launcher and this menu. The later choice counts. */
-  if (g_loaded && g_config.gamepad_deadzone != g_dzset) {
-    g_dzlauncher = (g_config.gamepad_deadzone * 100 + 16383) / 32767;
+  if (g_loaded && ConfigPlayerDeadzone(0) != g_dzset) {
+    g_dzlauncher = DeadzonePercent();
     if (g_deadzone > 0 && !g_dzbase && g_deadzone != 10 && g_deadzone != 25) { g_dzbase = g_dzlauncher; Qm_Save(); }   /* a file of an older build */
     if (g_deadzone > 0 && g_dzbase != g_dzlauncher) { g_deadzone = g_dzbase = 0; Qm_Save(); }
-    if (g_deadzone > 0) g_config.gamepad_deadzone = (g_deadzone * 32767 + 50) / 100;
-    g_dzset = g_config.gamepad_deadzone;
+    if (g_deadzone > 0) DeadzoneSet(g_deadzone);
+    g_dzset = ConfigPlayerDeadzone(0);
   }
 }
 
@@ -382,9 +389,10 @@ static void Adjust(int d) {
     break;
   case SCR_CONTROLS:
     if (r == CTL_DEAD) {
-      g_deadzone = Clampi((g_config.gamepad_deadzone * 100 + 16383) / 32767 + d * 5, 5, 60);
+      g_deadzone = Clampi(DeadzonePercent() + d * 5, 5, 60);
       g_dzbase = g_dzlauncher;
-      g_dzset = g_config.gamepad_deadzone = (g_deadzone * 32767 + 50) / 100;
+      DeadzoneSet(g_deadzone);
+      g_dzset = ConfigPlayerDeadzone(0);
       Qm_Save();
     }
     break;
@@ -771,7 +779,7 @@ static void DrawControls(void) {
   RowAt(CTL_KEYS, 34, "KEYBOARD", C_LIGHT); More(34);
   RowAt(CTL_PAD, 50, "CONTROLLER", C_LIGHT); More(50);
   RowAt(CTL_DEAD, 66, "STICK DEAD ZONE", C_LIGHT);
-  snprintf(b, sizeof b, "%d%%", (g_config.gamepad_deadzone * 100 + 16383) / 32767);
+  snprintf(b, sizeof b, "%d%%", DeadzonePercent());
   Choice(66, b, s == CTL_DEAD, C_BLUE);
   RowAt(CTL_BACK, 82, "BACK", C_LIGHT);
   Text(24, 104, Tr("SHORTCUTS"), C_BLUE);

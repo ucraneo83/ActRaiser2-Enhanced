@@ -1,8 +1,8 @@
 # Android APK: assessment and plan
 
 Rule (user, 2026-12-29): recomps and ports also ship an Android APK, without the ROM or any game data.
-**Practical for this project.** Written on 2026-12-29. **Build 6
-(APK CRC32 E023008C) is built, signed and checked by file, but no build has ever been started on an Android device.**
+**Practical for this project.** Written on 2026-12-29. **Build 7
+(APK CRC32 308DE92C) is built, signed and checked by file, but no build has ever been started on an Android device.**
 The program in it is build 2's plus the Android part and the menu's controller fixes; there is no Windows or Steam Deck
 build with those fixes yet. Build 3 is withdrawn: see "Controllers".
 
@@ -42,18 +42,19 @@ build with those fixes yet. Build 3 is withdrawn: see "Controllers".
 
 ## Controllers
 
-Tested in the Steam Deck program with a simulated controller (`tools/test_controller.py`, 2026-12-29), which shares the menu
-and the input code with Android: the 12 default buttons reach the game, Select + Start held opens the settings, the d-pad and A
-walk through them, a game button can be moved to R2, it stays there after a new start, and a
-controller that SDL counts as the second plays.
-Not tested: a real controller, and everything in the list below, which was found by reading the code, here and in the U.N.
-Squadron, Cybernator and Gargoyle's Quest ports. Build 6 is the first
-with the way out of each.
+Tested in the Steam Deck program with a simulated controller (`tools/test_controller.py`, 7 of 7 checks, 2026-12-29); Android
+shares its menu and input code. The 12 default buttons reach the game; Select + Start held opens the settings; the d-pad and
+A walk through them; a game button can be moved to R2 and stays there after a new start; a controller that SDL counts as the
+second plays; two at once both play; the menu's dead zone counts. The last three fail on the programs before their fixes.
+Not tested: a real controller, and what concerns only Android in the list below. That was found by reading the code, here and
+in the U.N. Squadron, Cybernator, Gargoyle's Quest and Quintet ports. Build 7 is the first with all of these fixes.
 
 - SDL lists the phone's motion sensor as a joystick, first of all: switched off.
 - Fingerprint readers and remotes can appear as a controller with a cross and one button: they lose the seat to a real one.
-- SDL counts a real controller as player 2 when such a device came first, and this game has one player: seat 2 is closed,
-  on every platform. The simulated controller showed the fault in the program before the fix and not after it (build 6).
+- SDL counts a real controller as player 2 when such a device came first, and this game has one player. The simulated
+  controller showed that fault in the program up to build 5. Build 6 closed seat 2, which shuts out a second controller, for
+  example one beside a handheld's own buttons. From build 7 on both seats play player 1, on every platform.
+- The menu's dead zone for the stick lost to the one the host saves with its other settings (from build 7 on it counts).
 - The launcher ties player 1 to one device or to the keyboard: on Android every controller may play.
 - SDL's own USB driver registers a receiver in a way that ends the app at the start on Android 14: registered properly,
   driver switched off, and the app is marked as made for Android 13.
