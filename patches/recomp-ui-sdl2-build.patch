@@ -1,5 +1,5 @@
 diff --git a/src/common/backends/imgui/launcher_imgui.cpp b/src/common/backends/imgui/launcher_imgui.cpp
-index 57056f2..e9691ca 100644
+index 57056f2..0702273 100644
 --- a/src/common/backends/imgui/launcher_imgui.cpp
 +++ b/src/common/backends/imgui/launcher_imgui.cpp
 @@ -2492,6 +2492,52 @@ void row_run_ahead(LauncherModel* m, const LauncherTheme& th) {
@@ -113,7 +113,20 @@ index 57056f2..e9691ca 100644
          if (art_h >= px(96.0f)) {
              if (linked_ps2 && !g_boxart.id) {
                  // A linked PS2 title without supplied box art still gets its own
-@@ -18059,7 +18089,7 @@ void draw_setup_wizard_modal(LauncherModel* m, const LauncherTheme& th) {
+@@ -17384,6 +17414,12 @@ void draw_footer(LauncherModel* m, const LauncherTheme& th, float footer_h) {
+         ImGui::SetCursorScreenPos(ImVec2(play_x - quit_w - px(12.0f), cta_y));
+         if (ImGui::Button(ui_text("QUIT GAME"), ImVec2(quit_w, play_h)))
+             m->action = LNG_ACTION_QUIT;
++    } else if (m->view == LNG_VIEW_DASHBOARD && !m->netplay_supported) {
++        /* Full screen on a Steam Deck or a phone there is no window frame to close. */
++        const float exit_w = px(130.0f);
++        ImGui::SetCursorScreenPos(ImVec2(play_x - exit_w - px(12.0f), cta_y));
++        if (ImGui::Button(ui_text("EXIT"), ImVec2(exit_w, play_h)))
++            m->action = LNG_ACTION_QUIT;
+     } else if (m->netplay_supported &&
+         (m->view == LNG_VIEW_DASHBOARD || m->view == LNG_VIEW_SETTINGS ||
+          m->view == LNG_VIEW_CONTROLLER)) {
+@@ -18059,7 +18095,7 @@ void draw_setup_wizard_modal(LauncherModel* m, const LauncherTheme& th) {
              (plat == SETUP_PLAT_GBA)
                  ? "Select your verified Game Boy Advance ROM (.gba)."
              : (plat == SETUP_PLAT_SNES)
@@ -122,7 +135,7 @@ index 57056f2..e9691ca 100644
                  : "Select your game ROM file.";
          ImGui::TextColored(col(th.text_muted), "%s", media_help);
      }
-@@ -18701,6 +18731,12 @@ void draw_ui(LauncherModel* m, const LauncherTheme& th, int logical_w, int logic
+@@ -18701,6 +18737,12 @@ void draw_ui(LauncherModel* m, const LauncherTheme& th, int logical_w, int logic
          rui_game_version_text();
          ImGui::PopStyleColor();
      ImGui::EndGroup();

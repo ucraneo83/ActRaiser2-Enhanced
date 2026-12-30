@@ -3,7 +3,9 @@ Build @BUILD@, @DATE@. File: ActRaiser2-Android.apk (CRC32 @APK@)
 
 Build 9 ran well on a real Android device (speed, controller; tried by the maintainer). This build was checked on a PC only.
 
-New in this build: the launcher says that a zip can be chosen (build 9 took one but did not say so) and shows a drawn
+New in this build: in the settings menu one push of the stick moves one line, before it could jump several; the launcher has
+an EXIT button.
+New in build 10: the launcher says that a zip can be chosen (build 9 took one but did not say so) and shows a drawn
 cartridge. The picture's pixels are all equally large, so nothing should shimmer when the picture scrolls. Every start shows
 how to open the settings menu: hold Select + Start.
 

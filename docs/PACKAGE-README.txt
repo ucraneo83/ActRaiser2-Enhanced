@@ -3,6 +3,9 @@ ACTRAISER 2 ENHANCED - PC AND STEAM DECK PORT
 
 Builds (CRC32 of the program)
   Build @BUILD@, @DATE@: Windows @WIN@, Steam Deck @DECK@
+    In the settings menu one push of the stick moves one line; before, it could
+    jump several. The start window has an EXIT button.
+  Build 10, 2026-12-30: Windows 9B2E571D, Steam Deck 21D60CBD
     The ROM may stay inside a zip. The start window shows a drawn cartridge.
     The picture's pixels are all equally large at every screen size: before,
     some columns and lines were wider than others and shimmered in motion.

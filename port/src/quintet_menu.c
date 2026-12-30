@@ -305,9 +305,24 @@ static struct {
   int restart_note;
   int hdx, hdy;                     /* held direction (d-pad / stick) */
   uint32_t hs, hl;
-  int sx, sy;                       /* stick state */
+  int hsrc;                         /* who holds it */
+  int by;                           /* who acted last ... */
+  uint32_t by_t, open_t;            /* ... and when; when the menu was opened */
+  struct { int used; int32_t who; int x, y; } pad[4];   /* the left stick of each controller */
+  int dir;                          /* where the stick points: 0 nowhere, 1 up, 2 down, 3 left, 4 right */
   int trig[2];                      /* L2, R2 pressed */
 } M;
+
+/* One push must act once, however often it arrives: Steam can hand the stick on as arrow keys, a Steam Deck's
+ * controls can appear as two controllers. So after one source has acted, another is not listened to for a
+ * moment. (The idea is from the maintainer's Gargoyle's Quest port, where the fault was found on a Deck.) */
+enum { SRC_NONE, SRC_KEYS, SRC_STICK, SRC_PAD = 16 };
+static bool Mine(int src) {
+  const uint32_t now = SDL_GetTicks();
+  if (M.by != SRC_NONE && M.by != src && now - M.by_t < 250) return false;
+  M.by = src; M.by_t = now;
+  return true;
+}
 
 enum { MAIN_PICTURE, MAIN_WIDE, MAIN_ACCESS, MAIN_VOLUME, MAIN_CONTROLS, MAIN_GAME, MAIN_STATES, MAIN_RESET, MAIN_RESUME, MAIN_QUIT, MAIN_N };
 enum { PIC_DISPLAY, PIC_SIZE, PIC_SMOOTH, PIC_VSYNC, PIC_BLEND, PIC_SPRITES, PIC_FPS, PIC_CRT, PIC_BACK, PIC_N };
@@ -357,6 +372,7 @@ void Qm_Open(void) {
   Load();
   memset(&M, 0, sizeof M);
   M.open = 1;
+  M.open_t = SDL_GetTicks();
   M.capture = -1;
   PadLoad();
 }
@@ -515,7 +531,50 @@ static void BindPad(int btn) {
   M.capture = -1;
 }
 
-static void SetHeld(int dx, int dy) { M.hdx = dx; M.hdy = dy; M.hs = M.hl = SDL_GetTicks(); }
+static void Push(int src, int dx, int dy) {
+  if (!Mine(src)) return;
+  Move(dx, dy);
+  M.hdx = dx; M.hdy = dy; M.hsrc = src; M.hs = M.hl = SDL_GetTicks();
+}
+static void LetGo(int src) { if (M.hsrc == src) M.hdx = M.hdy = 0; }
+
+/* The controller an event comes from. */
+static int32_t EvPad(const SDL_Event *ev) {
+#if SNESRECOMP_SDL3
+  return (int32_t)(ev->type == SDL_CONTROLLERAXISMOTION ? ev->gaxis.which : ev->gbutton.which);
+#else
+  return ev->type == SDL_CONTROLLERAXISMOTION ? ev->caxis.which : ev->cbutton.which;
+#endif
+}
+
+/* The stick as four directions. It counts from kStickOn and until it is back under kStickOff: with one limit
+ * for both, a hand that trembles moves the line again and again. Of several controllers the stick that is
+ * pushed farthest counts; a stick between two directions does not begin one. */
+enum { kStickOn = 18000, kStickOff = 11000 };
+static void StickMoved(int32_t who, bool vertical, int v) {
+  int at = -1, x = 0, y = 0;
+  for (int i = 0; i < 4 && at < 0; i++) if (M.pad[i].used && M.pad[i].who == who) at = i;
+  for (int i = 0; i < 4 && at < 0; i++) if (!M.pad[i].used || (!M.pad[i].x && !M.pad[i].y)) at = i;
+  if (at < 0) return;
+  if (!M.pad[at].used || M.pad[at].who != who) { M.pad[at].used = 1; M.pad[at].who = who; M.pad[at].x = M.pad[at].y = 0; }
+  if (vertical) M.pad[at].y = v; else M.pad[at].x = v;
+  for (int i = 0; i < 4; i++) {
+    const int ax = abs(M.pad[i].x), ay = abs(M.pad[i].y);
+    if (M.pad[i].used && (ax > ay ? ax : ay) > (abs(x) > abs(y) ? abs(x) : abs(y))) { x = M.pad[i].x; y = M.pad[i].y; }
+  }
+  const int ax = abs(x), ay = abs(y), most = ax > ay ? ax : ay, less = ax > ay ? ay : ax;
+  if (M.dir) {
+    const int along = M.dir == 1 ? -y : M.dir == 2 ? y : M.dir == 3 ? -x : x;
+    if (along > kStickOff) return;
+    LetGo(SRC_STICK);
+    if (most > kStickOff) { M.dir = 0; return; }        /* on the way to another direction: not yet */
+    M.dir = 0;
+  }
+  if (most > kStickOn && most * 2 > less * 3) {
+    M.dir = ay > ax ? (y < 0 ? 1 : 2) : (x < 0 ? 3 : 4);
+    Push(SRC_STICK, M.dir == 3 ? -1 : M.dir == 4 ? 1 : 0, M.dir == 1 ? -1 : M.dir == 2 ? 1 : 0);
+  }
+}
 
 void Qm_Event(const SDL_Event *ev, int pad_button) {
   if (!M.open) return;
@@ -533,6 +592,10 @@ void Qm_Event(const SDL_Event *ev, int pad_button) {
       return;
     }
     if (repeat && (key == SDLK_INSERT || key == SDLK_ESCAPE)) return;
+    if (key != SDLK_INSERT && key != SDLK_ESCAPE && key != SDLK_BACKSPACE && key != SDLK_UP && key != SDLK_DOWN && key != SDLK_LEFT &&
+        key != SDLK_RIGHT && key != SDLK_RETURN && key != SDLK_KP_ENTER && key != SDLK_SPACE) return;
+    if ((key == SDLK_INSERT || key == SDLK_ESCAPE) && SDL_GetTicks() - M.open_t < 250) return;   /* what opened it, once more */
+    if (!Mine(SRC_KEYS)) return;
     if (key == SDLK_INSERT) { Close(); return; }
     if (key == SDLK_ESCAPE || key == SDLK_BACKSPACE) { Back(); return; }
     if (key == SDLK_UP) Move(0, -1);
@@ -548,14 +611,14 @@ void Qm_Event(const SDL_Event *ev, int pad_button) {
       return;
     }
     switch (pad_button) {
-    case kGamepadBtn_DpadUp:    Move(0, -1); SetHeld(0, -1); break;
-    case kGamepadBtn_DpadDown:  Move(0, 1);  SetHeld(0, 1);  break;
-    case kGamepadBtn_DpadLeft:  Move(-1, 0); SetHeld(-1, 0); break;
-    case kGamepadBtn_DpadRight: Move(1, 0);  SetHeld(1, 0);  break;
-    case kGamepadBtn_A: Activate(); break;          /* the lower button */
-    case kGamepadBtn_B: Back(); break;              /* the right button */
+    case kGamepadBtn_DpadUp:    Push(SRC_PAD + EvPad(ev), 0, -1); break;
+    case kGamepadBtn_DpadDown:  Push(SRC_PAD + EvPad(ev), 0, 1);  break;
+    case kGamepadBtn_DpadLeft:  Push(SRC_PAD + EvPad(ev), -1, 0); break;
+    case kGamepadBtn_DpadRight: Push(SRC_PAD + EvPad(ev), 1, 0);  break;
+    case kGamepadBtn_A: if (Mine(SRC_PAD + EvPad(ev))) Activate(); break;          /* the lower button */
+    case kGamepadBtn_B: if (Mine(SRC_PAD + EvPad(ev))) Back(); break;              /* the right button */
     case kGamepadBtn_Start:
-    case kGamepadBtn_Guide: Close(); break;
+    case kGamepadBtn_Guide: if (Mine(SRC_PAD + EvPad(ev))) Close(); break;
     default: break;
     }
     break;
@@ -563,18 +626,17 @@ void Qm_Event(const SDL_Event *ev, int pad_button) {
     const int b = SNESRECOMP_SDL_EVENT_BUTTON(*ev);
     if (b == SDL_CONTROLLER_BUTTON_DPAD_UP || b == SDL_CONTROLLER_BUTTON_DPAD_DOWN ||
         b == SDL_CONTROLLER_BUTTON_DPAD_LEFT || b == SDL_CONTROLLER_BUTTON_DPAD_RIGHT)
-      M.hdx = M.hdy = 0;
+      LetGo(SRC_PAD + EvPad(ev));
     break;
   }
+  case SDL_CONTROLLERDEVICEREMOVED:       /* it cannot let go any more */
+    memset(M.pad, 0, sizeof M.pad);
+    M.dir = M.hdx = M.hdy = 0;
+    break;
   case SDL_CONTROLLERAXISMOTION: {
     const int ax = SNESRECOMP_SDL_EVENT_AXIS(*ev), v = SNESRECOMP_SDL_EVENT_AXIS_VALUE(*ev);
-    const int d = v > 16000 ? 1 : v < -16000 ? -1 : 0;
-    if (ax == SDL_CONTROLLER_AXIS_LEFTX && d != M.sx) {
-      M.sx = d;
-      if (d) { Move(d, 0); SetHeld(d, 0); } else M.hdx = 0;
-    } else if (ax == SDL_CONTROLLER_AXIS_LEFTY && d != M.sy) {
-      M.sy = d;
-      if (d) { Move(0, d); SetHeld(0, d); } else M.hdy = 0;
+    if (ax == SDL_CONTROLLER_AXIS_LEFTX || ax == SDL_CONTROLLER_AXIS_LEFTY) {
+      if (M.capture < 0) StickMoved(EvPad(ev), ax == SDL_CONTROLLER_AXIS_LEFTY, v);
     } else if (ax == SDL_CONTROLLER_AXIS_TRIGGERLEFT || ax == SDL_CONTROLLER_AXIS_TRIGGERRIGHT) {
       /* The triggers are axes, so a press is made here; the same limits as in the host. */
       const int t = ax == SDL_CONTROLLER_AXIS_TRIGGERRIGHT, was = M.trig[t];
@@ -860,7 +922,7 @@ const uint32_t *Qm_Panel(int *w, int *h) {
   const uint32_t now = SDL_GetTicks();
   if ((M.hdx || M.hdy) && now - M.hs >= SNES_OVL_REPEAT_DELAY && now - M.hl >= SNES_OVL_REPEAT_RATE) {
     M.hl = now;
-    Move(OnScale() ? M.hdx : 0, M.hdy);
+    if (Mine(M.hsrc)) Move(OnScale() ? M.hdx : 0, M.hdy);
   }
   if (M.capture >= 0 && M.scr == SCR_PADS && now - M.capture_t > 5000) M.capture = -1;
 
