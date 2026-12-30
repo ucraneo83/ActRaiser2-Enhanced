@@ -41,6 +41,8 @@ O=$W/ActRaiser2-Android.apk; rm -f "$O"
 # The user's own signing key: kept outside the repository, used only through this script.
 sh "$HOME/android/keys/sign.sh" app/build/outputs/apk/release/app-release-unsigned.apk "$O"
 "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --min-sdk-version 28 "$O"; ls -l "$O"
+T=$("$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging "$O" | sed -n "s/^targetSdkVersion:'\([0-9]*\)'.*/\1/p"); echo "made for Android API $T"
+[ "${T:-0}" -ge 34 ] || { echo "phones block an app made for an older Android"; exit 1; }
 cd "$D/tools"; nice -n 15 python3 -B check_apk.py "$O"
 # The two files that are handed out; an APK for the emulator only is not.
 [[ " $ABIS " == *" arm64-v8a "* ]] || exit 0

@@ -5,6 +5,8 @@ Earlier builds ran well on a real Android device (speed, controller; tried by th
 
 New in this build: with the phone held upright the buttons on the screen were far too large, lay on top of each other and covered
 the game, and SELECT and START were missing. Now the picture stands at the top and all buttons below it.
+The MENU button, touched a little longer, closed the settings and opened them again: corrected. The app is made for
+Android 14, because phones may block apps made for older versions.
 New in build 11: in the settings menu one push of the stick moves one line, before it could jump several; the launcher has
 an EXIT button.
 New in build 10: the launcher says that a zip can be chosen (build 9 took one but did not say so) and shows a drawn

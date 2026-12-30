@@ -20,7 +20,7 @@ final class TouchPad extends View {
             text = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Runnable watch = this::watch;
     private PadLayout place = new PadLayout(1, 1);
-    private int held, mode;
+    private int held, spent, mode;
     private boolean wanted;
 
     TouchPad(Context context) {
@@ -77,7 +77,10 @@ final class TouchPad extends View {
         return false;
     }
 
+    /** Let go of everything. A finger still down counts again only once it has left its button: MENU held a little longer
+     *  closed the menu and opened it again at once (up to build 11). */
     void release() {
+        spent |= held;
         hold(0);
     }
 
@@ -89,7 +92,8 @@ final class TouchPad extends View {
         if (action != MotionEvent.ACTION_UP && action != MotionEvent.ACTION_CANCEL)
             for (int i = 0; i < e.getPointerCount(); i++)
                 if (action != MotionEvent.ACTION_POINTER_UP || i != e.getActionIndex()) now |= place.at(e.getX(i), e.getY(i));
-        hold(now);
+        spent = action == MotionEvent.ACTION_DOWN ? 0 : spent & now;
+        hold(now & ~spent);
         return true;
     }
 

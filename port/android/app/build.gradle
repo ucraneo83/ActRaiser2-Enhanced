@@ -7,7 +7,7 @@ android {
     defaultConfig {
         applicationId 'app.actraiser2.enhanced'
         minSdk 28
-        targetSdk 33            // SDL 2.32's own USB code breaks two rules for apps made for Android 14
+        targetSdk 34            // Google Play Protect blocks 33 on a phone (2026-12-30). See registerReceiver in ActRaiser2Activity
         versionCode((project.findProperty('build') ?: '1') as int)
         versionName "build ${project.findProperty('build') ?: '1'}"
     }

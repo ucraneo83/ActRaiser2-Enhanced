@@ -32,8 +32,8 @@ function Copy-Window($h, $to) {                          # the inside of this on
     Start-Sleep -Milliseconds 1200
     $r = New-Object Win+R; $o = New-Object Win+P
     [void][Win]::GetClientRect($h, [ref]$r); [void][Win]::ClientToScreen($h, [ref]$o)
-    # Only the upper left part, with the window at the upper left of the screen: notifications come up at the lower right, and the
-    # user's messages are none of our business (one was copied by accident on 2026-12-30, and counted as the program's colours).
+    # Only the upper left part, with the window at the upper left of the screen: that keeps clear of whatever else the desktop
+    # may show on top, at the lower right.
     $m = New-Object Drawing.Bitmap ([Math]::Min($r.Rt, 1000)), ([Math]::Min($r.B, 520)); $g = [Drawing.Graphics]::FromImage($m)
     $g.CopyFromScreen($o.X, $o.Y, 0, 0, $m.Size); $g.Dispose(); $m.Save($to); $m.Dispose()
 }
@@ -72,4 +72,12 @@ foreach ($run in @(@('start', @('--launcher')), @('game', @('--rom', "`"$Rom`"",
     $p.WaitForExit(5000) | Out-Null
 }
 Remove-Item Env:SDL_AUDIODRIVER -ErrorAction Ignore
+# The speed, from the program's own log: a picture can look right and come three times a second (Direct3D 11 waiting for a 144 Hz
+# screen, found by the Gargoyle's Quest port). The console makes 60.1 a second; the start costs a little.
+$log = Get-ChildItem (Join-Path (Split-Path $exe) 'logs') -Filter *.log | Sort-Object LastWriteTime | Select-Object -Last 1 | Get-Content -Raw
+$from = [regex]::Match($log, '\+([\d.]+)s\] first frame simulated'); $to = [regex]::Match($log, '\+([\d.]+)s\] screenshot: .* at frame (\d+)')
+if ($from.Success -and $to.Success) {
+    $speed = [double]::Parse($to.Groups[2].Value) / ([double]::Parse($to.Groups[1].Value, [cultureinfo]::InvariantCulture) - [double]::Parse($from.Groups[1].Value, [cultureinfo]::InvariantCulture))
+    'speed: {0:N1} pictures a second' -f $speed; $ok = $ok -and $speed -gt 50
+} else { 'speed: NOT MEASURED'; $ok = $false }
 if ($ok) { 'OPENS ON WINDOWS (look at start-screen.png and game-screen.png)' } else { 'NOT AS WANTED'; exit 1 }

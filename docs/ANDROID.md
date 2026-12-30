@@ -62,7 +62,7 @@ in the U.N. Squadron, Cybernator, Gargoyle's Quest and Quintet ports. Build 7 is
 - The menu's dead zone for the stick lost to the one the host saves with its other settings (from build 7 on it counts).
 - The launcher ties player 1 to one device or to the keyboard: on Android every controller may play.
 - SDL's own USB driver registers a receiver in a way that ends the app at the start on Android 14: registered properly,
-  driver switched off, and the app is marked as made for Android 13.
+  driver switched off. The app is marked as made for Android 14 (targetSdk 34): Google Play Protect blocks older ones.
 - Controllers without clickable sticks could not open the settings: Select + Start held for a second does. L2 and R2 can be
   chosen as buttons. A touch in the page for keyboard keys no longer overwrites a key.
 
@@ -76,3 +76,6 @@ in the U.N. Squadron, Cybernator, Gargoyle's Quest and Quintet ports. Build 7 is
 - The emulator takes about 2 GB of the PC's memory. On 2026-12-30 it started and the app was installed, but free memory fell from 2.7 to
   0.7 GB and WSL stopped answering, so it was closed before the app was started. It needs a quiet PC. Its image has no file
   picker, so choosing the ROM can only be tried on a phone.
+- `tools/test_android.sh` starts the app in the emulator and touches its buttons. The emulator image `aosp_atd` has
+  `debug.hwui.drawing_enabled=0`: what an app draws itself is not to be seen until that is set to 1 (before the app starts).
+  It found that MENU, touched a little longer, closed the settings and opened them again (corrected in build 12).
