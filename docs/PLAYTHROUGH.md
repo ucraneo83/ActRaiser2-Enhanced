@@ -6,6 +6,8 @@
 | Benefic | beaten, buttons only, God mode on: 20 health, 3 lives | the same from the stage's start to the words after it: every compared picture (one has 0.1 % of its dots different), memory and slowdown, to game frame 30,561; pictures looked at, no mistake seen | 2026-12-30 |
 | Tortoise Island | beaten, buttons only, God mode on: 20 health, 3 lives | the same from the stage's start to the words after it, to game frame 52,133: 361 pictures compared, two differ, neither a fault (see "Two pictures" below); memory and slowdown the same; pictures looked at, no mistake seen | 2026-12-30 |
 | Altheria | beaten, buttons only, God mode on: 20 health, 3 lives | the same from the stage's start to the words after it, to game frame 79,659: 398 pictures of the stage compared, two differ, only in the colour of the health beads (see "Health beads" below); memory and slowdown the same; pictures looked at, no mistake seen | 2026-12-30 |
+| Modero | beaten, buttons only, God mode on: 20 health, 3 lives | the same from the stage's start to the words after it: 312 pictures compared, one differs by a single step of movement (91144; the ones before and after are the same); memory and slowdown the same; pictures looked at, no mistake seen | 2026-12-30 |
+| Demon's Cave | beaten, buttons only, God mode on: 20 health, 3 lives | the same from the stage's start to the words after it, to game frame 125,410: all 343 compared pictures, memory and slowdown; pictures looked at, no mistake seen | 2026-12-30 |
 
 The test is mechanical (user's rule): God mode on, go through everything and look at the pictures. "The same": no compared
 picture (about one every 60 game frames) has a dot more than 12 of 255 apart, as in `STAGES.md`; in memory only leftovers on
@@ -53,6 +55,11 @@ archive is kept.
   big fish count as "beaten". 28: ahead of the moving wall of spikes to its other end. 29, the boss: not the green head but
   the flame in the statue's chest at (256, 240), 20 health (object `$1060`). When it dies its health is full again at once and
   bit `$0100` of its flags is set. The small heads count as enemies hit, so the search needs `FOE="29:1060"`.
+- Modero (30, 31, 32): right along the cliff and down it, over the pits; a giant bird at x 2780; then down the wide shaft at x 2940.
+  31: a lift down past the mouths. 32: the giant brain (object `$1180`, 20 health); its eyes count as "beaten" one by one.
+- Demon's Cave (33 to 37): 33: down, right, down the shaft at x 740, then out at the bottom left. 34: down, left along the bottom,
+  up the left shaft. 35: webs. 36: down, right along x 600, over the top at y 640, down at x 755, right along y 940. 37: the scorpion.
+  Waypoints from `tools/room_map.py` took both stages in under half an hour.
 - An enemy's health is at `$7F2014` plus the address of its object.
 - Two pictures of Tortoise Island that differ from Snes9x, and why:
   - 48508, the boss turned into coarse blocks: when his eye is hit, the game writes the size of the blocks (`$2106`: 2, 3,
@@ -79,3 +86,6 @@ archive is kept.
   both when it is next compared. Probably God mode's own doing: it fills the health up after the frame, and the request to
   draw the beads again can come too late for that hit; they are right again at the next one. Ours can show it too. To be
   looked at when the routes are done, because a change to God mode now could upset the recorded ones.
+- Before Modero the map's spin is a few steps apart again (81451 to 81871). Before Demon's Cave it is not.
+- In many pictures of the lift and of the last bosses the hero is missing: he blinks after a hit, and pictures 60 steps apart
+  always catch the same phase. Snes9x shows the same.

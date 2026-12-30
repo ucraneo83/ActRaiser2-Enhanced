@@ -9,7 +9,7 @@ first game — and (as of 2026-12-28) **no community recompilation or decompilat
 This project is a genuine, non-redundant native route for the sequel.
 
 > **Status: test builds (2026-12-30).** Build 11 for Windows, Steam Deck and Android. The ROM is taken as it is or inside a
-> zip. The Android app ran well on a real device (build 9). The Windows program has not been played by anyone yet. Four of the
+> zip. The Android app ran well on a real device (build 9). The Windows program has not been played by anyone yet. Six of the
 > 14 stages have been played through by script and are the same as in an emulator; the rest is under way (`docs/PLAN.md`,
 > `docs/ANDROID.md`).
 
