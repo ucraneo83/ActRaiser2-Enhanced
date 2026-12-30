@@ -157,7 +157,7 @@ index d39a48b5..69e50d3e 100644
 +int  snesrecomp_vsync_modes(void);
 +int  snesrecomp_pad_guid(char *out, size_t cap);
 diff --git a/runner/src/desktop/host_main.c b/runner/src/desktop/host_main.c
-index 21d22c2b..5814a457 100644
+index 21d22c2b..b1cf3920 100644
 --- a/runner/src/desktop/host_main.c
 +++ b/runner/src/desktop/host_main.c
 @@ -717,6 +717,8 @@ static struct RendererFuncs g_renderer_funcs;
@@ -169,7 +169,23 @@ index 21d22c2b..5814a457 100644
  static bool g_state_menu_pad_hotkey;
  static bool g_state_menu_pad_armed;
  static bool g_state_menu_pad_was_held;
-@@ -1588,6 +1590,10 @@ static int HostConfiguredSeats(void) {
+@@ -1046,6 +1048,15 @@ static void RendererApply(int choice) {
+     if (!strcmp(id, "auto") &&
+         (g_config.mode7.enabled || (g_config.shader && g_config.shader[0])))
+       g_config.output_method = kOutputMethod_OpenGL;
++#endif
++#if defined(_WIN32) && !SNESRECOMP_SDL3
++    /* SDL 2 takes Direct3D 9 first, and OpenGL was chosen above for the turning map: with an old graphics driver both stay
++     * black on the screen (seen on a PC with Intel UHD graphics, 2026-12-30). Direct3D 11 shows. SDL falls back to its other
++     * ways when it is missing; a filter made of shaders still needs OpenGL. */
++    if (!strcmp(id, "auto") && !(g_config.shader && g_config.shader[0])) {
++      g_config.output_method = kOutputMethod_SDL;
++      SDL_SetHint(SDL_HINT_RENDER_DRIVER, "direct3d11");
++    }
+ #endif
+     if (strcmp(id, "auto")) {
+       SDL_SetHint(SDL_HINT_RENDER_DRIVER, id);
+@@ -1588,6 +1599,10 @@ static int HostConfiguredSeats(void) {
    return n > kSnesHostPadSeats ? kSnesHostPadSeats : n;
  }
  
@@ -180,7 +196,7 @@ index 21d22c2b..5814a457 100644
  /* Seats routed into the guest this frame: the declared seats the configured
   * multitaps actually reach (RtlPlayerCount). */
  static int HostPadSeats(void) {
-@@ -2290,6 +2296,7 @@ static void DrawPpuFrameWithPerfImpl(void) {
+@@ -2290,6 +2305,7 @@ static void DrawPpuFrameWithPerfImpl(void) {
   * gets, minus the script (an overlay is a human facility). */
  static uint32 OverlayNavInputs(void) {
    return g_input_state | g_pad_buttons | g_gamepad[0].axis_buttons
@@ -188,7 +204,7 @@ index 21d22c2b..5814a457 100644
  #ifdef __ANDROID__
        | snesrecomp_android_buttons()
  #endif
-@@ -2613,7 +2620,7 @@ static void PadGestureConfigure(PadGesture *g, const char *configured,
+@@ -2613,7 +2629,7 @@ static void PadGestureConfigure(PadGesture *g, const char *configured,
  static bool PadGesturePressed(PadGesture *g) {
    if (!g->ok) return false;
    const uint32 pad = OverlayNavInputs();
@@ -197,7 +213,7 @@ index 21d22c2b..5814a457 100644
    const bool held = (pad & g->pad) == g->pad && (raw & g->raw) == g->raw;
    const bool pressed = held && !g->was_held;
    g->was_held = held;
-@@ -2976,7 +2983,10 @@ static void PresentFrozenWithOverlay(void) {
+@@ -2976,7 +2992,10 @@ static void PresentFrozenWithOverlay(void) {
    const uint32_t *panel = NULL;
    int pw = 0, ph = 0;
    int is_menu = snes_savestate_menu_overlay_image(&panel, &pw, &ph) && panel;
@@ -209,7 +225,7 @@ index 21d22c2b..5814a457 100644
      panel = NULL;
    const char *inspector_dump = NULL;
  #if SNESRECOMP_TRACE
-@@ -3165,6 +3175,43 @@ static void RunSavestateMenuLoop(bool *running) {
+@@ -3165,6 +3184,43 @@ static void RunSavestateMenuLoop(bool *running) {
                           frames);
  }
  
@@ -253,7 +269,7 @@ index 21d22c2b..5814a457 100644
  static void RewindKeyDown(int key, int repeat) {
    (void)repeat;
    /* An arrow bound to the d-pad already reaches the pad word, where
-@@ -3501,7 +3548,11 @@ static SDL_Texture *g_blur_texture;
+@@ -3501,7 +3557,11 @@ static SDL_Texture *g_blur_texture;
  static bool g_blur_shown;
  enum { kBlurSdlW = 128, kBlurSdlH = 96 };
  
@@ -265,7 +281,7 @@ index 21d22c2b..5814a457 100644
    if (g_blur_texture) SDL_DestroyTexture(g_blur_texture);
    g_blur_texture = NULL;
    g_blur_shown = false;
-@@ -3593,6 +3644,9 @@ static bool SdlBlurPrepare(void) {
+@@ -3593,6 +3653,9 @@ static bool SdlBlurPrepare(void) {
  static void SdlDrawPicture(void) {
    /* SDL3's SDL_RenderTexture takes SDL_FRect, not SDL_Rect. */
    if (g_blur_shown) snesrecomp_sdl_render_texture(g_renderer, g_blur_texture, NULL, NULL);
@@ -275,7 +291,7 @@ index 21d22c2b..5814a457 100644
    snesrecomp_sdl_render_texture(g_renderer, g_texture, &g_sdl_renderer_rect, &g_sdl_present_rect);
  }
  
-@@ -4111,11 +4165,8 @@ static void netplay_poll_events(void *ctx, int *want_soft_exit) {
+@@ -4111,11 +4174,8 @@ static void netplay_poll_events(void *ctx, int *want_soft_exit) {
   * to the executable or in the working directory. Not a requirement — it is
   * the habit tools/regen.sh documents, and skipping the prompt for someone
   * who already followed it is the whole point. */
@@ -288,7 +304,7 @@ index 21d22c2b..5814a457 100644
    if (snesrecomp_exe_dir_path(name, out, cap)) {
      f = fopen(out, "rb");
      if (f) {
-@@ -4141,6 +4192,18 @@ static int FindRomBesideExe(char *out, size_t cap) {
+@@ -4141,6 +4201,18 @@ static int FindRomBesideExe(char *out, size_t cap) {
    out[0] = '\0';
    return 0;
  }
@@ -307,7 +323,7 @@ index 21d22c2b..5814a457 100644
  
  /* ── main ─────────────────────────────────────────────────────────────────── */
  
-@@ -5267,7 +5330,7 @@ static int desktop_main(const SnesDesktopHostGame *game, int argc, char **argv)
+@@ -5267,7 +5339,7 @@ static int desktop_main(const SnesDesktopHostGame *game, int argc, char **argv)
  #endif
    PadGestureConfigure(&g_rewind_gesture, g_config.rewind_gesture, "Select+R3",
                        "rewind", "RewindGesture");
@@ -316,7 +332,7 @@ index 21d22c2b..5814a457 100644
      PadGestureConfigure(&g_launcher_gesture, g_config.launcher_gesture,
                          "Select+L3", "launcher", "LauncherGesture");
    tier2_capture_configure(args.expose_coverage_mod || g_config.expose_coverage_mod,
-@@ -6333,7 +6396,7 @@ static int desktop_main(const SnesDesktopHostGame *game, int argc, char **argv)
+@@ -6333,7 +6405,7 @@ static int desktop_main(const SnesDesktopHostGame *game, int argc, char **argv)
        continue;
      }
      if (g_paused && !prepare_frame && !g_savestate_menu_hotkey && !g_state_menu_pad_hotkey && !g_rewind_hotkey &&
@@ -325,7 +341,7 @@ index 21d22c2b..5814a457 100644
        g_present_alpha = 1;
        DrawPpuFrameWithPerf();
        snes_host_clock_reset(&video_clock, MonotonicSeconds(), g_simulation_hz, presentation_hz);
-@@ -6620,6 +6683,15 @@ static int desktop_main(const SnesDesktopHostGame *game, int argc, char **argv)
+@@ -6620,6 +6692,15 @@ static int desktop_main(const SnesDesktopHostGame *game, int argc, char **argv)
        continue;   /* guest was frozen: no frame to run or present */
      }
      g_open_launcher_hotkey = 0;
@@ -341,7 +357,7 @@ index 21d22c2b..5814a457 100644
      if (RunRewindRequest(&running))
        continue;   /* guest was frozen: no frame to run or present */
      /* Exactly ONE poll_open per frame: it latches the previous word to edge
-@@ -7175,6 +7247,11 @@ static bool KeyRunsWhileHeld(int cmd) {
+@@ -7175,6 +7256,11 @@ static bool KeyRunsWhileHeld(int cmd) {
  }
  
  static void HandleInput(int keyCode, int keyMod, bool pressed) {
@@ -353,7 +369,7 @@ index 21d22c2b..5814a457 100644
    if (g_game && g_game->quick_state_actions) {
      SDL_Scancode scan = snesrecomp_sdl_scancode_from_key((SDL_Keycode)keyCode);
      for (int i = 0; i < 2; ++i)
-@@ -7277,7 +7354,7 @@ static void SeatRawJoystick(SDL_Joystick *joystick) {
+@@ -7277,7 +7363,7 @@ static void SeatRawJoystick(SDL_Joystick *joystick) {
    memset(gi, 0, sizeof(*gi));
    gi->joystick = joystick;
    gi->raw_joystick = true;
@@ -362,7 +378,7 @@ index 21d22c2b..5814a457 100644
    gi->joystick_id = id;
    for (int j = 0; j < kSnesHostPadSeats; ++j)
      gi->used |= g_raw_in_use[j] == (uint32)id + 1;
-@@ -7290,9 +7367,27 @@ static void SeatRawJoystick(SDL_Joystick *joystick) {
+@@ -7290,9 +7376,27 @@ static void SeatRawJoystick(SDL_Joystick *joystick) {
   * extra interface can be such a joystick, and it left the real gamepad as
   * player 2, which a one-player game never reads. A raw joystick the player
   * picked, or has pressed a button on, keeps its seat. */
@@ -390,7 +406,7 @@ index 21d22c2b..5814a457 100644
    return gi->raw_joystick && !gi->used && !g_config.player_guid[j][0] &&
           g_seat_instance[j] != (uint32)gi->joystick_id + 1;
  }
-@@ -7349,8 +7444,11 @@ static void OpenOneGamepad(int i) {
+@@ -7349,8 +7453,11 @@ static void OpenOneGamepad(int i) {
      GamepadInfo *gi = &g_gamepad[found_idx];
      SDL_Joystick *displaced = gi->joystick;
      if (displaced) UnseatRawJoystick(gi);
@@ -403,7 +419,7 @@ index 21d22c2b..5814a457 100644
      gi->joystick_id = joystick_id;
      if (displaced) SeatRawJoystick(displaced);
    } else {
-@@ -7472,6 +7570,41 @@ static void ApplyVolume(void) {
+@@ -7472,6 +7579,41 @@ static void ApplyVolume(void) {
  #endif
    g_sdl_audio_mixer_volume = (v * SNESRECOMP_SDL_MIX_MAXVOLUME + 50) / 100;
  }
@@ -445,7 +461,7 @@ index 21d22c2b..5814a457 100644
  static void HandleVolumeAdjustment(int volume_adjustment) {
    g_config.volume = IntMin(IntMax(0, g_config.volume + volume_adjustment * 5), 100);
    ApplyVolume();
-@@ -7505,7 +7638,7 @@ static void HandleGamepadAxisInput(GamepadInfo *gi, int axis, Sint16 value) {
+@@ -7505,7 +7647,7 @@ static void HandleGamepadAxisInput(GamepadInfo *gi, int axis, Sint16 value) {
    if (axis == SDL_CONTROLLER_AXIS_LEFTX || axis == SDL_CONTROLLER_AXIS_LEFTY) {
      *(axis == SDL_CONTROLLER_AXIS_LEFTX ? &gi->last_axis_x : &gi->last_axis_y) = value;
      int buttons = 0;

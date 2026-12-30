@@ -3,6 +3,10 @@ ACTRAISER 2 ENHANCED - PC AND STEAM DECK PORT
 
 Builds (CRC32 of the program)
   Build @BUILD@, @DATE@: Windows @WIN@, Steam Deck @DECK@
+    Windows: on PCs with an old graphics driver the start window and the game
+    stayed black. Corrected: seen on the screen of such a PC (Windows 11).
+    Nobody has played the Windows version yet. Steam Deck: as build 11.
+  Build 11, 2026-12-30: Windows 57B81E91, Steam Deck 13212779
     In the settings menu one push of the stick moves one line; before, it could
     jump several. The start window has an EXIT button.
   Build 10, 2026-12-30: Windows 9B2E571D, Steam Deck 21D60CBD

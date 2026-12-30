@@ -104,6 +104,15 @@ static void Seats(struct SDL_Window *window) {
 #endif
 }
 
+#ifdef __ANDROID__
+/* A phone held upright: the picture at the top, the buttons below it. The numbers are those of PadLayout.java. */
+static void PictureTop(int frame_w, int frame_h, int screen_w, int screen_h, SnesDisplayViewport *viewport) {
+    const int top = (int)(.05f * (float)screen_h);
+    (void)frame_w; (void)frame_h;
+    if ((float)screen_w < (float)screen_h * 1.15f && viewport->y > top) viewport->y = top;
+}
+#endif
+
 static void MenuFrame(const SnesDesktopHostFrameStats *stats) {
     (void)stats;
     Steady();
@@ -152,6 +161,9 @@ SnesDesktopHostGame g_game_host = {
     .menu_is_open        = Qm_IsOpen,
     .menu_event          = Qm_Event,
     .menu_panel          = Qm_Panel,
+#ifdef __ANDROID__
+    .compute_viewport    = PictureTop,
+#endif
 };
 
 #ifndef __ANDROID__

@@ -1,0 +1,75 @@
+<# Launch check of the finished Windows package on this PC (user's rule, 2026-12-30). Not a play test. Needs a ticket (5 minutes).
+     pwsh -File tools\launch_windows.ps1 -Package release\ActRaiser2-Windows.zip -Rom <your ROM or its zip> -Out <new folder>
+   Unpacks the package as it is, opens it twice without sound: the start window, then the game with the ROM. Each must stay up and
+   draw something; only the process started here is ended. What counts is the window as it stands on the screen
+   (start-screen.png, game-screen.png): it is put on top and only its own inner rectangle is copied. The program's own
+   picture (start.png, game.png) can be right while the window is black: with SDL 2's Direct3D 9 on this PC, found by the
+   Gargoyle's Quest port. -Driver direct3d11 (or opengl, direct3d, direct3d12, software) sets the game's way of drawing. If Windows asks something (Defender,
+   SmartScreen, firewall), this script does not answer: look at the message and report it. #>
+param([Parameter(Mandatory)][string]$Package, [Parameter(Mandatory)][string]$Rom, [Parameter(Mandatory)][string]$Out, [int]$Seconds = 14, [string]$Driver = '')
+$ErrorActionPreference = 'Stop'
+if (Test-Path $Out) { throw "exists: $Out" }
+$Package = (Resolve-Path $Package).Path; $Rom = (Resolve-Path $Rom).Path
+$Out = (New-Item -ItemType Directory $Out).FullName
+Expand-Archive $Package "$Out\p"
+$exe = (Get-ChildItem "$Out\p" -Recurse -Filter *.exe | Select-Object -First 1).FullName
+Add-Type -AssemblyName System.Drawing
+Add-Type @'
+using System; using System.Runtime.InteropServices;
+public static class Win {
+  [StructLayout(LayoutKind.Sequential)] public struct R { public int L, T, Rt, B; }
+  [StructLayout(LayoutKind.Sequential)] public struct P { public int X, Y; }
+  [DllImport("user32.dll")] public static extern bool SetProcessDpiAwarenessContext(IntPtr c);
+  [DllImport("user32.dll")] public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr c);
+  [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr h, out R r);
+  [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr h, ref P p);
+  [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int c, uint f);
+}
+'@
+function Copy-Window($h, $to) {                          # the inside of this one window as it stands on the screen
+    [void][Win]::SetThreadDpiAwarenessContext([IntPtr](-4))
+    [void][Win]::SetWindowPos($h, [IntPtr](-1), 0, 0, 0, 0, 0x41)          # on top, at the upper left; not resized
+    Start-Sleep -Milliseconds 1200
+    $r = New-Object Win+R; $o = New-Object Win+P
+    [void][Win]::GetClientRect($h, [ref]$r); [void][Win]::ClientToScreen($h, [ref]$o)
+    # Only the upper left part, with the window at the upper left of the screen: notifications come up at the lower right, and the
+    # user's messages are none of our business (one was copied by accident on 2026-12-30, and counted as the program's colours).
+    $m = New-Object Drawing.Bitmap ([Math]::Min($r.Rt, 1000)), ([Math]::Min($r.B, 520)); $g = [Drawing.Graphics]::FromImage($m)
+    $g.CopyFromScreen($o.X, $o.Y, 0, 0, $m.Size); $g.Dispose(); $m.Save($to); $m.Dispose()
+}
+function Save-Ppm($from, $to) {                          # the game's picture, 256 x 224, as a PNG; how many colours it has
+    $b = [IO.File]::ReadAllBytes($from); $o = $b.Length - 256 * 224 * 3
+    $m = New-Object Drawing.Bitmap 256, 224
+    for ($i = 0; $i -lt 256 * 224; $i++) {
+        $m.SetPixel($i % 256, [Math]::Floor($i / 256), [Drawing.Color]::FromArgb($b[$o + $i * 3], $b[$o + $i * 3 + 1], $b[$o + $i * 3 + 2])) }
+    $m.Save($to); $m.Dispose()
+}
+function Get-Colours($file) {
+    $m = New-Object Drawing.Bitmap $file; $c = @{}
+    for ($y = 0; $y -lt $m.Height; $y += 7) { for ($x = 0; $x -lt $m.Width; $x += 7) { $c[$m.GetPixel($x, $y).ToArgb()] = 1 } }
+    $m.Dispose(); $c.Count
+}
+$env:SDL_AUDIODRIVER = 'dummy'
+if ($Driver) { Set-Content (Join-Path (Split-Path $exe) 'config.ini') "[Graphics]`nRenderer = $Driver" }
+$ok = $true
+foreach ($run in @(@('start', @('--launcher')), @('game', @('--rom', "`"$Rom`"", '--no-launcher')))) {
+    $name = $run[0]
+    if ($name -eq 'start') { $env:LNG_SCRIPT = "wait:120;shot:$Out\start.png;wait:9000" }
+    else { $env:SNESRECOMP_SCREENSHOT = "$Out\game.ppm"; $env:SNESRECOMP_SCREENSHOT_FRAME = '640' }   # in the opening, not between scenes
+    $p = Start-Process $exe -ArgumentList $run[1] -WorkingDirectory (Split-Path $exe) -PassThru
+    Remove-Item Env:LNG_SCRIPT, Env:SNESRECOMP_SCREENSHOT, Env:SNESRECOMP_SCREENSHOT_FRAME -ErrorAction Ignore
+    Start-Sleep $Seconds
+    $p.Refresh()
+    if ($p.HasExited) { "${name}: ENDED BY ITSELF, exit code $($p.ExitCode)"; $ok = $false; continue }
+    if (Test-Path "$Out\game.ppm") { Save-Ppm "$Out\game.ppm" "$Out\game.png" }
+    $colours = if (Test-Path "$Out\$name.png") { Get-Colours "$Out\$name.png" } else { 0 }
+    $window = $p.MainWindowHandle -ne [IntPtr]::Zero
+    $shown = 0
+    if ($window) { try { Copy-Window $p.MainWindowHandle "$Out\$name-screen.png"; $shown = Get-Colours "$Out\$name-screen.png" } catch { "${name}: the screen could not be copied: $_" } }
+    "${name}: up after $Seconds s, window: $window '$($p.MainWindowTitle)', answers: $($p.Responding), $colours colours in its own picture, $shown ON THE SCREEN, memory $([int]($p.WorkingSet64 / 1MB)) MB"
+    $ok = $ok -and $window -and $p.Responding -and $colours -gt 20 -and $shown -gt 20
+    Stop-Process -Id $p.Id                              # only the one started here
+    $p.WaitForExit(5000) | Out-Null
+}
+Remove-Item Env:SDL_AUDIODRIVER -ErrorAction Ignore
+if ($ok) { 'OPENS ON WINDOWS (look at start-screen.png and game-screen.png)' } else { 'NOT AS WANTED'; exit 1 }

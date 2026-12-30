@@ -344,7 +344,7 @@ index d4ad54b..c7371dd 100644
  }
  
 diff --git a/src/common/launcher_platform_sdl2.c b/src/common/launcher_platform_sdl2.c
-index 1f5811e..ced2c45 100644
+index 1f5811e..8ff5403 100644
 --- a/src/common/launcher_platform_sdl2.c
 +++ b/src/common/launcher_platform_sdl2.c
 @@ -317,7 +317,7 @@ bool launcher_platform_open(LauncherPlatform* p, const char* title,
@@ -356,6 +356,61 @@ index 1f5811e..ced2c45 100644
          SDL_RaiseWindow(p->window);   // foreground + keyboard focus (gamepad/kbd nav)
  
      launcher_platform_refresh_metrics(p);
+@@ -496,8 +496,53 @@ void launcher_platform_refresh_metrics(LauncherPlatform* p) {
+         p->input_scale = (float)win_w / (float)p->logical_w;
+ }
+ 
++#ifdef _WIN32
++#include <SDL_syswm.h>
++#include <SDL_opengl.h>
++#ifndef GL_BGRA
++#define GL_BGRA 0x80E1
++#endif
++/* With an old graphics driver what OpenGL shows stays black on the screen, although it was drawn (seen on a PC with Intel UHD
++ * graphics, 2026-12-30). So the finished picture is read back and given to the window by Windows itself. */
++static bool present_gdi(LauncherPlatform* p) {
++    static unsigned char* px;
++    static size_t cap;
++    SDL_SysWMinfo wm;
++    SDL_VERSION(&wm.version);
++    const int w = p->pixel_w, h = p->pixel_h;
++    const size_t need = (size_t)w * (size_t)h * 4;
++    if (w <= 0 || h <= 0 || !SDL_GetWindowWMInfo(p->window, &wm) || wm.subsystem != SDL_SYSWM_WINDOWS) return false;
++    if (need > cap) {
++        unsigned char* grown = (unsigned char*)realloc(px, need);
++        if (!grown) return false;
++        px = grown;
++        cap = need;
++    }
++    glPixelStorei(GL_PACK_ALIGNMENT, 4);
++    glReadPixels(0, 0, w, h, GL_BGRA, GL_UNSIGNED_BYTE, px);
++    if (glGetError() != GL_NO_ERROR) return false;
++    BITMAPINFO bi;
++    memset(&bi, 0, sizeof bi);
++    bi.bmiHeader.biSize = sizeof bi.bmiHeader;
++    bi.bmiHeader.biWidth = w;
++    bi.bmiHeader.biHeight = h;                  /* the lowest line first, as OpenGL has it */
++    bi.bmiHeader.biPlanes = 1;
++    bi.bmiHeader.biBitCount = 32;
++    bi.bmiHeader.biCompression = BI_RGB;
++    HDC dc = GetDC(wm.info.win.window);
++    const int lines = dc ? SetDIBitsToDevice(dc, 0, 0, (DWORD)w, (DWORD)h, 0, 0, 0, (UINT)h, px, &bi, DIB_RGB_COLORS) : 0;
++    if (dc) ReleaseDC(wm.info.win.window, dc);
++    if (lines > 0) SDL_Delay(12);               /* no waiting for the screen here */
++    return lines > 0;
++}
++#endif
++
+ void launcher_platform_present(LauncherPlatform* p) {
+-    if (p && p->window) SDL_GL_SwapWindow(p->window);
++    if (!p || !p->window) return;
++#ifdef _WIN32
++    if (present_gdi(p)) return;
++#endif
++    SDL_GL_SwapWindow(p->window);
+ }
+ 
+ void launcher_platform_close(LauncherPlatform* p) {
 diff --git a/src/consoles/snes/snes_profile.h b/src/consoles/snes/snes_profile.h
 index 8cf8ab2..14e8c08 100644
 --- a/src/consoles/snes/snes_profile.h

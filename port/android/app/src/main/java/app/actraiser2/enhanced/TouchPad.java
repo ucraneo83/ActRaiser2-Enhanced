@@ -12,38 +12,14 @@ import android.view.View;
 /** SNES buttons on the screen, for playing without a controller. Hidden in the launcher and while one is connected. */
 @SuppressLint("ViewConstructor")
 final class TouchPad extends View {
-    // The host's order of the buttons.
-    private static final int B = 1, Y = 2, SELECT = 4, START = 8, UP = 16, DOWN = 32, LEFT = 64, RIGHT = 128,
-            A = 256, X = 512, L = 1024, R = 2048, MENU = 4096;
+    private static final int B = PadLayout.B, START = PadLayout.START, UP = PadLayout.UP, DOWN = PadLayout.DOWN,
+            LEFT = PadLayout.LEFT, RIGHT = PadLayout.RIGHT, A = PadLayout.A, MENU = PadLayout.MENU;
     static final int BACK = 5;                                // of nativeMenu()
-
-    /** Place in units of the screen's height: x from the left edge, or from the right edge when negative. */
-    private static final class Button {
-        final int bit;
-        final String name;
-        final float x, y, r;
-
-        Button(int bit, String name, double x, double y, double r) {
-            this.bit = bit;
-            this.name = name;
-            this.x = (float) x;
-            this.y = (float) y;
-            this.r = (float) r;
-        }
-    }
-
-    private static final Button[] BUTTONS = {
-            new Button(B, "B", -.29, .84, .085), new Button(A, "A", -.12, .67, .085),
-            new Button(Y, "Y", -.46, .67, .085), new Button(X, "X", -.29, .50, .085),
-            new Button(L, "L", .16, .20, .075), new Button(R, "R", -.16, .20, .075),
-            new Button(SELECT, "SELECT", .62, .93, .055), new Button(START, "START", -.62, .93, .055),
-            new Button(MENU, "MENU", .10, .06, .050),
-    };
-    private static final float PAD_X = .27f, PAD_Y = .67f, PAD_R = .21f;
 
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), line = new Paint(Paint.ANTI_ALIAS_FLAG),
             text = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Runnable watch = this::watch;
+    private PadLayout place = new PadLayout(1, 1);
     private int held, mode;
     private boolean wanted;
 
@@ -55,6 +31,14 @@ final class TouchPad extends View {
         text.setTextAlign(Paint.Align.CENTER);
         setWillNotDraw(false);
         setFocusable(false);
+    }
+
+    @Override
+    protected void onSizeChanged(int w, int h, int oldW, int oldH) {
+        super.onSizeChanged(w, h, oldW, oldH);
+        release();                                            // turned while a button was held
+        place = new PadLayout(Math.max(w, 1), Math.max(h, 1));
+        invalidate();
     }
 
     @Override
@@ -97,10 +81,6 @@ final class TouchPad extends View {
         hold(0);
     }
 
-    private float x(Button b) {
-        return b.x < 0 ? getWidth() + b.x * getHeight() : b.x * getHeight();
-    }
-
     @SuppressLint("ClickableViewAccessibility")
     @Override
     public boolean onTouchEvent(MotionEvent e) {
@@ -108,22 +88,9 @@ final class TouchPad extends View {
         int action = e.getActionMasked(), now = 0;
         if (action != MotionEvent.ACTION_UP && action != MotionEvent.ACTION_CANCEL)
             for (int i = 0; i < e.getPointerCount(); i++)
-                if (action != MotionEvent.ACTION_POINTER_UP || i != e.getActionIndex()) now |= at(e.getX(i), e.getY(i));
+                if (action != MotionEvent.ACTION_POINTER_UP || i != e.getActionIndex()) now |= place.at(e.getX(i), e.getY(i));
         hold(now);
         return true;
-    }
-
-    private int at(float px, float py) {
-        float h = getHeight(), dx = px / h - PAD_X, dy = py / h - PAD_Y, far = (float) Math.hypot(dx, dy);
-        if (far < PAD_R * 1.35f) {
-            if (far < PAD_R * .22f) return 0;
-            int eighth = (int) Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) & 7;     // 0 = right, then clockwise
-            return new int[] {RIGHT, RIGHT | DOWN, DOWN, DOWN | LEFT, LEFT, LEFT | UP, UP, UP | RIGHT}[eighth];
-        }
-        int hit = 0;
-        for (Button b : BUTTONS)
-            if (Math.hypot(px - x(b), py - b.y * h) < b.r * h * 1.2f) hit |= b.bit;
-        return hit;
     }
 
     private void hold(int now) {
@@ -144,19 +111,18 @@ final class TouchPad extends View {
     @Override
     protected void onDraw(Canvas c) {
         if (!wanted) return;
-        float h = getHeight();
-        line.setStrokeWidth(h * .004f);
-        disc(c, PAD_X * h, PAD_Y * h, PAD_R * h, false);
+        PadLayout p = place;
+        line.setStrokeWidth(p.unit * .004f);
+        disc(c, p.padX, p.padY, p.padR, false);
         int[] way = {RIGHT, DOWN, LEFT, UP};
         for (int i = 0; i < 4; i++)
-            disc(c, (PAD_X + PAD_R * .62f * (float) Math.cos(i * Math.PI / 2)) * h,
-                    (PAD_Y + PAD_R * .62f * (float) Math.sin(i * Math.PI / 2)) * h, PAD_R * .30f * h,
-                    (held & way[i]) != 0);
-        for (Button b : BUTTONS) {
-            float x = x(b), y = b.y * h;
-            disc(c, x, y, b.r * h, (held & b.bit) != 0);
-            text.setTextSize(h * (b.name.length() > 1 ? .024f : .060f));
-            c.drawText(b.name, x, y - (text.ascent() + text.descent()) / 2, text);
+            disc(c, p.padX + p.padR * .62f * (float) Math.cos(i * Math.PI / 2),
+                    p.padY + p.padR * .62f * (float) Math.sin(i * Math.PI / 2), p.padR * .30f, (held & way[i]) != 0);
+        for (int i = 0; i < PadLayout.BITS.length; i++) {
+            String name = PadLayout.NAMES[i];
+            disc(c, p.x[i], p.y[i], p.r[i], (held & PadLayout.BITS[i]) != 0);
+            text.setTextSize(p.r[i] * (name.length() > 1 ? .46f : .75f));
+            c.drawText(name, p.x[i], p.y[i] - (text.ascent() + text.descent()) / 2, text);
         }
     }
 

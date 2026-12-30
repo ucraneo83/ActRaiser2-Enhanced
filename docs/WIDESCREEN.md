@@ -49,8 +49,10 @@ screen wide, so both sides are black there. World map, title and password page k
    (The Quintet games wake them earlier.) Nothing odd was seen in the first three stages.
 3. **Far backgrounds.** Layer 2 moves line by line in most stages (a table changes `$210F`, elsewhere `$210D`) and has a map
    of its own, which repeats. In the saved states it gave the tiles drawn in 13 of 14 stages; beside the picture, picture memory
-   held leftovers in Benefic and Gratis. Death Field moves its background in another way: there the program falls back to picture
-   memory, and the sides need a look.
+   held leftovers in Benefic and Gratis. Death Field uses only the
+   left 256 dots of its map and repeats them, whatever the camera says (read from two saved states: all 32 columns and every
+   row tried come from there). There the map does not fit the picture, the program falls back to picture memory, and that
+   repeats the same way: the sides should be right, still to be seen.
 4. **Status row** (layer 3, 256 dots wide): stays whole in the middle or goes to the edges.
 5. **Boss rooms and scenes** that hold the camera: what is beside them may never have been meant to be seen. Each needs a
    look, and a fallback to the original shape where it is wrong.
