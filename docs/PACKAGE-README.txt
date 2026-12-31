@@ -3,6 +3,14 @@ ACTRAISER 2 ENHANCED - PC AND STEAM DECK PORT
 
 Builds (CRC32 of the program)
   Build @BUILD@, @DATE@: Windows @WIN@, Steam Deck @DECK@
+    New setting in GAME OPTIONS, off by default: SMOOTH CROUCH SLASH. In the
+    original game the hero stands up for one frame after a slash made while
+    crouching; with the setting he is shown crouching there. Only the picture
+    changes, not the game. Left stick: a direction holds until the stick has
+    clearly left it, so a trembling thumb no longer makes it jump.
+    SAVE STATES chosen with a controller closed again at once: corrected. There
+    the lower button loads, the left or upper one saves, the right one goes back.
+  Build 12, 2026-12-30: Windows B0C4D4A2, Steam Deck 2AF4868D
     Windows: on PCs with an old graphics driver the start window and the game
     stayed black. Corrected: seen on the screen of such a PC (Windows 11).
     Nobody has played the Windows version yet. Steam Deck: as build 11.

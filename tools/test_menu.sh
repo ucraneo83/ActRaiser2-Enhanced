@@ -9,6 +9,7 @@ W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
 # Our framework calls its settings file config.c. The menu leaves out rows a game has not (here: ACCESSIBILITY), so rows are looked up.
 sed "s#desktop/mmx_config.c#desktop/config.c#; s# -I\$r/snes # -I\$r/snes -I$I #" "$Q/tests/menu_unit.sh" > "$W/menu_unit.sh"
 # Our menu.ini has fewer lines than the 40 bytes the test asks for.
-sed -E 's/before\[i\] > 40/before[i] > 20/; s/M\.sel\[SCR_MAIN\] = (MAIN_[A-Z]+)/M.sel[SCR_MAIN] = RowOf(\1)/g; s/^static uint32_t t_now;/static int RowOf(int id) { for (int r = 0; r < MainCount(); r++) if (MainId(r) == id) return r; return 0; }\n&/' \
+# Quintet's rows run slower since 2026-12-30; ours stay as the user liked them on Android ("very vry good"): up to 5 in 0.7 s.
+sed -E 's/M\.sel\[SCR_MAIN\] <= 3/M.sel[SCR_MAIN] <= 5/; s/before\[i\] > 40/before[i] > 20/; s/M\.sel\[SCR_MAIN\] = (MAIN_[A-Z]+)/M.sel[SCR_MAIN] = RowOf(\1)/g; s/^static uint32_t t_now;/static int RowOf(int id) { for (int r = 0; r < MainCount(); r++) if (MainId(r) == id) return r; return 0; }\n&/' \
   "$Q/tests/menu_unit.c" > "$W/menu_unit.c"
 bash "$W/menu_unit.sh" "$P" "${1:-$D/port/src/quintet_menu.c}"

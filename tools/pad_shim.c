@@ -1,7 +1,7 @@
 /* A simulated controller for tests, without changing the program: tools/test_controller.py.
  *   cc -O2 -shared -fPIC $(sdl2-config --cflags) pad_shim.c -o pad_shim.so -ldl      then LD_PRELOAD it
  * PAD_SCRIPT is a file of "milliseconds button 0|1" lines, in order; buttons are SDL's numbers, 100 and 101 the triggers
- * L2 and R2, 200 the left stick to the right with the value (0-32767) in place of 0|1; add 1000 for a second controller,
+ * L2 and R2, 200 the left stick to the right with the value (0-32767) in place of 0|1; 201 the same downwards, add 1000 for a second controller,
  * which PAD_TWO=1 plugs in. The time counts from the first frame of play. Only programs that link SDL2 dynamically. */
 #define _GNU_SOURCE
 #include <SDL.h>
@@ -42,7 +42,8 @@ int SDL_PollEvent(SDL_Event *ev) {
   while (pad && more && SDL_GetTicks() - start >= at) {
     SDL_Joystick *const j = button >= 1000 ? two : pad;
     button %= 1000;
-    if (button == 200) SDL_JoystickSetVirtualAxis(j, SDL_CONTROLLER_AXIS_LEFTX, (Sint16)down);
+    if (button == 200 || button == 201)
+      SDL_JoystickSetVirtualAxis(j, button == 200 ? SDL_CONTROLLER_AXIS_LEFTX : SDL_CONTROLLER_AXIS_LEFTY, (Sint16)down);
     else if (button >= 100)
       SDL_JoystickSetVirtualAxis(j, button == 100 ? SDL_CONTROLLER_AXIS_TRIGGERLEFT : SDL_CONTROLLER_AXIS_TRIGGERRIGHT,
                                  down ? 32767 : -32768);

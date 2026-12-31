@@ -33,6 +33,7 @@
  */
 
 #include "game_rtl.h"
+#include "smooth_crouch.h"
 
 #include "beam_frame_driver.h"
 #include "common_rtl.h"
@@ -62,7 +63,7 @@ void GameSessionReset(void)
  * the Demon's Crest port). Not on a run-ahead step back: that one lands inside a picture still to be drawn. */
 static void GameStateLoaded(uint32_t version)
 {
-    if (!RtlIsRollbackLoad()) ppu_rasterReset();
+    if (!RtlIsRollbackLoad()) { ppu_rasterReset(); SmoothCrouch_Loaded(); }
     snes_beam_frame_driver_state_loaded(version);
 }
 

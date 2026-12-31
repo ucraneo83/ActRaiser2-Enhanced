@@ -3,7 +3,11 @@ Build @BUILD@, @DATE@. File: ActRaiser2-Android.apk (CRC32 @APK@)
 
 Earlier builds ran well on a real Android device (speed, controller; tried by the maintainer). This build was checked on a PC only.
 
-New in this build: with the phone held upright the buttons on the screen were far too large, lay on top of each other and covered
+New in this build: the setting SMOOTH CROUCH SLASH in GAME OPTIONS, off by default. In the original game the hero stands up for
+one frame after a slash made while crouching; with the setting he is shown crouching there. Only the picture changes, not the
+game. Left stick: a direction holds until the stick has clearly left it. SAVE STATES chosen with a controller closed again at
+once: corrected (lower button loads, left or upper one saves, right one goes back).
+New in build 12: with the phone held upright the buttons on the screen were far too large, lay on top of each other and covered
 the game, and SELECT and START were missing. Now the picture stands at the top and all buttons below it.
 The MENU button, touched a little longer, closed the settings and opened them again: corrected. The app is made for
 Android 14, because phones may block apps made for older versions.
@@ -32,6 +36,7 @@ Controls
 
 In the settings menu, both off at first
   - GAME OPTIONS > GOD MODE: for testing, no damage or death.
+  - GAME OPTIONS > SMOOTH CROUCH SLASH: he stays down in the picture after a crouching slash.
   - ACCESSIBILITY > REDUCED FLASHING: softens sudden flashes of the whole screen. It is no guarantee for people with
     photosensitive epilepsy.
 

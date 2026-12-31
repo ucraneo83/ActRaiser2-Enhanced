@@ -14,7 +14,7 @@ import sys
 
 W = os.path.expanduser('~/ar2-recomp')
 D = os.path.dirname(os.path.abspath(__file__))
-OUT = W + '/ctl'
+OUT = os.environ.get('CTL_OUT', W + '/ctl')
 EXE = os.environ.get('AR2_EXE', W + '/projects/Actraiser2SNESRecomp/build-deck/Actraiser2SNESRecomp')
 A, B, X, Y, BACK, GUIDE, START, L3, R3, LB, RB, UP, DOWN, LEFT, RIGHT = range(15)
 L2, R2, STICK, SECOND = 100, 101, 200, 1000
@@ -147,14 +147,31 @@ def main():
     check('two controllers, both play', got == [BIT['A'], BIT['A'], BIT['Right'], BIT['B']], ' '.join('%04x' % w for w in got))
     del os.environ['PAD_TWO']
 
+    # SAVE STATES in the menu, a slot saved, back: the press that opens the browser must not close it (up to build 12).
+    # Left button on this controller: Y (SDL's X). A state must be there afterwards, and the game must run on.
+    def states():
+        return {os.path.join(d, f) for d, _, fs in os.walk(OUT + '/data') for f in fs if f.endswith('.sav')}
+    was = states()
+    s = Script(FILM)
+    s.hold('menu', 1400, BACK, START, wait=600)
+    for _ in range(MENU_ROW + 2):
+        s.hold('', 80, DOWN, wait=120)
+    s.hold('', 300, A, wait=600)
+    s.hold('', 80, X, wait=600)
+    s.hold('', 80, B, wait=600)
+    s.hold('Up', 400, UP)
+    got = seen(run('states', s))
+    check('SAVE STATES by controller: saved, back in the game', len(states() - was) == 1 and got[-1:] == [BIT['Up']],
+          f'{len(states() - was)} new, ' + ' '.join('%04x' % w for w in got))
+
     # The host writes a dead zone for each player with its other settings; the menu's own choice (40 %) must still count.
     text = open(ini).read()
     open(ini, 'w').write(text + '\n[Controller]\nDeadzoneP1 = 25\n')
     open(OUT + '/data/menu.ini', 'a').write('deadzone=40\ndzbase=25\n')
     s = Script(FILM)
-    s.tilt(10000)                                               # 31 %
-    s.hold('Up', 300, UP)
-    s.tilt(16000)                                               # 49 %
+    s.tilt(10000, 300, 100)                                     # 31 %; all within the opening's first scene (4 s): while it
+    s.hold('Up', 200, UP, wait=100)                             # loads the next one the game looks at no buttons
+    s.tilt(16000, 300, 300)                                     # 49 %
     got = seen(run('stick', s))
     check("the menu's dead zone counts", got == [BIT['Up'], BIT['Right']], ' '.join('%04x' % w for w in got))
 

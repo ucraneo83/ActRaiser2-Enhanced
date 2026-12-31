@@ -28,6 +28,7 @@
 #include "game_host.h"
 #include "build_number.h"
 #include "god_mode.h"
+#include "smooth_crouch.h"
 #include "quintet_menu.h"
 #include "widescreen.h"
 #include "game_rtl.h"
@@ -128,6 +129,7 @@ static void MenuFrame(const SnesDesktopHostFrameStats *stats) {
 static void Forget(void) {
     ReducedFlashingForget();
     GodMode_Forget();
+    SmoothCrouch_Forget();
 #ifdef AR2_WIDESCREEN
     Widescreen_Forget();
 #endif

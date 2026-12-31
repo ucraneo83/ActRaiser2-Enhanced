@@ -72,8 +72,8 @@ foreach ($run in @(@('start', @('--launcher')), @('game', @('--rom', "`"$Rom`"",
     $p.WaitForExit(5000) | Out-Null
 }
 Remove-Item Env:SDL_AUDIODRIVER -ErrorAction Ignore
-# The speed, from the program's own log: a picture can look right and come three times a second (Direct3D 11 waiting for a 144 Hz
-# screen, found by the Gargoyle's Quest port). The console makes 60.1 a second; the start costs a little.
+# The speed, from the program's own log: a picture can look right and come far too slowly. The console makes 60.1 a second; the start
+# costs a little. With nobody at this PC Windows itself may show only 3 or 4 pictures a second: then repeat it before blaming the game.
 $log = Get-ChildItem (Join-Path (Split-Path $exe) 'logs') -Filter *.log | Sort-Object LastWriteTime | Select-Object -Last 1 | Get-Content -Raw
 $from = [regex]::Match($log, '\+([\d.]+)s\] first frame simulated'); $to = [regex]::Match($log, '\+([\d.]+)s\] screenshot: .* at frame (\d+)')
 if ($from.Success -and $to.Success) {
