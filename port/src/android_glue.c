@@ -109,6 +109,13 @@ JNIEXPORT jint JNICALL Java_app_actraiser2_enhanced_ActRaiser2Activity_nativeMod
   return !atomic_load(&g_playing) ? 0 : Qm_IsOpen() ? 2 : 1;
 }
 
+static atomic_int g_touch = 1;
+int AndroidGlue_Touch(void) { return atomic_load(&g_touch); }
+JNIEXPORT void JNICALL Java_app_actraiser2_enhanced_ActRaiser2Activity_nativeTouch(JNIEnv *env, jclass cls, jboolean shown) {
+  (void)env; (void)cls;
+  atomic_store(&g_touch, shown != 0);
+}
+
 /* The buttons in the host's order: B Y Select Start Up Down Left Right A X L R */
 JNIEXPORT void JNICALL Java_app_actraiser2_enhanced_ActRaiser2Activity_nativeButtons(JNIEnv *env, jclass cls,
                                                                                     jint buttons) {

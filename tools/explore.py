@@ -174,13 +174,17 @@ def pull(ks, room):
     return [1] * len(ks)
 
 
+# Where gates lead back into a room seen before (Gratis): FRONT=58 = the search goes on there, whatever is newest.
+FRONT = int(os.environ.get('FRONT', 0))
+
+
 def advance(rooms):
     """The parts of the stage, the furthest last: by when their room was first seen, then by when they were. An enemy
     beaten late in an earlier room makes a new part there, but is no step forward."""
     seen = {}
     for q, i in rooms.items():
         seen[q[1]] = min(i, seen.get(q[1], i))
-    return sorted(rooms, key=lambda q: (seen[q[1]], rooms[q]))
+    return sorted(rooms, key=lambda q: (q[1] == FRONT, seen[q[1]], rooms[q]))
 
 
 def choose(arch, rooms, low, r):

@@ -18,7 +18,8 @@ MAP_X, MAP_Y = 0x46, 0x48
 TIMER = 0x94d                   # seconds left in a stage, BCD; stands at $99 until play begins
 AT = dict(industen=(700, 364), benefic=(740, 268), tortoise=(425, 348), altheria=(540, 330), modero=(755, 554),
           demon=(805, 500), death=(220, 308), almetha=(310, 244), palace=(105, 508), palace2=(105, 508),
-          gratis=(300, 756), storm=(230, 684), tower=(530, 804), heim=None)      # None: starts by itself
+          gratis=(300, 756), storm=(230, 684), tower=(530, 804), heim=(495, 610))
+FIRST = dict(tower=(535, 834))  # a town whose people must be heard before the stage shows on the map (Humbleton)
 
 
 def word(g, a):
@@ -97,7 +98,7 @@ def main():
             password(g, table[n])
         else:
             g.tap('start', wait=400)
-        if AT[n]:
+        if AT[n] and not (n == 'heim' and n in table):  # with its password Deatheim starts by itself
             print(n, 'map', to_map(g), 'there', go(g, *AT[n]), 'place', g.ram(PLACE), end=' ')
             g.run(20)
             for _ in range(9):

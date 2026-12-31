@@ -3,6 +3,13 @@ ACTRAISER 2 ENHANCED - PC AND STEAM DECK PORT
 
 Builds (CRC32 of the program)
   Build @BUILD@, @DATE@: Windows @WIN@, Steam Deck @DECK@
+    God mode: after falling into a pit twice within two seconds the hero fell for
+    ever (builds 2 to 15). Corrected. Every start says when God mode is on.
+    PICTURE > SPRITE LIMIT is REMOVED at first again: sprites do not flicker as
+    they did on the console. If you chose ORIGINAL before, choose it once more;
+    from now on the choice is kept.
+    The whole game has been played through by script; see CHECKED below.
+  Build 15, 2026-12-30: Windows 68E329F8, Steam Deck D8FE5DA9
     PICTURE > SPRITE LIMIT is now ORIGINAL at first: sprites can flicker as on
     the console. REMOVED stops that. Before, this choice was forgotten at every
     start; now it is kept. Everything else is for Android only.
@@ -94,11 +101,13 @@ REDUCED FLASHING
   the map and title are drawn as on the console, without the sharper Mode 7.
 
 CHECKED (by script, without a window, not on a Steam Deck)
-  All 14 stages, one minute from the start of each: no crash. Opening, title, map
-  and the starts of eight stages compared with the Snes9x emulator: no drawing
-  fault found; sound compared on six. God mode: no life lost by script in the
-  seven stages where it was tried; there, in Gratis, build 2 also gives the same
-  pictures on Windows and Linux. Build 1 on Windows and Linux: same pictures and
+  The whole game from power-on to the credits, all 14 stages in one go, with God
+  mode on and the console's sprite limit: the same as in the Snes9x emulator in
+  6,564 of 6,628 compared pictures; the others differ for a moment, most of them
+  on the flight over the map. No life lost. Without God mode only the first
+  minute of each stage: no crash. Sound compared on six stages, nobody has
+  listened to all of it. In Gratis, build 2 gave the same pictures on Windows
+  and Linux. Build 1 on Windows and Linux: same pictures and
   sound in the opening and in part of the first stage. Settings menu: all pages,
   and the choices are kept for the next start. Start screen: finds the ROM, also
   in a zip, and refuses another file.

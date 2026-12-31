@@ -5,7 +5,8 @@
  * It works on the game's own memory after every frame and changes no game code. While it is off it writes nothing.
  *  - Hits: the health is filled up again, so a hit still throws the hero back but takes nothing.
  *  - Spikes, lava, pits: these take all the health at once. The hero is put back, as he stood, on the last firm
- *    ground, and blinks (cannot be hit) for a moment.
+ *    ground, and blinks (cannot be hit) for a moment. While he blinks a pit does not kill him either: falling again then, he
+ *    fell for ever (builds 2 to 15). So far below the picture he is put back too.
  *  - Clock: at 00 the game empties the health now and then; it is filled up before anything looks at it. */
 #include <stdint.h>
 #include <string.h>
@@ -24,12 +25,16 @@ enum {
     kHeroSlot = 0x1030,
     kHealth = 0x91d, kHealthFull = 0x91f,
     kRoom = 0x518, kRoomNext = 0x51a,
+    kCameraY = 0x53c,
     kHudRedraw = 0x9a,      /* bit $20: draw the health again */
     kSlotSize = 0x30,
     kX = 0, kY = 2, kState = 4, kMove = 6,          /* in the slot */
     kLinks = 0x2c, kLinksEnd = 0x30,                /* the objects before and after him in the game's chain */
     kUnhurt = 0x1102e,                              /* frames in which he cannot be hit */
 };
+/* Out of sight, so far below the picture's upper edge: a pit kills at about 312. Not measured by the room: in the last room of Almetha the
+ * picture sinks through a room much higher than itself, and other rooms (the islands of the Palace) have no lower end. */
+enum { kTooDeep = 400 };
 enum { kDying = 0x0100, kHidden = 0x0040, kOffScreen = 0x8000, kInAir = 0x0200 };
 
 /* An object's slot has four parts, in banks $7E and $7F. */
@@ -86,7 +91,8 @@ void GodMode_Frame(void) {
 
     const int x = get(kHeroSlot + kX), y = get(kHeroSlot + kY);
     const int state = get(kHeroSlot + kState), move = get(kHeroSlot + kMove);
-    if (s_spots && ((state & kDying) || (get(kHealth) == 0 && (state & kOffScreen)))) {
+    const int lost = (state & kOffScreen) && (int16_t)y - (int16_t)get(kCameraY) > kTooDeep;
+    if (s_spots && (lost || (state & kDying) || (get(kHealth) == 0 && (state & kOffScreen)))) {
         /* Dead again at once: that ground does not hold (a falling platform). Take the one before. */
         if (s_since < 150 && s_spots > 1) s_spots--;
         put_back(&s_spot[s_spots - 1]);

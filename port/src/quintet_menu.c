@@ -68,9 +68,9 @@ static int Len(const char *s) {
 static int g_loaded;
 static int g_shape = kQmShape_Auto;
 static int g_fps;
-/* Kept here: the framework reads NoSpriteLimits from config.ini but never writes it, so up to build 14 a choice was forgotten, and the 1 in
- * older files was nobody's choice. Without a line here the console's limit counts (the user, 2026-12-30). */
-static int g_sprites;
+/* 1: the console's limit of sprites a line; 0: none, no flicker, the default in all games (the user, 2026-12-31). Kept here, because the
+ * framework reads NoSpriteLimits from config.ini but never writes it. Build 15 wrote "nospritelimit", where 0 was only its default: not read. */
+static int g_limit;
 static int g_deadzone;                       /* chosen here, percent; 0 = the launcher's value counts */
 static int g_dzbase;                         /* the launcher's value when it was chosen */
 static int g_dzlauncher, g_dzset = -1;       /* the launcher's value now; the raw value last put into g_config */
@@ -106,7 +106,7 @@ void Qm_Save(void) {
   IniPath(path, sizeof path);
   FILE *f = path[0] ? SafeFile_Open(path, "w", temp, sizeof temp) : NULL;
   if (!f) return;
-  fprintf(f, "aspect=%d\nfps=%d\nnospritelimit=%d\ndeadzone=%d\ndzbase=%d\n", g_shape, g_fps, g_sprites, g_deadzone, g_dzbase);
+  fprintf(f, "aspect=%d\nfps=%d\nlimitsprites=%d\ndeadzone=%d\ndzbase=%d\n", g_shape, g_fps, g_limit, g_deadzone, g_dzbase);
   if (G->crt) for (int i = 0; i < 5; i++) fprintf(f, "%s=%d\n", kCrtKey[i], g_crt[i]);
   if (G->ini_write) G->ini_write(f);
   (void)SafeFile_Commit(f, temp, path);
@@ -131,7 +131,7 @@ static void Load(void) {
     if (sscanf(line, "%31[a-z0-9]=%d", k, &v) != 2) continue;
     if (!strcmp(k, "aspect")) { if (v >= 0 && v < G->shapes) g_shape = v; }
     else if (!strcmp(k, "fps")) g_fps = v != 0;
-    else if (!strcmp(k, "nospritelimit")) g_sprites = v == 1;
+    else if (!strcmp(k, "limitsprites")) g_limit = v == 1;
     else if (!strcmp(k, "deadzone")) g_deadzone = Clampi(v, 0, 60);
     else if (!strcmp(k, "acceptright")) snes_ovl_accept_right = v == 1;
     else if (!strcmp(k, "dzbase")) g_dzbase = Clampi(v, 0, 100);
@@ -145,7 +145,7 @@ static void Load(void) {
   else if (snes_ovl_accept_right || g_config.skip_launcher) { UiButtons_Set(!snes_ovl_accept_right); UiButtons_SetSkipStart(g_config.skip_launcher); }
   if (G->shape_rules) WideSet(g_shape != kQmShape_4x3);
   if (g_fps) snes_osd_set_fps_visible(1);
-  if (snesrecomp_get_no_sprite_limits() != g_sprites) snesrecomp_set_no_sprite_limits(g_sprites);
+  if (snesrecomp_get_no_sprite_limits() == g_limit) snesrecomp_set_no_sprite_limits(!g_limit);
   CrtApply();
 }
 
@@ -484,7 +484,7 @@ static void Adjust(int d) {
     case PIC_SMOOTH: snesrecomp_set_linear_filtering(!snesrecomp_get_linear_filtering()); break;
     case PIC_VSYNC: { const int n = snesrecomp_vsync_modes(); snesrecomp_set_vsync((snesrecomp_get_vsync() + d + n) % n); break; }
     case PIC_BLEND: snesrecomp_set_frame_blend(!snesrecomp_get_frame_blend()); break;
-    case PIC_SPRITES: g_sprites = !snesrecomp_get_no_sprite_limits(); snesrecomp_set_no_sprite_limits(g_sprites); Qm_Save(); break;
+    case PIC_SPRITES: g_limit = snesrecomp_get_no_sprite_limits(); snesrecomp_set_no_sprite_limits(!g_limit); Qm_Save(); break;
     case PIC_FPS: g_fps = !snes_osd_fps_visible(); snes_osd_set_fps_visible(g_fps); Qm_Save(); break;
     case PIC_CRT: CrtToggle(); break;
     case PIC_START: UiButtons_SetSkipStart(!UiButtons_SkipStart()); break;

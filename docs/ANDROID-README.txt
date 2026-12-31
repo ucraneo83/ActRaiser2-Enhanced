@@ -3,7 +3,12 @@ Build @BUILD@, @DATE@. File: ActRaiser2-Android.apk (CRC32 @APK@)
 
 Earlier builds ran well on a real Android device (speed, controller; tried by the maintainer). This build was checked on a PC only.
 
-New in this build: SELECT and START on the screen are level with L and R, held upright and sideways; the round buttons at the right are closer
+New in this build: God mode: after falling into a pit twice within two seconds the hero fell for ever (builds 2 to 15); corrected.
+Every start says when God mode is on. PICTURE > SPRITE LIMIT is REMOVED at first again: sprites do not flicker as they did on the
+console; if you chose ORIGINAL before, choose it once more, from now on it is kept. On less wide screens (16:9, tablets), held
+sideways, the settings menu is drawn a little smaller, between the buttons.
+The whole game has been played through by script in the PC version, with God mode on, the same as in an emulator.
+New in build 15: SELECT and START on the screen are level with L and R, held upright and sideways; the round buttons at the right are closer
 together. MENU, the cross, A and B stay where they are when the settings menu opens. PICTURE > DISPLAY says FULL SCREEN, as it is. A new app icon.
 PICTURE > SPRITE LIMIT is now ORIGINAL at first: sprites can flicker as on the console. REMOVED stops that. Before, this choice
 was forgotten at every start; now it is kept.

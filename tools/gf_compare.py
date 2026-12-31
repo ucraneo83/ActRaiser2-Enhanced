@@ -4,6 +4,9 @@ STEADY=1: both with one interrupt a step, see tools/ref.py; the routes of tools/
 
 A game frame is one step of the game's counter at $30. It stands still while the game loads or lags, so slowdown in
 one of the two programs does not shift the buttons. Our build needs patches/snesrecomp-host.patch (clock ram:ADDR).
+SAVE=N1,N2 also keeps the state of both programs at these game frames (in the middle of a stage, never on the map: it loads in the
+background) in ~/ar2-recomp/ref/bases; FROM=N then starts there instead of at power-on.
+REF_ONLY=1: only the Snes9x half again, against what our build left in the results. SAVE=auto: 600 game frames into every stage.
 Results in ~/ar2-recomp/ref/gf_NAME: script.txt, memory of both, pairs of pictures (Snes9x left, ours right).
 """
 import json
@@ -23,7 +26,7 @@ EXE = os.environ.get('AR2_EXE', os.path.expanduser(
 
 
 ROOM = 0x51a
-COUNTERS = 0x30, 0xa8a              # the only values that differed in Benefic after a loading that ended a refresh later
+COUNTERS = 0x30, 0xa8a, *range(0x508, 0x518, 2)      # differ after a loading that ended a refresh later: Benefic; the random numbers: Almetha
 
 
 def count(g):
@@ -51,25 +54,36 @@ def script_of(g, held):
     return out, n, rooms
 
 
-def play(g, script, end, seen, took):
-    """Power-on to game frame `end`; the buttons of game frame n are held until it is done. seen(n) after each.
-    took gets how many frames each game frame took."""
-    g.power_on()
-    n, last, i, now = 0, None, 0, []
-    first = f = 0
-    while n < end:
-        while i < len(script) and script[i][0] <= n + 1:
-            now = script[i][1]
-            i += 1
-        g.run(1, *now)
-        f += 1
-        c = count(g)
-        if last is not None and c != last:
-            n += 1
-            took.append(f - first)
-            first = f
-            seen(n)
-        last = c
+def play(g, held, end, seen, took, base=None):
+    """The route again, emulator frame by emulator frame as script_of() played it, up to game frame `end`; seen(n, frame) after each game
+    frame. Given to Snes9x by game frame, presses during the loading on the map got lost, and from Almetha on it went its own way
+    (2026-12-31). took gets how many frames each game frame took."""
+    n, last, at = 0, None, 0
+    if base:
+        n, at = base, int(open(g.path(f'bases/{base}.frame')).read())
+        g.load(f'bases/{n}.s9x')
+        last = count(g)
+    else:
+        g.power_on()
+    f = first = at
+    skip = at
+    for b, k in held:
+        if skip >= k:
+            skip -= k
+            continue
+        for _ in range(k - skip):
+            g.run(1, *b)
+            f += 1
+            c = count(g)
+            if last is not None and c != last:
+                n += 1
+                took.append(f - first)
+                first = f
+                seen(n, f)
+                if n >= end:
+                    return
+            last = c
+        skip = 0
 
 
 def main():
@@ -77,29 +91,53 @@ def main():
     god = os.environ.get('GOD', '0') != '0'
     g = Ref(god=god)
     out = g.path('gf_' + name)
-    shutil.rmtree(out, ignore_errors=True)
-    for d in ('ref', 'our', 'cap', 'data'):
-        os.makedirs(os.path.join(out, d))
-    g.power_on()
-    script, end, rooms = script_of(g, json.load(open(g.path(name + '_walk.s9x.json'))))
-    with open(out + '/script.txt', 'w') as s:
+    again, held = 'REF_ONLY' in os.environ, json.load(open(g.path(name + '_walk.s9x.json')))
+    if again:
+        shutil.rmtree(out + '/ref', ignore_errors=True)
+        end, rooms = int(open(out + '/end.txt').read()), open(out + '/sync.txt').read().split(':', 1)[1].split(',')
+        script = []
+    else:
+        shutil.rmtree(out, ignore_errors=True)
+        for d in ('our', 'cap', 'data'):
+            os.makedirs(os.path.join(out, d))
+        g.power_on()
+        script, end, rooms = script_of(g, held)
+        open(out + '/end.txt', 'w').write(str(end))
+    os.makedirs(out + '/ref')
+    with open(out + ('/unused.txt' if again else '/script.txt'), 'w') as s:
         s.writelines(f"{n} {'+'.join(x.upper() for x in b) or '-'}\n" for n, b in script)
     open(out + '/sync.txt', 'w').write(f'{ROOM:x}:' + ','.join(rooms))          # for tools/wide_check.py
-    marks = range(step, end, step)
+    base = int(os.environ.get('FROM', 0))
+    if os.environ.get('SAVE') == 'auto':
+        at = [x.split('+')[0].split('@') for x in rooms]
+        save = [int(n) + 600 for (was, _), (v, n) in zip(at, at[1:]) if was == 'a' and int(v, 16) > 10 and int(n) + 600 < end]
+        print('states kept at', *save, flush=True)
+    else:
+        save = [int(x) for x in os.environ.get('SAVE', '').split(',') if x]
+    os.makedirs(g.path('bases'), exist_ok=True)
+    if base:                                        # the room there first, then only what is to come
+        at = [x.split('+')[0].split('@') for x in rooms]
+        rooms = [f'{[v for v, n in at if int(n) <= base][-1]}@{base}'] + [x for x, (_, n) in zip(rooms, at) if int(n) > base]
+    marks = range(base // step * step + step, end, step)
     if os.environ.get('ONLY'):                      # ONLY=FROM-TO: memory at each of these game frames, and stop there
         a, end = map(int, os.environ['ONLY'].split('-'))
         marks = range(a, end)
-    open(out + '/data/menu.ini', 'w').write(f'godmode={int(god)}\n')
+    open(out + '/data/menu.ini', 'w').write(f'godmode={int(god)}\nlimitsprites=1\n')          # Snes9x keeps the console's limit
     open(out + '/data/config.ini', 'w').write('[Graphics]\nOutputMethod = SDL-Software\nIgnoreAspectRatio = 1\n')
     env = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy', SNESRECOMP_INPUT_CLOCK='ram:30',
                AR2_TEST_STEADY=os.environ.get('STEADY', '0'),
                SNESRECOMP_RAM_SAVE=f'{out}/our:' + ','.join(map(str, marks)),
                SNESRECOMP_INPUT_SYNC=f'{ROOM:x}:' + ','.join(rooms), SNESRECOMP_INPUT_CLOCK_LOG=out + '/clock.txt', SNESRECOMP_EXIT_AFTER_GAME_FRAME=str(end))
-    with open(out + '/run.log', 'w') as log:
-        r = subprocess.run(['nice', '-n', '15', EXE, '--rom', ROM, '--no-launcher', '--data-dir', out + '/data',
+    if save:
+        env['SNESRECOMP_STATE_SAVE'] = g.path('bases') + ':' + ','.join(map(str, save))
+    if base:
+        env['SNESRECOMP_GAME_FRAME_START'] = str(base)
+    with open(out + ('/unused.txt' if again else '/run.log'), 'w') as log:
+        r = subprocess.run(['true'] if again else ['nice', '-n', '15', EXE, '--rom', ROM, '--no-launcher', '--data-dir', out + '/data',
                             '--config', out + '/data/config.ini', '--input-script', out + '/script.txt',
                             '--capture-out', out + '/cap', '--capture-size', '256x224', '--capture-every', '60',
-                            '--exit-at-frame', str(end * 2 + 4000), '--unpaced'], env=env, stdout=log, stderr=log)
+                            '--exit-at-frame', str((end - base) * 2 + 4000), '--unpaced',
+                            *(['--load-state', g.path(f'bases/state_{base:06d}.state')] if base else [])], env=env, stdout=log, stderr=log)
 
     for line in open(out + '/run.log', errors='replace'):
         if line.startswith('[input sync]'):
@@ -118,7 +156,12 @@ def main():
             want[host[h]] = p
     ram, pics = [], []
 
-    def seen(n):
+    def seen(n, frame):
+        if n in save:
+            open(g.path(f'bases/{n}.frame'), 'w').write(str(frame))
+            g.save(f'bases/{n}.s9x')
+            if os.path.exists(g.path(f'bases/{n}.s9x.god')):       # a new process of our build remembers no ground either
+                os.remove(g.path(f'bases/{n}.s9x.god'))
         p = f'{out}/our/wram_{n:06d}.bin'
         if n in marks and os.path.exists(p):
             a = np.frombuffer(g.r.wram(), dtype='u1')
@@ -138,11 +181,11 @@ def main():
             Image.fromarray(np.hstack([a, b])).save(f'{out}/ref/pair_{n:06d}.png')
 
     took = []
-    play(g, script, end, seen, took)
-    print(name, 'exit', r.returncode, 'game frames', end, 'frames: Snes9x', sum(took), 'ours', len(host))
+    play(g, held, end, seen, took, base)
+    print(name, 'exit', r.returncode, 'game frames', base, 'to', end, 'frames: Snes9x', sum(took), 'ours', len(host))
     print('extra frames (loading, slowdown) per 500 game frames, Snes9x/ours:',
           ' '.join(f'{sum(took[i:i + 500]) - len(took[i:i + 500])}/'
-                   f'{sum(ours.get(j + 1, 1) - 1 for j in range(i, min(i + 500, end)))}' for i in range(0, end, 500)))
+                   f'{sum(ours.get(base + j + 1, 1) - 1 for j in range(i, min(i + 500, end - base)))}' for i in range(0, end - base, 500)))
     print('memory, bytes that differ:', ' '.join(f'{n}:{d}' for n, d, *_ in ram))
     for x in [x for x in ram if x[3] != x[4]][:3]:
         print('  timer differs', x)

@@ -88,11 +88,13 @@ static void MenuHold(void) {
 static void MenuHint(void) {
     static int frame;
     const char *driver = getenv("SDL_VIDEODRIVER"), *shot = getenv("AR2_TEST_HINT");      /* a file for a picture with the hint */
-    if (shot) {
-        if (frame >= 90 && ++frame == 360) snesrecomp_window_shot(shot);
-        driver = NULL;
-    }
-    if (frame > 90 || ++frame != 90 || (driver && !strcmp(driver, "dummy"))) return;
+    enum { kHint = 90, kShot = 360, kGod = 470 };
+    if (frame >= kGod) return;
+    frame++;
+    if (shot && frame == kShot) snesrecomp_window_shot(shot);
+    if (!shot && driver && !strcmp(driver, "dummy")) return;
+    if (frame == kGod && GodMode_Get(NULL)) snes_osd_push("GOD MODE is on (Game options)", 5000);      /* it is kept from one start to the next */
+    if (frame != kHint) return;
     int pad = 0;
     for (int i = 0; i < SDL_NumJoysticks() && !pad; i++) pad = SDL_IsGameController(i);
 #ifdef __ANDROID__
@@ -125,6 +127,19 @@ static void PictureTop(int frame_w, int frame_h, int screen_w, int screen_h, Sne
     if ((float)screen_w < (float)screen_h * 1.15f && viewport->y > top) viewport->y = top;
 }
 #endif
+
+/* Sideways the touch buttons stand at both ends (PadLayout.java: .41 of the height, or the space beside the picture). The menu gets the
+ * room between them; not with a controller. AR2_TEST_PHONE=1: the same on a PC. (From the Demon's Crest port.) */
+static int MenuRoom(int w, int h) {
+#ifdef __ANDROID__
+    const bool touch = AndroidGlue_Touch() != 0;
+#else
+    const bool touch = getenv("AR2_TEST_PHONE") != NULL;
+#endif
+    if (!touch || w * 100 < h * 115) return 0;
+    const double side = (w - h / .75) / 2, column = side > .41 * h ? side : .41 * h;
+    return (int)(w - 2 * column + .5);
+}
 
 static void MenuFrame(const SnesDesktopHostFrameStats *stats) {
     (void)stats;
@@ -191,6 +206,7 @@ SnesDesktopHostGame g_game_host = {
     .menu_is_open        = Qm_IsOpen,
     .menu_event          = Qm_Event,
     .menu_panel          = Qm_Panel,
+    .menu_room           = MenuRoom,
     .menu_accept_right   = Qm_AcceptRight,
     .start_screen        = StartShow,
     .start_skipped       = StartSkipped,

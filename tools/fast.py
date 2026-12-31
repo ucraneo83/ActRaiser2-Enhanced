@@ -23,7 +23,7 @@ def names(m):
 class Fast:
     def __init__(self, rom=None):
         rom = rom or rom_for_test()
-        self.lib = C.CDLL(HOME + '/fast/fastcore.so')
+        self.lib = C.CDLL(os.environ.get('FASTCORE', HOME + '/fast/fastcore.so'))
         self.data = open(rom, 'rb').read()
         if not self.lib.fc_open(CORE.encode(), rom.encode(), self.data, C.c_size_t(len(self.data))):
             raise RuntimeError('the core refused the ROM')

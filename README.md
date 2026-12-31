@@ -8,10 +8,10 @@ ActRaiser 2 has **no official PC release** — *ActRaiser Renaissance* (2021) re
 first game — and (as of 2026-12-28) **no community recompilation or decompilation exists**.
 This project is a genuine, non-redundant native route for the sequel.
 
-> **Status: test builds (2026-12-30).** Build 15 for Windows, Steam Deck and Android. The ROM is taken as it is or inside a
-> zip. The Android app ran well on a real device (build 9). The Windows program opens on Windows 11, but has not been played by anyone yet. Six of the
-> 14 stages have been played through by script and are the same as in an emulator; the rest is under way (`docs/PLAN.md`,
-> `docs/ANDROID.md`).
+> **Status: test builds (2026-12-31).** Build 16 for Windows, Steam Deck and Android. The ROM is taken as it is or inside a
+> zip. The Android app has been played on a real phone. The Windows program opens on Windows 11, but has not been played by anyone yet. All
+> 14 stages and the ending have been played through by script, with God mode on, and are the same as in an emulator
+> (`docs/PLAYTHROUGH.md`); what is still open is in `docs/PLAN.md`.
 
 ## AI disclosure
 
@@ -40,8 +40,7 @@ proper **optional difficulty mode** plus quality-of-life, all **our own code**:
   (Note: `4901f718` is the CRC-32 of the **retail** USA ROM — No-Intro verified — not of the
   Godly Master hack, despite an earlier mislabel.)
 
-ActRaiser **1** is **out of scope** — it already has *ActRaiser Renaissance* and the community
-recomp `DerrickGold/ar-recomp`.
+ActRaiser **1** is a separate project of its own; nothing here concerns it.
 
 ## Attribution & licence
 

@@ -58,7 +58,7 @@ hovered control (#A5A6C6 on #214184) is 4.1: look for it in the first capture an
 
 - Player supplies the ROM; we ship no game data; ROMs never leave the machine or go to GitHub.
 - Inherit snesrecomp's PolyForm Noncommercial licence; credit snesrecomp; claim only what we add.
-- ActRaiser 1 is out of scope (Renaissance + `DerrickGold/ar-recomp` already cover it).
+- ActRaiser 1 is a separate project of its own.
 
 ## Watch item (surfaced to parent 2026-12-28)
 

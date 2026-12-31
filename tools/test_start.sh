@@ -4,7 +4,7 @@
 # bare  the ROM on the command line             a  a zip in its place beside the program, found by itself, PLAY
 # b     a zip with other files, chosen in the list, PLAY; the next start skips the start screen and finds the same zip
 # c     a zip on the command line               d  a zip without the ROM: refused, the game does not start
-# e     SPRITE LIMIT is ORIGINAL on a new installation and after an update; chosen in the menu, REMOVED is kept for the next start
+# e     SPRITE LIMIT is REMOVED on a new installation and after an update; chosen in the menu, ORIGINAL is kept for the next start
 # In a, b and c the game must show the same picture after 900 frames as with the bare ROM. test_start_screen.sh looks at the screen itself.
 set -e
 A=$(realpath "$1"); R=$(realpath "$2"); O=$(realpath -m "$3"); [ ! -e "$O" ] || { echo "exists: $O"; exit 2; }
@@ -22,8 +22,8 @@ run b b2 "$O" ".." & new d; run d d "$O/without" "..AAw" & wait
 new e; rm e/config.ini; mkdir e/shots
 e() { (cd e && env SNESRECOMP_HEADLESS_PRESENT=1 SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy SDL_RENDER_DRIVER=software SNESRECOMP_DUMP_DIR="$O/e/shots" QM_OPEN=60 QM_SCRIPT="$2" \
   timeout 60 nice -n 15 ./Actraiser2SNESRecomp --no-launcher --rom "$R" --exit-at-frame 200 >> ../e.log 2>&1) || true; mv e/shots/menu_00.ppm e_$1.ppm; }
-e new ..A.s..; e chosen ..ADDDDDAUUUUU.s..; e again ..A.s..; rm e/menu.ini; sed -i 's/^NoSpriteLimits = .*/NoSpriteLimits = 1/' e/config.ini; e old ..A.s..
-cmp -s e_new.ppm e_old.ppm && cmp -s e_chosen.ppm e_again.ppm && ! cmp -s e_new.ppm e_chosen.ppm && echo "e: ORIGINAL at first, also with an older build's file; REMOVED is kept: look at e_new.ppm, e_again.ppm" || { echo "e: WRONG"; bad=1; }
+e new ..A.s..; e chosen ..ADDDDDAUUUUU.s..; e again ..A.s..; printf 'nospritelimit=0\n' > e/menu.ini; sed -i 's/^NoSpriteLimits = .*/NoSpriteLimits = 0/' e/config.ini; e old ..A.s..
+cmp -s e_new.ppm e_old.ppm && cmp -s e_chosen.ppm e_again.ppm && ! cmp -s e_new.ppm e_chosen.ppm && echo "e: REMOVED at first, also with build 15's files; ORIGINAL is kept: look at e_new.ppm, e_again.ppm" || { echo "e: WRONG"; bad=1; }
 for n in a b b2 c; do cmp -s bare.ppm $n.ppm && echo "$n: same picture as with the bare ROM" || { echo "$n: NOT THE SAME"; bad=1; }; done
 grep -qh "start screen: skipped" b2.log b/logs/*.log || { echo "b2: the start screen was not skipped"; bad=1; }
 [ ! -e d.ppm ] || { echo "d: the game started without its ROM"; bad=1; }

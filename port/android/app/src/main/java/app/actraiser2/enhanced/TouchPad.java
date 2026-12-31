@@ -64,6 +64,7 @@ final class TouchPad extends View {
             release();
             mode = now;
             wanted = show;
+            ActRaiser2Activity.nativeTouch(show || now == 0);
             place = new PadLayout(Math.max(getWidth(), 1), Math.max(getHeight(), 1), mode == 2);
             invalidate();
         }

@@ -9,6 +9,7 @@ This project stands on other people's work.
 | [SDL 2](https://www.libsdl.org) | picture, sound, controllers | zlib |
 | Lato, Noto Sans Symbols 2, OpenMoji, Noto Color Emoji | fonts and flag pictures of that start window | SIL OFL 1.1 (Lato, both Noto), CC BY-SA 4.0 (OpenMoji); the texts are in each package's `licenses` folder |
 | Start screen, settings menu, flicker detector, even pixels at any screen size (`sharp_scale.h`), glibc header, build method, reading a ROM out of a zip | from the Quintet Enhanced Recomp project; the menu grew out of soulblazerecomp's by [NineKain](https://github.com/NineKain/soulblazerecomp) | PolyForm Noncommercial 1.0.0 |
+| The settings menu drawn between the touch buttons on shorter screens | from the Demon's Crest recomp of the same maintainer | MIT |
 | How the menu and the flash filter are connected, the menu's controller fixes (Select + Start, L2 and R2), Android's false controllers | from the U.N. Squadron recomp of the same maintainer | PolyForm Noncommercial 1.0.0 |
 
 ## AI disclosure

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Start the app in the shared Android emulator and take pictures: start screen with the file chooser, game upright, game sideways, every page. Needs a ticket and 4 GB
-# of free memory on Windows; one emulator at a time. WSL:  bash test_android.sh X86_64.apk ROM.sfc NEW_DIR
+# of free memory on Windows; one emulator at a time. WSL:  bash test_android.sh X86_64.apk ROM.sfc NEW_DIR      (SHORT=1: only the start and the shorter screens)
 set -eo pipefail
 APK=$1 ROM=$2 OUT=$3; T=$(cd "$(dirname "$0")" && pwd); I=app.actraiser2.enhanced
 pgrep qemu-system > /dev/null && { echo "somebody's emulator is running: not touched"; exit 1; }
@@ -36,6 +36,7 @@ a shell am force-stop $I; a shell am start -W -n $I/.ActRaiser2Activity > /dev/n
 line 0 1; for n in 01 02 03 04 05 06 07 08 09 10 11 12 13 14; do shot "2-hint-$n"; sleep 1; done          # the emulator is slow: one of them has the hint
 cmp -s "$OUT/2-hint-14.png" "$OUT/2-next-start.png" && { echo "NOT AS WANTED: still in the start screen"; exit 1; }
 alive "after PLAY"
+if [ -z "$SHORT" ]; then
 # Several pictures each way: the opening is dark between its scenes. The places are PadLayout's for 1080 x 2340 and 2340 x 1080.
 turn 0; for n in a b c; do shot "3-upright-$n"; sleep 4; done; alive upright
 touch 540 1237; shot 3-upright-menu; touch 540 1237; shot 3-upright-menu-closed; closed 3-upright-menu 3-upright-menu-closed; alive "menu upright"
@@ -50,11 +51,17 @@ dot() { a shell input tap $((450 + $1 * 5625 / 1000)) $(($2 * 4821 / 1000)); sle
 dot 60 37; shot 7-tap-picture; dot 230 127; shot 7-tap-skipped; dot 230 127; dot 60 142; shot 7-tap-back
 for n in picture skipped; do cmp -s "$OUT/7-tap-$n.png" "$OUT/7-tap-back.png" && { echo "NOT AS WANTED: a tap did nothing ($n)"; BAD=1; } || true; done
 touch 71 71; shot 4-sideways-menu-closed; closed 6-settings 4-sideways-menu-closed; touch 2069 228; sleep 3; shot 5-after-start; alive "START by touch"
-# Shorter screens: the buttons lie over the edges of the picture and of the menu; every word must still be readable. MENU: .066 of the height.
+else turn 1; fi
+# Shorter screens: the menu is drawn at 2/3 of the picture's height, in its middle, between the buttons; every word must still be readable. MENU: .066 of
+# the height. A finger there on PICTURE (its dot 60, 37) and on that page on the line BACK (dot 150, 142: on a tablet its word lies under the cross). Up to build 16's first run the test touched the place in a menu
+# of full size, where nothing is now, and did not notice.
 for size in 1080x1920 1536x2048; do
   a shell wm size $size; sleep 7; H=${size%x*}; W=${size#*x}; m=$((H * 66 / 1000)); shot "8-$size-game"; touch $m $m; shot "8-$size-menu"
-  a shell input tap $(((W - H * 4 / 3) / 2 + H * 80 / 256)) $((H * 37 / 224)); sleep 1;          # a finger on PICTURE
-  shot "8-$size-picture"; touch $m $m; alive "$size"
+  small() { a shell input tap $((W / 2 + ($1 - 128) * H * 4 / 3 / 256 * 2 / 3)) $((H / 2 + ($2 - 112) * H / 224 * 2 / 3)); sleep 1; }
+  small 60 37; shot "8-$size-picture"; small 150 142; shot "8-$size-back"
+  cmp -s "$OUT/8-$size-menu.png" "$OUT/8-$size-picture.png" && { echo "NOT AS WANTED: a tap did nothing ($size)"; BAD=1; } || true
+  cmp -s "$OUT/8-$size-picture.png" "$OUT/8-$size-back.png" && { echo "NOT AS WANTED: BACK did nothing ($size)"; BAD=1; } || true
+  touch $m $m; alive "$size"
 done
 a shell wm size reset; sleep 5
 a shell am start -a android.settings.APPLICATION_DETAILS_SETTINGS -d package:$I > /dev/null; sleep 5; shot 9-icon; a shell am start -n $I/.ActRaiser2Activity > /dev/null; sleep 4; alive "back in the app"

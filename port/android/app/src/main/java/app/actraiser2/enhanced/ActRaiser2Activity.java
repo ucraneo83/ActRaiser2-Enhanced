@@ -40,6 +40,7 @@ public class ActRaiser2Activity extends SDLActivity {
     static native void nativeButtons(int buttons);
     static native void nativeOpenMenu();
     static native void nativeMenu(int what);
+    static native void nativeTouch(boolean shown);
     static native void nativePicked(String path, String name);          // "" as path: nothing was chosen
 
     private TouchPad touchPad;
