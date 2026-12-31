@@ -22,7 +22,7 @@ final class TouchPad extends View {
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), line = new Paint(Paint.ANTI_ALIAS_FLAG),
             text = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Runnable watch = this::watch;
-    private PadLayout place = new PadLayout(1, 1);
+    private PadLayout place = new PadLayout(1, 1, false);
     private int held, spent, mode;
     private boolean wanted, tapping;
 

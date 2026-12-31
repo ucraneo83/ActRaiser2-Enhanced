@@ -3,6 +3,10 @@ ACTRAISER 2 ENHANCED - PC AND STEAM DECK PORT
 
 Builds (CRC32 of the program)
   Build @BUILD@, @DATE@: Windows @WIN@, Steam Deck @DECK@
+    PICTURE > SPRITE LIMIT is now ORIGINAL at first: sprites can flicker as on
+    the console. REMOVED stops that. Before, this choice was forgotten at every
+    start; now it is kept. Everything else is for Android only.
+  Build 14, 2026-12-30: Windows 156AE5F7, Steam Deck 37A6078A
     A new start screen of our own, the same on Windows, Steam Deck and Android:
     PLAY, CHOOSE ROM, EXIT GAME, skip it next time, and which button means OK.
     PICTURE > START SCREEN in the settings menu brings it back. The lines of the

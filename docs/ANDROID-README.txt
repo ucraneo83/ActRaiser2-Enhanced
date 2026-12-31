@@ -3,9 +3,13 @@ Build @BUILD@, @DATE@. File: ActRaiser2-Android.apk (CRC32 @APK@)
 
 Earlier builds ran well on a real Android device (speed, controller; tried by the maintainer). This build was checked on a PC only.
 
-New in this build: a new start screen, the same as on Windows and the Steam Deck: PLAY, CHOOSE ROM, EXIT GAME, skip it next time,
+New in this build: SELECT and START on the screen are level with L and R, held upright and sideways; the round buttons at the right are closer
+together. MENU, the cross, A and B stay where they are when the settings menu opens. PICTURE > DISPLAY says FULL SCREEN, as it is. A new app icon.
+PICTURE > SPRITE LIMIT is now ORIGINAL at first: sprites can flicker as on the console. REMOVED stops that. Before, this choice
+was forgotten at every start; now it is kept.
+New in build 14: a new start screen, the same as on Windows and the Steam Deck: PLAY, CHOOSE ROM, EXIT GAME, skip it next time,
 and which button means OK. PICTURE > START SCREEN in the settings menu brings it back. The ROM of the builds before is found again.
-Held sideways, SELECT is now under L and START under R, beside the picture. The lines of the settings menu can be tapped.
+The lines of the settings menu can be tapped.
 New in build 13: the setting SMOOTH CROUCH SLASH in GAME OPTIONS, off by default. In the original game the hero stands up for
 one frame after a slash made while crouching; with the setting he is shown crouching there. Only the picture changes, not the
 game. Left stick: a direction holds until the stick has clearly left it. SAVE STATES is now a page of the

@@ -68,6 +68,9 @@ static int Len(const char *s) {
 static int g_loaded;
 static int g_shape = kQmShape_Auto;
 static int g_fps;
+/* Kept here: the framework reads NoSpriteLimits from config.ini but never writes it, so up to build 14 a choice was forgotten, and the 1 in
+ * older files was nobody's choice. Without a line here the console's limit counts (the user, 2026-12-30). */
+static int g_sprites;
 static int g_deadzone;                       /* chosen here, percent; 0 = the launcher's value counts */
 static int g_dzbase;                         /* the launcher's value when it was chosen */
 static int g_dzlauncher, g_dzset = -1;       /* the launcher's value now; the raw value last put into g_config */
@@ -103,7 +106,7 @@ void Qm_Save(void) {
   IniPath(path, sizeof path);
   FILE *f = path[0] ? SafeFile_Open(path, "w", temp, sizeof temp) : NULL;
   if (!f) return;
-  fprintf(f, "aspect=%d\nfps=%d\ndeadzone=%d\ndzbase=%d\n", g_shape, g_fps, g_deadzone, g_dzbase);
+  fprintf(f, "aspect=%d\nfps=%d\nnospritelimit=%d\ndeadzone=%d\ndzbase=%d\n", g_shape, g_fps, g_sprites, g_deadzone, g_dzbase);
   if (G->crt) for (int i = 0; i < 5; i++) fprintf(f, "%s=%d\n", kCrtKey[i], g_crt[i]);
   if (G->ini_write) G->ini_write(f);
   (void)SafeFile_Commit(f, temp, path);
@@ -128,6 +131,7 @@ static void Load(void) {
     if (sscanf(line, "%31[a-z0-9]=%d", k, &v) != 2) continue;
     if (!strcmp(k, "aspect")) { if (v >= 0 && v < G->shapes) g_shape = v; }
     else if (!strcmp(k, "fps")) g_fps = v != 0;
+    else if (!strcmp(k, "nospritelimit")) g_sprites = v == 1;
     else if (!strcmp(k, "deadzone")) g_deadzone = Clampi(v, 0, 60);
     else if (!strcmp(k, "acceptright")) snes_ovl_accept_right = v == 1;
     else if (!strcmp(k, "dzbase")) g_dzbase = Clampi(v, 0, 100);
@@ -141,6 +145,7 @@ static void Load(void) {
   else if (snes_ovl_accept_right || g_config.skip_launcher) { UiButtons_Set(!snes_ovl_accept_right); UiButtons_SetSkipStart(g_config.skip_launcher); }
   if (G->shape_rules) WideSet(g_shape != kQmShape_4x3);
   if (g_fps) snes_osd_set_fps_visible(1);
+  if (snesrecomp_get_no_sprite_limits() != g_sprites) snesrecomp_set_no_sprite_limits(g_sprites);
   CrtApply();
 }
 
@@ -472,12 +477,14 @@ static void Adjust(int d) {
   case SCR_STATES: if (r == STA_SLOT) { g_slot = (g_slot + d + kSlots) % kSlots; g_note = NULL; } break;
   case SCR_PICTURE:
     switch (r) {
+#ifndef __ANDROID__          /* a phone always shows the whole screen */
     case PIC_DISPLAY: snesrecomp_set_fullscreen(!snesrecomp_get_fullscreen()); break;
+#endif
     case PIC_SIZE: snesrecomp_set_window_scale(Clampi(snesrecomp_get_window_scale() + d, 1, 6)); break;
     case PIC_SMOOTH: snesrecomp_set_linear_filtering(!snesrecomp_get_linear_filtering()); break;
     case PIC_VSYNC: { const int n = snesrecomp_vsync_modes(); snesrecomp_set_vsync((snesrecomp_get_vsync() + d + n) % n); break; }
     case PIC_BLEND: snesrecomp_set_frame_blend(!snesrecomp_get_frame_blend()); break;
-    case PIC_SPRITES: snesrecomp_set_no_sprite_limits(!snesrecomp_get_no_sprite_limits()); break;
+    case PIC_SPRITES: g_sprites = !snesrecomp_get_no_sprite_limits(); snesrecomp_set_no_sprite_limits(g_sprites); Qm_Save(); break;
     case PIC_FPS: g_fps = !snes_osd_fps_visible(); snes_osd_set_fps_visible(g_fps); Qm_Save(); break;
     case PIC_CRT: CrtToggle(); break;
     case PIC_START: UiButtons_SetSkipStart(!UiButtons_SkipStart()); break;
@@ -864,12 +871,19 @@ static void DrawMain(void) {
   Footer(help[MainId(s)]);
 }
 
+static int WholeScreen(void) {
+#ifdef __ANDROID__
+  return 1;
+#else
+  return snesrecomp_get_fullscreen();
+#endif
+}
 static void DrawPicture(void) {
   static const char *const kVsync[3] = { "OFF", "ON", "ADAPTIVE" };
   static const char *const name[PIC_N] = { "DISPLAY", "WINDOW SIZE", "SMOOTHING", "VSYNC", "FRAME BLEND", "SPRITE LIMIT", "FPS COUNTER", "CRT FILTER", "START SCREEN", "BACK" };
   static const char *const help[PIC_N] = { "WINDOW OR FULL SCREEN", "ONLY COUNTS IN A WINDOW", "SOFT PIXELS INSTEAD OF SHARP",
     "NO TORN PICTURES", "MIXES PICTURES, LESS FLICKER", "REMOVED: NO SPRITE FLICKER", "SHOW PICTURES PER SECOND", "OK OPENS ITS OPTIONS", "WITH THE ROM, PLAY AND EXIT", "" };
-  const int s = PicId(M.sel[SCR_PICTURE]), full = snesrecomp_get_fullscreen();
+  const int s = PicId(M.sel[SCR_PICTURE]), full = WholeScreen();
   int ww = 0, wh = 0;
   char b[48];
   uint32_t c;

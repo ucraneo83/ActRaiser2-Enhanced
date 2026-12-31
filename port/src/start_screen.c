@@ -112,7 +112,7 @@ static const char *Fit(const char *s, int chars, int end) {
 }
 static int Side(void) { return S.touch && S.w > S.h && S.w >= 472; }          /* for fingers, sideways: the lines beside the cartridge */
 enum { L_PLAY, L_ROM, L_SAVE, L_EXIT, L_SKIP, L_OK, L_N };
-/* ActRaiser 2 keeps no battery memory: without a save file there is no line IMPORT SAVE (added here; the menu does the same). */
+/* A game without a save file (ActRaiser 2 keeps none) has no line IMPORT SAVE. */
 static int Lacks(int i) { return i == L_SAVE && !S.g->save_file; }
 static void DrawStart(void) {
   const int n = L_N - (S.g->save_file == NULL);
@@ -412,7 +412,7 @@ static void Event(const SDL_Event *e, const SDL_Rect *at) {
 }
 
 /* For tests: START_SCRIPT="..Ds" presses one button every few pictures (U D, A accept, B back, . wait), s writes the screen to
- * $START_SHOTS/start_<n>.ppm, w the whole window to window_<n>.ppm (added here); T0640,0360 taps there in the window. The screen closes when the script ends. */
+ * $START_SHOTS/start_<n>.ppm, w the whole window to window_<n>.ppm; T0640,0360 taps there in the window. The screen closes when the script ends. */
 static int s_shoot;
 static void WindowShot(SDL_Renderer *r) {
   static int n;

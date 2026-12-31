@@ -161,7 +161,7 @@ index d39a48b5..b617efc1 100644
 +int  snesrecomp_vsync_modes(void);
 +int  snesrecomp_pad_guid(char *out, size_t cap);
 diff --git a/runner/src/desktop/host_main.c b/runner/src/desktop/host_main.c
-index 21d22c2b..ed7b7454 100644
+index 21d22c2b..a55f0b7e 100644
 --- a/runner/src/desktop/host_main.c
 +++ b/runner/src/desktop/host_main.c
 @@ -717,6 +717,8 @@ static struct RendererFuncs g_renderer_funcs;
@@ -703,6 +703,29 @@ index 21d22c2b..ed7b7454 100644
      }
      gi->axis_buttons = buttons;
    } else if (axis == SDL_CONTROLLER_AXIS_RIGHTX) {
+@@ -7569,8 +7823,8 @@ static const char kDefaultConfigIniContent[] =
+   "# Fill the black bars around the picture with a soft blur of it\n"
+   "BlurBorders = 0\n"
+   "\n"
+-  "# Remove the sprite limits per scan line\n"
+-  "NoSpriteLimits = 1\n"
++  "# 1: remove the sprite limits per scan line, no flicker; 0: as on the console\n"
++  "NoSpriteLimits = 0\n"
+   "\n"
+   "[Sound]\n"
+   "EnableAudio = 1\n"
+@@ -7625,9 +7879,9 @@ static const char *DefaultConfigIni(void) {
+   static char ws_buf[sizeof(kDefaultConfigIniContent) + 64];
+   const char *src = kDefaultConfigIniContent;
+   if (g_game->native_widescreen) {
+-    const char *anchor = strstr(src, "NoSpriteLimits = 1\n");
++    const char *anchor = strstr(src, "NoSpriteLimits = 0\n");
+     if (anchor) {
+-      size_t split = (size_t)(anchor - src) + strlen("NoSpriteLimits = 1\n");
++      size_t split = (size_t)(anchor - src) + strlen("NoSpriteLimits = 0\n");
+       snprintf(ws_buf, sizeof(ws_buf), "%.*sWidescreen = 1\n%s",
+                (int)split, src, src + split);
+       src = ws_buf;
 diff --git a/runner/src/desktop/host_main.h b/runner/src/desktop/host_main.h
 index 670f50c7..1786d8ab 100644
 --- a/runner/src/desktop/host_main.h

@@ -40,15 +40,23 @@ alive "after PLAY"
 turn 0; for n in a b c; do shot "3-upright-$n"; sleep 4; done; alive upright
 touch 540 1237; shot 3-upright-menu; touch 540 1237; shot 3-upright-menu-closed; closed 3-upright-menu 3-upright-menu-closed; alive "menu upright"
 turn 1; for n in a b c d e f; do shot "4-sideways-$n"; sleep 3; done; alive sideways
-# Every page by touch. With the menu open the buttons lie elsewhere (PadLayout, menu): MENU 225 108, A 2115 540, B 2115 770, down 225 839.
+# Every page by touch; with the menu open the buttons stay where they are: MENU 71 71, A 2243 724, B 2115 852, down 225 860.
 tap() { a shell input swipe "$1" "$2" "$1" "$2" 120; sleep .7; }
-A() { tap 2115 540; }; B() { tap 2115 770; }; D() { tap 225 839; }
-touch 108 65; shot 6-settings; A; shot 6-picture; B; D; A; shot 6-accessibility; B; D; D; A; shot 6-controls; D; A; shot 6-controller; B; B
+A() { tap 2243 724; }; B() { tap 2115 852; }; D() { tap 225 860; }
+touch 71 71; shot 6-settings; A; shot 6-picture; B; D; A; shot 6-accessibility; B; D; D; A; shot 6-controls; D; A; shot 6-controller; B; B
 D; A; shot 6-gameoptions; B; D; A; shot 6-savestates; A; sleep 1; shot 6-savestates2; B; alive "all pages"
 # The same with a finger on the lines: PICTURE (its dot 60, 37), START SCREEN (dot 230, 127) twice, BACK (60, 142).
 dot() { a shell input tap $((450 + $1 * 5625 / 1000)) $(($2 * 4821 / 1000)); sleep 1; }
 dot 60 37; shot 7-tap-picture; dot 230 127; shot 7-tap-skipped; dot 230 127; dot 60 142; shot 7-tap-back
 for n in picture skipped; do cmp -s "$OUT/7-tap-$n.png" "$OUT/7-tap-back.png" && { echo "NOT AS WANTED: a tap did nothing ($n)"; BAD=1; } || true; done
-touch 225 108; shot 4-sideways-menu-closed; closed 6-settings 4-sideways-menu-closed; touch 2167 389; sleep 3; shot 5-after-start; alive "START by touch"
+touch 71 71; shot 4-sideways-menu-closed; closed 6-settings 4-sideways-menu-closed; touch 2069 228; sleep 3; shot 5-after-start; alive "START by touch"
+# Shorter screens: the buttons lie over the edges of the picture and of the menu; every word must still be readable. MENU: .066 of the height.
+for size in 1080x1920 1536x2048; do
+  a shell wm size $size; sleep 7; H=${size%x*}; W=${size#*x}; m=$((H * 66 / 1000)); shot "8-$size-game"; touch $m $m; shot "8-$size-menu"
+  a shell input tap $(((W - H * 4 / 3) / 2 + H * 80 / 256)) $((H * 37 / 224)); sleep 1;          # a finger on PICTURE
+  shot "8-$size-picture"; touch $m $m; alive "$size"
+done
+a shell wm size reset; sleep 5
+a shell am start -a android.settings.APPLICATION_DETAILS_SETTINGS -d package:$I > /dev/null; sleep 5; shot 9-icon; a shell am start -n $I/.ActRaiser2Activity > /dev/null; sleep 4; alive "back in the app"
 a logcat -d -s SDL:* AndroidRuntime:E DEBUG:F ActRaiser2:* > "$OUT/log.txt" || true; [ -z "$BAD" ] || exit 1
 echo "look at the pictures in $OUT"
