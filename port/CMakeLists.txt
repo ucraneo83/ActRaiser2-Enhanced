@@ -37,11 +37,16 @@ set(SNESRECOMP_ENABLE_MODS ON CACHE BOOL
 include(${SNESRECOMP_ROOT}/runner/runner.cmake)
 
 if(ANDROID)
-    # SDL2 from source, and the program as the library that SDL's activity loads (tools/build_android.sh).
-    set(SDL_SHARED ON CACHE BOOL "" FORCE)
-    set(SDL_STATIC OFF CACHE BOOL "" FORCE)
+    # SDL2 from source, linked into the program, which is the library that SDL's activity loads (tools/build_android.sh). Linked in,
+    # because the drawing takes SDL's own lock, which a separate library does not hand out (src/sharp_scale.h, DrawLock).
+    set(SDL_SHARED OFF CACHE BOOL "" FORCE)
+    set(SDL_STATIC ON CACHE BOOL "" FORCE)
+    set(SDL_STATIC_PIC ON CACHE BOOL "" FORCE)
     set(SDL_TEST OFF CACHE BOOL "" FORCE)
     add_subdirectory("${AR2_SDL2_SOURCE}" "${CMAKE_BINARY_DIR}/SDL2" EXCLUDE_FROM_ALL)
+    if(NOT TARGET SDL2::SDL2)
+        add_library(SDL2::SDL2 ALIAS SDL2-static)
+    endif()
     add_library(Actraiser2SNESRecomp SHARED src/android_glue.c)
     set_target_properties(Actraiser2SNESRecomp PROPERTIES OUTPUT_NAME main)
     target_link_libraries(Actraiser2SNESRecomp PRIVATE android log)
@@ -57,6 +62,7 @@ target_sources(Actraiser2SNESRecomp PRIVATE
     src/god_mode.c
     src/smooth_crouch.c
     src/quintet_menu.c
+    src/start_screen.c
     src/gen_stubs.c
 )
 

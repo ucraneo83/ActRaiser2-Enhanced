@@ -37,7 +37,7 @@ typedef struct QmItem {
 
 /* The menu's colours (0xFFRRGGBB). NULL in QmGame: the shared ones. */
 typedef struct QmPalette {
-  uint32_t bg, stripe, row, edge, text, line, dim, title, selected, value, on, warn, shadow;
+  uint32_t bg, stripe, row, frame, text, mid, dim, title, sel, value, on, alarm, shadow;
 } QmPalette;
 
 typedef struct QmGame {
@@ -55,6 +55,7 @@ typedef struct QmGame {
   const QmPalette *palette;
   const QmItem *access_items; int n_access_items;   /* ACCESSIBILITY */
   int crt;                           /* has the CRT filter */
+  int start_screen;                  /* the program has our start screen (start_screen.h): a row to show or skip it */
   const char *(*translate)(const char *english);   /* NULL result: keep the English text */
 } QmGame;
 

@@ -16,7 +16,6 @@
 #include "common_rtl.h"
 #include "desktop/android_host.h"
 #include "desktop/sdl_compat.h"
-#include "launcher_files.h"
 #include "quintet_menu.h"
 #include "snes_overlay_draw.h"
 
@@ -46,39 +45,39 @@ static int SDLCALL OnAppEvent(void *ud, SDL_Event *ev) {
   return 1;
 }
 
-/* Android's document picker. The activity copies the chosen file into the app's own folder.
- * 1 = picked, 0 = cancelled, -1 = no picker. */
-static int OpenFile(const char *title, const char *const *patterns, int count, char *out, size_t cap) {
-  (void)patterns; (void)count;
-  int result = -1;
+/* Files for the start screen (after Quintet Enhanced Recomp): the activity's pick() asks the phone, nativePicked() brings the copy
+ * and the file's own name. */
+static char g_picked_path[600], g_picked_name[300];
+static atomic_int g_picked;
+void StartScreen_AndroidPick(void) {
   JNIEnv *env = (JNIEnv *)SDL_AndroidGetJNIEnv();
-  jobject activity = env ? (jobject)SDL_AndroidGetActivity() : NULL;
-  if (!activity) return -1;
+  jobject activity = (jobject)SDL_AndroidGetActivity();
   jclass cls = (*env)->GetObjectClass(env, activity);
-  jmethodID pick = (*env)->GetMethodID(env, cls, "pickFile", "(Ljava/lang/String;)Ljava/lang/String;");
-  if (pick) {
-    jstring text = (*env)->NewStringUTF(env, title ? title : "");
-    jstring path = (jstring)(*env)->CallObjectMethod(env, activity, pick, text);
-    if (!(*env)->ExceptionCheck(env)) {
-      result = 0;
-      if (path) {
-        const char *s = (*env)->GetStringUTFChars(env, path, NULL);
-        if (s && s[0] && strlen(s) < cap) { memcpy(out, s, strlen(s) + 1); result = 1; }
-        if (s) (*env)->ReleaseStringUTFChars(env, path, s);
-        (*env)->DeleteLocalRef(env, path);
-      }
-    }
-    if (text) (*env)->DeleteLocalRef(env, text);
-  }
-  if ((*env)->ExceptionCheck(env)) (*env)->ExceptionClear(env);
+  atomic_store(&g_picked, 0);
+  (*env)->CallVoidMethod(env, activity, (*env)->GetMethodID(env, cls, "pick", "()V"));
   (*env)->DeleteLocalRef(env, cls);
   (*env)->DeleteLocalRef(env, activity);
-  return result;
+}
+int StartScreen_AndroidPicked(const char **path, const char **name) {
+  if (!atomic_exchange(&g_picked, 0)) return 0;
+  *path = g_picked_path;
+  *name = g_picked_name;
+  return 1;
+}
+JNIEXPORT void JNICALL Java_app_actraiser2_enhanced_ActRaiser2Activity_nativePicked(JNIEnv *env, jclass cls, jstring path,
+                                                                                   jstring name) {
+  const char *p = (*env)->GetStringUTFChars(env, path, NULL), *n = (*env)->GetStringUTFChars(env, name, NULL);
+  (void)cls;
+  snprintf(g_picked_path, sizeof g_picked_path, "%s", p ? p : "");
+  snprintf(g_picked_name, sizeof g_picked_name, "%s", n ? n : "");
+  if (p) (*env)->ReleaseStringUTFChars(env, path, p);
+  if (n) (*env)->ReleaseStringUTFChars(env, name, n);
+  atomic_store(&g_picked, 1);
 }
 
 void AndroidGlue_Install(void) {
   /* SDL lists the phone's motion sensor as a joystick, first of all: it would take the player's seat from a real
-   * controller, and tilting would move the hero. In the environment, because SDL_Quit (launcher) clears SDL's hints. */
+   * controller, and tilting would move the hero. In the environment, because SDL_Quit clears SDL's hints. */
   setenv("SDL_ACCELEROMETER_AS_JOYSTICK", "0", 1);
   /* Controllers through Android's own input, not SDL's USB driver: that one asks for permissions this app has not. */
   setenv("SDL_JOYSTICK_HIDAPI", "0", 1);
@@ -89,10 +88,9 @@ void AndroidGlue_Install(void) {
   char log[1024];
   if (dir && snprintf(log, sizeof log, "%s/log.txt", dir) < (int)sizeof log && freopen(log, "w", stderr))
     fprintf(stderr, "ActRaiser 2, " __DATE__ "\n");
-  launcher_set_android_open_file_picker(OpenFile);
 }
 
-/* Not in AndroidGlue_Install: the launcher shuts SDL down when it closes, and SDL then forgets its event watches. */
+/* Not in AndroidGlue_Install: where SDL is shut down before the game starts, it forgets its event watches. */
 void AndroidGlue_Frame(void) {
   if (!atomic_exchange(&g_playing, 1)) SDL_AddEventWatch(OnAppEvent, NULL);
 }
@@ -105,7 +103,7 @@ void AndroidGlue_Finish(void) {
 
 /* ── Called by TouchPad.java and ActRaiser2Activity.java, on Android's own thread ── */
 
-/* 0 = launcher (it takes touches itself), 1 = game, 2 = settings menu */
+/* 0 = start screen (it takes touches itself), 1 = game, 2 = settings menu */
 JNIEXPORT jint JNICALL Java_app_actraiser2_enhanced_ActRaiser2Activity_nativeMode(JNIEnv *env, jclass cls) {
   (void)env; (void)cls;
   return !atomic_load(&g_playing) ? 0 : Qm_IsOpen() ? 2 : 1;

@@ -23,7 +23,7 @@ static const char *const kC[3] = { "A", "B", "C" };
 static const QmItem kI[] = {
   { .kind = kQm_Toggle, .label = "T", .help = "", .get = TGet, .set = TSet, .ud = &t_toggle },
   { .kind = kQm_Choice, .label = "C", .help = "", .get = TGet, .set = TSet, .choices = kC, .count = 3, .ud = &t_choice } };
-static const QmGame kG = { .ini = "menu.ini", .shapes = 2, .items = kI, .n_items = 2 };
+static const QmGame kG = { .ini = "menu.ini", .shapes = 2, .items = kI, .n_items = 2, .start_screen = 1 };
 
 static void Check(const char *what, int ok, int got) { printf("%-58s %s (%d)\n", what, ok ? "ok" : "WRONG", got); t_bad += !ok; }
 static void Panel(int ms) { int w, h; for (int i = 0; i < ms; i += 16) { t_now += 16; Qm_Panel(&w, &h); } }
@@ -73,6 +73,28 @@ static void OnePush(void) {
   PadOf(1, SDL_CONTROLLERBUTTONDOWN, SDL_CONTROLLER_BUTTON_B, kGamepadBtn_B); Panel(400); Check("and back from it", M.open && M.scr == SCR_MAIN, M.scr); M.scr = SCR_MAIN;
   Close(); Panel(600); Qm_Open(); Panel(16); KeyOf(SDLK_ESCAPE); Check("opened with a button that is also sent as Esc: stays open", M.open, M.open); if (!M.open) Qm_Open(); Panel(600);
 }
+/* A finger on the lines: snesrecomp_menu_point hands over the menu's own dots here. */
+int snesrecomp_menu_point(int x, int y, int *mx, int *my) { *mx = x; *my = y; return 1; }
+static void Finger(int x, int row) { int w, h; SDL_Event e; memset(&e, 0, sizeof e); Panel(400); Qm_Panel(&w, &h); e.type = SDL_MOUSEBUTTONDOWN; e.button.button = SDL_BUTTON_LEFT; e.button.x = x; e.button.y = M.row_y[row] + 4; Qm_Event(&e, -1); Panel(16); }
+static void Taps(void) {
+  int n;
+  M.scr = SCR_MAIN;
+  Finger(60, RowOf(MAIN_PICTURE)); Check("a tap on PICTURE opens it", M.scr == SCR_PICTURE, M.scr);
+  const int start = PIC_START - 1;          /* no CRT filter: one line less */
+  Check("START SCREEN is the line before BACK", PicId(start) == PIC_START && PicId(start + 1) == PIC_BACK && start == RowCount() - 2, PicId(start));
+  Finger(60, start); n = UiButtons_SkipStart(); UiButtons_Load(); Check("a tap skips the start screen, remembered", n == 1 && UiButtons_SkipStart() == 1, n);
+  Finger(60, start); UiButtons_Load(); Check("and shows it again", UiButtons_SkipStart() == 0, 0);
+  Finger(60, start + 1); Check("a tap on BACK", M.scr == SCR_MAIN, M.scr);
+  Finger(160, RowOf(MAIN_VOLUME)); Check("a tap in the middle of the volume", g_config.volume == 50, g_config.volume);
+  Finger(60, RowOf(MAIN_VOLUME)); Check("on its name: nothing changes", g_config.volume == 50, g_config.volume);
+  Finger(60, RowOf(MAIN_GAME)); t_choice = 0;
+  Finger(230, 1); Check("the right side of a choice: one on", t_choice == 1, t_choice);
+  Finger(150, 1); Check("its left side: one back", t_choice == 0, t_choice);
+  Finger(60, 1); Check("its name: only chosen", t_choice == 0 && M.sel[SCR_GAME] == 1, t_choice);
+  SDL_Event e; memset(&e, 0, sizeof e); e.type = SDL_MOUSEBUTTONDOWN; e.button.button = SDL_BUTTON_LEFT; e.button.x = 60; e.button.y = 5; Panel(400); Qm_Event(&e, -1);
+  Check("a tap beside the lines does nothing", M.open && M.scr == SCR_GAME && M.sel[SCR_GAME] == 1, M.scr);
+  M.scr = SCR_MAIN; Panel(400);
+}
 static long Size(const char *p) { FILE *f = fopen(p, "rb"); if (!f) return -1; fseek(f, 0, SEEK_END); long n = ftell(f); fclose(f); return n; }
 static void Full(int on) { struct rlimit r; getrlimit(RLIMIT_FSIZE, &r); r.rlim_cur = on ? 16 : r.rlim_max; setrlimit(RLIMIT_FSIZE, &r); }
 
@@ -92,6 +114,7 @@ int main(void) {
   M.sel[SCR_MAIN] = 0; Pad(SDL_CONTROLLERBUTTONDOWN, SDL_CONTROLLER_BUTTON_DPAD_DOWN, kGamepadBtn_DpadDown); Panel(700); Pad(SDL_CONTROLLERBUTTONUP, SDL_CONTROLLER_BUTTON_DPAD_DOWN, kGamepadBtn_DpadDown);
   Check("down held 0.7 s: rows moved, not too many", M.sel[SCR_MAIN] >= 2 && M.sel[SCR_MAIN] <= 5, M.sel[SCR_MAIN]);
   OnePush();
+  Taps();
 
   Qm_Save(); PadSave(); WriteConfigFile("config.ini"); keybinds_save();
   const char *file[3] = { "menu.ini", "config.ini", "keybinds.ini" }; long before[3];

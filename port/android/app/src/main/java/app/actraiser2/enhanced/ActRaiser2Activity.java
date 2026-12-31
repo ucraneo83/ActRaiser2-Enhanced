@@ -6,19 +6,21 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.res.AssetManager;
+import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.OpenableColumns;
+import android.system.ErrnoException;
+import android.system.Os;
 import android.util.Log;
 import android.view.KeyEvent;
 import android.view.InputDevice;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Toast;
 
 import org.libsdl.app.SDLActivity;
 
-import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -26,7 +28,6 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.util.concurrent.SynchronousQueue;
 
 /** SDL's activity, plus what the game needs on Android: its files, the file picker and the on-screen buttons. */
 public class ActRaiser2Activity extends SDLActivity {
@@ -39,20 +40,20 @@ public class ActRaiser2Activity extends SDLActivity {
     static native void nativeButtons(int buttons);
     static native void nativeOpenMenu();
     static native void nativeMenu(int what);
+    static native void nativePicked(String path, String name);          // "" as path: nothing was chosen
 
-    private final SynchronousQueue<String> picked = new SynchronousQueue<>();
     private TouchPad touchPad;
 
     @Override
     protected String[] getLibraries() {
-        return new String[] {"SDL2", "main"};
+        return new String[] {"main"};                         // SDL is linked into it
     }
 
-    /** Android closed the app while it was in the background: go on from there, without the launcher. */
+    /** Android closed the app while it was in the background: go on from there, without the start screen. */
     @Override
     protected String[] getArguments() {
         File kept = new File(getFilesDir(), STATE), state = new File(getFilesDir(), "resume.state");
-        // Renamed first: a state that does not load must not keep the launcher away at every start.
+        // Renamed first: a state that does not load must not keep the start screen away at every start.
         if (!kept.isFile() || !kept.renameTo(state)) return new String[0];
         return new String[] {"--no-launcher", "--resume-state", state.getAbsolutePath()};
     }
@@ -63,6 +64,14 @@ public class ActRaiser2Activity extends SDLActivity {
             unpack();
         } catch (IOException | android.content.pm.PackageManager.NameNotFoundException e) {
             Log.e(TAG, "could not unpack the program's files", e);
+        }
+        // The start screen keeps the ROM here, where the builds before this one kept it.
+        File rom = new File(getFilesDir(), "roms/ActRaiser 2 (USA).sfc");
+        if (!rom.getParentFile().isDirectory() && !rom.getParentFile().mkdirs()) Log.e(TAG, "no folder for the ROM");
+        try {
+            Os.setenv("START_ROM", rom.getAbsolutePath(), true);
+        } catch (ErrnoException e) {
+            Log.e(TAG, "START_ROM", e);
         }
         super.onCreate(saved);
         if (mLayout != null) {
@@ -120,7 +129,7 @@ public class ActRaiser2Activity extends SDLActivity {
         return super.dispatchKeyEvent(event);
     }
 
-    // ── The program's own files: launcher pictures, fonts, the accessibility package, licences ──
+    // ── The program's own files: fonts, the accessibility package, licences ──
 
     private void unpack() throws IOException, android.content.pm.PackageManager.NameNotFoundException {
         String version = Long.toString(getPackageManager().getPackageInfo(getPackageName(), 0).lastUpdateTime);
@@ -161,9 +170,10 @@ public class ActRaiser2Activity extends SDLActivity {
 
     // ── The file picker ──
 
-    /** Called on the game's thread by android_glue.c. Waits for the player; null when nothing was chosen. */
+    /** Called on the game's thread by android_glue.c. What is chosen is copied into the app's own folder; the start screen looks at it
+     *  there, also inside a zip, and says whether it is the right one (start_screen.c). */
     @SuppressWarnings("unused")
-    public String pickFile(String title) throws InterruptedException {
+    public void pick() {
         runOnUiThread(() -> {
             Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
             intent.addCategory(Intent.CATEGORY_OPENABLE);
@@ -171,11 +181,9 @@ public class ActRaiser2Activity extends SDLActivity {
             try {
                 startActivityForResult(intent, PICK);
             } catch (android.content.ActivityNotFoundException e) {
-                answer("");
+                nativePicked("", "NO FILE CHOOSER ON THIS DEVICE");
             }
         });
-        String path = picked.take();
-        return path.isEmpty() ? null : path;
     }
 
     @Override
@@ -185,42 +193,29 @@ public class ActRaiser2Activity extends SDLActivity {
             return;
         }
         Uri uri = result == Activity.RESULT_OK && data != null ? data.getData() : null;
-        new Thread(() -> answer(uri == null ? "" : fetch(uri))).start();
+        if (uri == null) nativePicked("", "");                // nothing chosen
+        else new Thread(() -> fetch(uri)).start();
     }
 
-    private void answer(String path) {
-        new Thread(() -> {
-            try {
-                picked.put(path);
-            } catch (InterruptedException ignored) {
-            }
-        }).start();
-    }
-
-    /** The path of the ROM in the app's own folder, or "" when it is not in the chosen file. */
-    private String fetch(Uri uri) {
-        File folder = new File(getFilesDir(), "roms"), chosen = new File(getCacheDir(), "chosen"), to = new File(folder, RomFile.NAME);
+    private void fetch(Uri uri) {
+        File chosen = new File(getFilesDir(), "picked.tmp");
         try (InputStream in = getContentResolver().openInputStream(uri)) {
-            if (in == null || (!folder.isDirectory() && !folder.mkdirs())) throw new IOException("no file or no folder");
+            if (in == null) throw new IOException("no file");
             copy(in, chosen);
-            byte[] rom = RomFile.find(chosen);
-            if (rom == null) {
-                tell("This is not ActRaiser 2 (USA).\nThe file, or one inside the zip, must have the CRC32 "
-                        + String.format("%08X", RomFile.CRC) + ".");
-                return "";
-            }
-            copy(new ByteArrayInputStream(rom), to);
-            return to.getAbsolutePath();
+            nativePicked(chosen.getAbsolutePath(), nameOf(uri));
         } catch (IOException | RuntimeException e) {
             Log.e(TAG, "could not take the chosen file", e);
-            tell("The chosen file could not be read.");
-            return "";
-        } finally {
-            chosen.delete();
+            nativePicked("", "THE FILE COULD NOT BE READ");
         }
     }
 
-    private void tell(String text) {
-        runOnUiThread(() -> Toast.makeText(this, text, Toast.LENGTH_LONG).show());
+    private String nameOf(Uri uri) {
+        String[] want = {OpenableColumns.DISPLAY_NAME};
+        try (Cursor c = getContentResolver().query(uri, want, null, null, null)) {
+            if (c != null && c.moveToFirst() && c.getString(0) != null) return c.getString(0);
+        } catch (RuntimeException e) {
+            Log.w(TAG, "the file has no name", e);
+        }
+        return "?";
     }
 }

@@ -31,4 +31,7 @@ static inline int SafeFile_Commit(FILE *f, const char *temp, const char *path) {
   }
   return ok;
 }
+/* The names Quintet Recomp's shared files use. */
+static inline FILE *SafeOpen(char *temp, size_t cap, const char *path, const char *mode) { return SafeFile_Open(path, mode, temp, cap); }
+static inline int SafeClose(FILE *f, const char *temp, const char *path) { return SafeFile_Commit(f, temp, path); }
 #endif

@@ -28,6 +28,9 @@ public class PadLayoutTest {
                 if (Math.hypot(p.x[i] - p.x[j], p.y[i] - p.y[j]) < p.r[i] + p.r[j]) no(w, h, a + " lies on " + PadLayout.NAMES[j]);
         }
         if (p.padX - p.padR < 0 || p.padY + p.padR > h || h - under > .2f * h && p.padY - p.padR < under) no(w, h, "the cross is not in its place");
+        float side = (w - h / PadLayout.SHAPE) / 2f;          // sideways, from 16:9 on: SELECT, START and MENU beside the picture
+        if (!p.upright && side >= .22f * h) for (int i : new int[] {6, 7, 8})
+            if (p.x[i] + p.r[i] > side && p.x[i] - p.r[i] < w - side) no(w, h, PadLayout.NAMES[i] + " covers the picture");
         int[] dx = {1, 0, -1, 0}, dy = {0, 1, 0, -1}, want = {PadLayout.RIGHT, PadLayout.DOWN, PadLayout.LEFT, PadLayout.UP};
         for (int i = 0; i < 4; i++)
             if (p.at(p.padX + dx[i] * p.padR * .8f, p.padY + dy[i] * p.padR * .8f) != want[i]) no(w, h, "direction " + i);

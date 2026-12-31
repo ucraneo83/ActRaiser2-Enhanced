@@ -8,7 +8,7 @@ ActRaiser 2 has **no official PC release** — *ActRaiser Renaissance* (2021) re
 first game — and (as of 2026-12-28) **no community recompilation or decompilation exists**.
 This project is a genuine, non-redundant native route for the sequel.
 
-> **Status: test builds (2026-12-30).** Build 13 for Windows, Steam Deck and Android. The ROM is taken as it is or inside a
+> **Status: test builds (2026-12-30).** Build 14 for Windows, Steam Deck and Android. The ROM is taken as it is or inside a
 > zip. The Android app ran well on a real device (build 9). The Windows program opens on Windows 11, but has not been played by anyone yet. Six of the
 > 14 stages have been played through by script and are the same as in an emulator; the rest is under way (`docs/PLAN.md`,
 > `docs/ANDROID.md`).
@@ -48,7 +48,7 @@ recomp `DerrickGold/ar-recomp`.
 This project is built **on top of snesrecomp**, which is licensed **PolyForm Noncommercial 1.0.0**;
 this project inherits that licence. Credit: the snesrecomp framework and its authors
 (RetroPortingToolKit / mstan).
-The launcher is **recomp-ui** (MIT, Matthew Stanley). The build option that leaves out all code made from
+The flash filter and parts of the host are **recomp-ui**'s (MIT, Matthew Stanley); the start screen is shared with **Quintet Recomp**. The build option that leaves out all code made from
 the ROM follows **Quintet Recomp**'s method.
 
 What **this project adds** — the Enhanced difficulty/QoL layer and project tooling — was built

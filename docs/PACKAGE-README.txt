@@ -3,6 +3,11 @@ ACTRAISER 2 ENHANCED - PC AND STEAM DECK PORT
 
 Builds (CRC32 of the program)
   Build @BUILD@, @DATE@: Windows @WIN@, Steam Deck @DECK@
+    A new start screen of our own, the same on Windows, Steam Deck and Android:
+    PLAY, CHOOSE ROM, EXIT GAME, skip it next time, and which button means OK.
+    PICTURE > START SCREEN in the settings menu brings it back. The lines of the
+    settings menu can be clicked or tapped.
+  Build 13, 2026-12-30: Windows 2EB6B986, Steam Deck E33BC221
     New setting in GAME OPTIONS, off by default: SMOOTH CROUCH SLASH. In the
     original game the hero stands up for one frame after a slash made while
     crouching; with the setting he is shown crouching there. Only the picture
@@ -47,7 +52,7 @@ WHAT YOU NEED
 STEAM DECK
   1. In Desktop Mode, unpack ActRaiser2-SteamDeck.tar.gz into your home folder.
   2. Put the ROM in the same folder.
-  3. Start Actraiser2SNESRecomp once and choose the ROM in the start window.
+  3. Start Actraiser2SNESRecomp once and choose the ROM on the start screen.
   4. In Steam: Games > Add a Non-Steam Game > Browse, and choose the program.
      Do not turn on Proton: this is a Linux program.
   5. Play it from Gaming Mode.
@@ -79,8 +84,7 @@ GOD MODE (FOR TEST RUNS)
   clock can reach 00 without harm. While it is off, the game runs as before.
 
 REDUCED FLASHING
-  Settings menu > ACCESSIBILITY, or the Mods page of the start window. Off by
-  default. It softens sudden flashes of the whole screen; during one, the
+  Settings menu > ACCESSIBILITY. Off by default. It softens sudden flashes of the whole screen; during one, the
   picture can trail for a few frames. It lowers the risk but is no guarantee
   for people with photosensitive epilepsy. Small flashes stay. While it is on,
   the map and title are drawn as on the console, without the sharper Mode 7.
@@ -92,7 +96,8 @@ CHECKED (by script, without a window, not on a Steam Deck)
   seven stages where it was tried; there, in Gratis, build 2 also gives the same
   pictures on Windows and Linux. Build 1 on Windows and Linux: same pictures and
   sound in the opening and in part of the first stage. Settings menu: all pages,
-  and the choices are kept for the next start. Start window: drawn, finds the ROM.
+  and the choices are kept for the next start. Start screen: finds the ROM, also
+  in a zip, and refuses another file.
   Reduced flashing on these routes: at Standard, the only visible change is a cut
   to black before the stage, which fades for about 0.2 seconds.
   Build 8, Steam Deck program: a simulated controller works the game and the

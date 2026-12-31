@@ -1,4 +1,4 @@
-"""Files for test_rom_file.sh and test_rom_zip.sh, written to the folder it is started in: python3 rom_test_files.py ROM"""
+"""Files for test_rom_zip.sh, test_start_screen.sh, test_start.sh and test_android.sh, written to the folder it is started in: python3 rom_test_files.py ROM"""
 import sys, zipfile
 rom = open(sys.argv[1], 'rb').read()
 w = lambda n, b: open(n, 'wb').write(b)

@@ -37,12 +37,13 @@ function Copy-Window($h, $to) {                          # the inside of this on
     $m = New-Object Drawing.Bitmap ([Math]::Min($r.Rt, 1000)), ([Math]::Min($r.B, 520)); $g = [Drawing.Graphics]::FromImage($m)
     $g.CopyFromScreen($o.X, $o.Y, 0, 0, $m.Size); $g.Dispose(); $m.Save($to); $m.Dispose()
 }
-function Save-Ppm($from, $to) {                          # the game's picture, 256 x 224, as a PNG; how many colours it has
-    $b = [IO.File]::ReadAllBytes($from); $o = $b.Length - 256 * 224 * 3
-    $m = New-Object Drawing.Bitmap 256, 224
-    for ($i = 0; $i -lt 256 * 224; $i++) {
-        $m.SetPixel($i % 256, [Math]::Floor($i / 256), [Drawing.Color]::FromArgb($b[$o + $i * 3], $b[$o + $i * 3 + 1], $b[$o + $i * 3 + 2])) }
-    $m.Save($to); $m.Dispose()
+function Save-Ppm($from, $to) {                          # one of the program's own pictures as a PNG
+    $b = [IO.File]::ReadAllBytes($from); $s = -split [Text.Encoding]::ASCII.GetString($b, 0, 20); $w = [int]$s[1]; $h = [int]$s[2]; $o = $b.Length - $w * $h * 3
+    $line = New-Object byte[] ($w * 3); $m = New-Object Drawing.Bitmap $w, $h, ([Drawing.Imaging.PixelFormat]::Format24bppRgb)
+    $d = $m.LockBits((New-Object Drawing.Rectangle 0, 0, $w, $h), 'WriteOnly', $m.PixelFormat)
+    for ($i = $o; $i -lt $b.Length; $i += 3) { $x = $b[$i]; $b[$i] = $b[$i + 2]; $b[$i + 2] = $x }          # red and blue the other way round
+    for ($y = 0; $y -lt $h; $y++) { [Runtime.InteropServices.Marshal]::Copy($b, $o + $y * $w * 3, [IntPtr]::Add($d.Scan0, $y * $d.Stride), $line.Length) }
+    $m.UnlockBits($d); $m.Save($to); $m.Dispose()
 }
 function Get-Colours($file) {
     $m = New-Object Drawing.Bitmap $file; $c = @{}
@@ -52,22 +53,24 @@ function Get-Colours($file) {
 $env:SDL_AUDIODRIVER = 'dummy'
 if ($Driver) { Set-Content (Join-Path (Split-Path $exe) 'config.ini') "[Graphics]`nRenderer = $Driver" }
 $ok = $true
+# With nobody at this PC Windows shows 4 pictures a second, and the start screen would wait for each: so without that wait here.
 foreach ($run in @(@('start', @('--launcher')), @('game', @('--rom', "`"$Rom`"", '--no-launcher')))) {
     $name = $run[0]
-    if ($name -eq 'start') { $env:LNG_SCRIPT = "wait:120;shot:$Out\start.png;wait:9000" }
+    if ($name -eq 'start') { $env:SDL_RENDER_VSYNC = '0'; $env:START_SHOTS = $Out; $env:START_SCRIPT = ('.' * 30) + 'w' + ('.' * 2000) }
     else { $env:SNESRECOMP_SCREENSHOT = "$Out\game.ppm"; $env:SNESRECOMP_SCREENSHOT_FRAME = '640' }   # in the opening, not between scenes
     $p = Start-Process $exe -ArgumentList $run[1] -WorkingDirectory (Split-Path $exe) -PassThru
-    Remove-Item Env:LNG_SCRIPT, Env:SNESRECOMP_SCREENSHOT, Env:SNESRECOMP_SCREENSHOT_FRAME -ErrorAction Ignore
+    Remove-Item Env:SDL_RENDER_VSYNC, Env:START_SHOTS, Env:START_SCRIPT, Env:SNESRECOMP_SCREENSHOT, Env:SNESRECOMP_SCREENSHOT_FRAME -ErrorAction Ignore
     Start-Sleep $Seconds
-    $p.Refresh()
+    $p.Refresh(); $few = if ($name -eq 'start') { 8 } else { 20 }          # the start screen is drawn with a dozen colours
     if ($p.HasExited) { "${name}: ENDED BY ITSELF, exit code $($p.ExitCode)"; $ok = $false; continue }
+    if ($name -eq 'start' -and (Test-Path "$Out\window_00.ppm")) { Save-Ppm "$Out\window_00.ppm" "$Out\start.png"; Remove-Item "$Out\window_00.ppm" }
     if (Test-Path "$Out\game.ppm") { Save-Ppm "$Out\game.ppm" "$Out\game.png" }
     $colours = if (Test-Path "$Out\$name.png") { Get-Colours "$Out\$name.png" } else { 0 }
     $window = $p.MainWindowHandle -ne [IntPtr]::Zero
     $shown = 0
     if ($window) { try { Copy-Window $p.MainWindowHandle "$Out\$name-screen.png"; $shown = Get-Colours "$Out\$name-screen.png" } catch { "${name}: the screen could not be copied: $_" } }
     "${name}: up after $Seconds s, window: $window '$($p.MainWindowTitle)', answers: $($p.Responding), $colours colours in its own picture, $shown ON THE SCREEN, memory $([int]($p.WorkingSet64 / 1MB)) MB"
-    $ok = $ok -and $window -and $p.Responding -and $colours -gt 20 -and $shown -gt 20
+    $ok = $ok -and $window -and $p.Responding -and $colours -gt $few -and $shown -gt $few
     Stop-Process -Id $p.Id                              # only the one started here
     $p.WaitForExit(5000) | Out-Null
 }

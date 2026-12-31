@@ -22,7 +22,7 @@ assert user not in open(path, 'rb').read().lower(), 'user name in the signature 
 abis = sorted({n.split('/')[1] for n in names if n.startswith('lib/')})
 for need in ['classes.dex', 'assets/content/assets/fonts/LatoLatin-Regular.ttf', 'assets/content/assets/img/pad.tga',
              'assets/content/mods/preloaded/packages/actraiser2.accessibility/1.0.0/manifest.toml',
-             *('assets/content/licenses/' + n for n in licences.NAMES)] + [f'lib/{a}/{f}' for a in abis for f in ('libmain.so', 'libSDL2.so')]:
+             *('assets/content/licenses/' + n for n in licences.NAMES)] + [f'lib/{a}/libmain.so' for a in abis]:
     assert need in names, need + ' is missing'
 assert abis
 # The library's pictures with the console maker's marks must not be handed out.

@@ -202,11 +202,10 @@ def menu(check):
     s.hold('', 80, A, wait=600)                                 # back in the game
     s.hold('Up', 400, UP)
     got = seen(run('swap', s))
-    kept = 'acceptright=1' in open(OUT + '/data/menu.ini').read()
+    kept = 'accept=right' in open(OUT + '/data/ui.ini').read()
     check('MENU ACCEPTS swaps accept and back, kept', len(states()) == 1 and kept and got[-1:] == [BIT['Up']], f'{len(states())} state, {kept}, '
           + ' '.join('%04x' % w for w in got))
-    text = open(OUT + '/data/menu.ini').read()
-    open(OUT + '/data/menu.ini', 'w').write(text.replace('acceptright=1\n', ''))
+    os.remove(OUT + '/data/ui.ini')
 
 
 def stick(check, ini):

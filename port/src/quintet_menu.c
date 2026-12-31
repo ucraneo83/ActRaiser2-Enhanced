@@ -24,6 +24,7 @@
 #include "host_main.h"
 #include "keybinds.h"
 #include "safe_file.h"
+#include "ui_buttons.h"
 #include "snes_overlay_draw.h"
 #include "snes_osd.h"
 #include "snes_savestate_menu.h"
@@ -39,15 +40,15 @@ static const QmGame *G;
 #define C_BG     PAL->bg
 #define C_STRIPE PAL->stripe
 #define C_BG2    PAL->row
-#define C_EDGE   PAL->edge
+#define C_EDGE   PAL->frame
 #define C_LIGHT  PAL->text
-#define C_MID    PAL->line
+#define C_MID    PAL->mid
 #define C_DIM    PAL->dim
 #define C_GOLD   PAL->title
-#define C_SEL    PAL->selected
+#define C_SEL    PAL->sel
 #define C_BLUE   PAL->value
 #define C_GREEN  PAL->on
-#define C_RED    PAL->warn
+#define C_RED    PAL->alarm
 #define C_SHADOW PAL->shadow
 
 static int Clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
@@ -103,7 +104,6 @@ void Qm_Save(void) {
   FILE *f = path[0] ? SafeFile_Open(path, "w", temp, sizeof temp) : NULL;
   if (!f) return;
   fprintf(f, "aspect=%d\nfps=%d\ndeadzone=%d\ndzbase=%d\n", g_shape, g_fps, g_deadzone, g_dzbase);
-  if (snes_ovl_accept_right) fprintf(f, "acceptright=1\n");
   if (G->crt) for (int i = 0; i < 5; i++) fprintf(f, "%s=%d\n", kCrtKey[i], g_crt[i]);
   if (G->ini_write) G->ini_write(f);
   (void)SafeFile_Commit(f, temp, path);
@@ -135,13 +135,18 @@ static void Load(void) {
     else for (int i = 0; i < 5; i++) if (!strcmp(k, kCrtKey[i])) g_crt[i] = Clampi(v, i == 4 ? 70 : 0, i == 4 ? 150 : 100);
   }
   if (f) fclose(f);
+  /* Up to build 13 the accepting button stood in this file, and skipping the start window in config.ini. */
+  f = fopen(UI_BUTTONS_FILE, "r");
+  if (f) fclose(f);
+  else if (snes_ovl_accept_right || g_config.skip_launcher) { UiButtons_Set(!snes_ovl_accept_right); UiButtons_SetSkipStart(g_config.skip_launcher); }
   if (G->shape_rules) WideSet(g_shape != kQmShape_4x3);
   if (g_fps) snes_osd_set_fps_visible(1);
   CrtApply();
 }
 
 void Qm_Install(const QmGame *game) { G = game; }
-int Qm_AcceptRight(void) { Load(); return snes_ovl_accept_right; }
+/* ui.ini, shared with the start screen; the framework's own panels ask snes_ovl_accept_right. */
+int Qm_AcceptRight(void) { Load(); UiButtons_Load(); return snes_ovl_accept_right = !UiButtons_LowerAccepts(); }
 
 static void States_Frame(void);
 void Qm_Frame(void) {
@@ -320,12 +325,13 @@ static struct {
   struct { int used; int32_t who; int x, y; } pad[4];   /* the left stick of each controller */
   int dir;                          /* where the stick points: 0 nowhere, 1 up, 2 down, 3 left, 4 right */
   int trig[2];                      /* L2, R2 pressed */
+  int row_y[32];                    /* where the rows were drawn, for a finger or the mouse; 0: not on this page */
 } M;
 
 /* One push must act once, however often it arrives: Steam can hand the stick on as arrow keys, a Steam Deck's
  * controls can appear as two controllers. So after one source has acted, another is not listened to for a
  * moment. (The idea is from the maintainer's Gargoyle's Quest port, where the fault was found on a Deck.) */
-enum { SRC_NONE, SRC_KEYS, SRC_STICK, SRC_PAD = 16 };
+enum { SRC_NONE, SRC_KEYS, SRC_STICK, SRC_TAP, SRC_PAD = 16 };
 static bool Mine(int src) {
   const uint32_t now = SDL_GetTicks();
   if (M.by != SRC_NONE && M.by != src && now - M.by_t < 250) return false;
@@ -334,7 +340,7 @@ static bool Mine(int src) {
 }
 
 enum { MAIN_PICTURE, MAIN_WIDE, MAIN_ACCESS, MAIN_VOLUME, MAIN_CONTROLS, MAIN_GAME, MAIN_STATES, MAIN_RESET, MAIN_RESUME, MAIN_QUIT, MAIN_N };
-enum { PIC_DISPLAY, PIC_SIZE, PIC_SMOOTH, PIC_VSYNC, PIC_BLEND, PIC_SPRITES, PIC_FPS, PIC_CRT, PIC_BACK, PIC_N };
+enum { PIC_DISPLAY, PIC_SIZE, PIC_SMOOTH, PIC_VSYNC, PIC_BLEND, PIC_SPRITES, PIC_FPS, PIC_CRT, PIC_START, PIC_BACK, PIC_N };
 enum { STA_SLOT, STA_SAVE, STA_LOAD, STA_BACK, STA_N };
 enum { CTL_KEYS, CTL_PAD, CTL_DEAD, CTL_OK, CTL_BACK, CTL_N };
 
@@ -347,7 +353,17 @@ static int MainId(int row) {
   return MAIN_RESUME;
 }
 static int MainCount(void) { int n = 0; for (int id = 0; id < MAIN_N; id++) n += MainHas(id); return n; }
-static int PicId(int row) { return !G->crt && row >= PIC_CRT ? row + 1 : row; }
+static int PicHas(int id) {
+#ifdef __ANDROID__
+  if (id == PIC_SIZE) return 0;              /* a phone has no windows */
+#endif
+  return id == PIC_CRT ? G->crt : id == PIC_START ? G->start_screen : 1;
+}
+static int PicCount(void) { int n = 0; for (int id = 0; id < PIC_N; id++) n += PicHas(id) != 0; return n; }
+static int PicId(int row) {
+  for (int id = 0; id < PIC_N; id++) if (PicHas(id) && row-- == 0) return id;
+  return PIC_BACK;
+}
 
 static const QmItem *ItemAt(int row) {   /* the game's row, or NULL */
   if (M.scr == SCR_WIDE && row >= 1 && row <= G->n_wide_items) return &G->wide_items[row - 1];
@@ -358,7 +374,7 @@ static const QmItem *ItemAt(int row) {   /* the game's row, or NULL */
 static int RowCount(void) {
   switch (M.scr) {
   case SCR_MAIN: return MainCount();
-  case SCR_PICTURE: return PIC_N - !G->crt;
+  case SCR_PICTURE: return PicCount();
   case SCR_CRT: return 8;
   case SCR_WIDE: return G->n_wide_items + 2;
   case SCR_CONTROLS: return CTL_N;
@@ -380,7 +396,7 @@ static void Enter(int scr) {
 
 void Qm_Open(void) {
   if (!G) return;
-  Load();
+  (void)Qm_AcceptRight();
   memset(&M, 0, sizeof M);
   M.open = 1;
   M.open_t = SDL_GetTicks();
@@ -451,7 +467,7 @@ static void Adjust(int d) {
       g_dzset = ConfigPlayerDeadzone(0);
       Qm_Save();
     }
-    else if (r == CTL_OK) { snes_ovl_accept_right = !snes_ovl_accept_right; Qm_Save(); }
+    else if (r == CTL_OK) { UiButtons_Set(snes_ovl_accept_right); snes_ovl_accept_right = !UiButtons_LowerAccepts(); }
     break;
   case SCR_STATES: if (r == STA_SLOT) { g_slot = (g_slot + d + kSlots) % kSlots; g_note = NULL; } break;
   case SCR_PICTURE:
@@ -464,6 +480,7 @@ static void Adjust(int d) {
     case PIC_SPRITES: snesrecomp_set_no_sprite_limits(!snesrecomp_get_no_sprite_limits()); break;
     case PIC_FPS: g_fps = !snes_osd_fps_visible(); snes_osd_set_fps_visible(g_fps); Qm_Save(); break;
     case PIC_CRT: CrtToggle(); break;
+    case PIC_START: UiButtons_SetSkipStart(!UiButtons_SkipStart()); break;
     default: break;
     }
     break;
@@ -641,9 +658,36 @@ static void StickMoved(int32_t who, bool vertical, int v) {
   }
 }
 
+/* A finger or the mouse on the menu, in the menu's own dots (256 x 224), from Quintet Enhanced Recomp: the row under it is chosen
+ * and acts at once. On a value the left half goes back, the right half on; on the volume it sets the slider there. */
+static void Tap(int x, int y) {
+  int at = -1, best = 9;
+  if (M.capture >= 0) { M.capture = -1; return; }
+  if (x < 6 || x > 250) return;
+  for (int i = 0; i < 32; i++)
+    if (M.row_y[i] && abs(y - M.row_y[i] - 4) < best) { best = abs(y - M.row_y[i] - 4); at = i; }
+  if (at < 0 || at >= RowCount() || !Selectable(at) || !Mine(SRC_TAP)) return;
+  if (at != M.sel[M.scr]) { M.sel[M.scr] = at; M.armed = 0; g_note = NULL; }
+  if (M.scr == SCR_MAIN && MainId(at) == MAIN_VOLUME) {
+    if (x >= 122) snesrecomp_set_volume(Clampi((x - 128) * 100 / 62 / 5 * 5, 0, 100));
+    return;
+  }
+  const QmItem *it = ItemAt(at);
+  const int slot = M.scr == SCR_STATES && at == STA_SLOT, pic = M.scr == SCR_PICTURE ? PicId(at) : -1;
+  const int steps = slot || OnScale() || (it && it->kind == kQm_Choice) || pic == PIC_SIZE || pic == PIC_VSYNC || (M.scr == SCR_WIDE && at == 0);
+  if (steps && (slot ? x < 88 : x < 204)) {
+    if (x >= (slot ? 60 : 130)) Adjust(-1);           /* on the row's name: only choose it */
+  } else Activate();
+}
+
 void Qm_Event(const SDL_Event *ev, int pad_button) {
   if (!M.open) return;
   switch (ev->type) {
+  case SDL_MOUSEBUTTONDOWN: {
+    int x, y;
+    if (ev->button.button == SDL_BUTTON_LEFT && SDL_GetTicks() - M.open_t > 250 && snesrecomp_menu_point((int)ev->button.x, (int)ev->button.y, &x, &y)) Tap(x, y);
+    break;
+  }
   case SDL_KEYDOWN: {
     const int key = SNESRECOMP_SDL_EVENT_KEY(*ev), repeat = SNESRECOMP_SDL_EVENT_REPEAT(*ev);
 #if SNESRECOMP_SDL3
@@ -733,6 +777,7 @@ static void TextC(int y, const char *s, uint32_t c) { s = Tr(s); Text((LW - Len(
 static void TextR(int y, const char *s, uint32_t c) { Text(240 - Len(s) * 8, y, s, c); }
 
 static void Frame(void) {
+  memset(M.row_y, 0, sizeof M.row_y);
   Fill(4, 8, 248, 208, C_BG);
   for (int y = 10; y < 214; y += 2) Fill(6, y, 244, 1, C_STRIPE);
   Box(4, 8, 248, 208, C_EDGE);
@@ -743,6 +788,7 @@ static void Frame(void) {
 }
 static void RowAt(int i, int y, const char *label, uint32_t c) {
   const int sel = M.sel[M.scr] == i;
+  if (i >= 0 && i < 32) M.row_y[i] = y;
   if (sel) {
     Fill(8, y - 2, 240, 12, C_BG2);
     for (int j = 0; j < 7; j++)
@@ -769,7 +815,11 @@ static void Footer(const char *help) {
   if (M.armed) TextC(178, "PRESS AGAIN TO CONFIRM", C_RED);
   else if (M.restart_note && (!help || !help[0])) TextC(178, "COUNTS FROM THE NEXT START ON", C_GOLD);
   else if (help) TextC(178, help, C_GOLD);
+#ifdef __ANDROID__
+  TextC(189, "TAP A LINE, OR USE THE BUTTONS", C_DIM);
+#else
   TextC(189, "UP/DOWN MOVE  LEFT/RIGHT SET", C_DIM);
+#endif
   TextC(199, snes_ovl_accept_right ? "B/CIRCLE OK  A/CROSS BACK" : "A/CROSS OK  B/CIRCLE BACK", C_DIM);
 }
 static void More(int y) { TextR(y, ">>", C_BLUE); }
@@ -809,16 +859,16 @@ static void DrawMain(void) {
     const int y = 33 + 15 * r, i = MainId(r);
     RowAt(r, y, name[i], C_LIGHT);
     if (i == MAIN_VOLUME) Slider(y, g_config.volume, s == r);
-    else if (i == MAIN_PICTURE || i == MAIN_WIDE || i == MAIN_ACCESS || i == MAIN_CONTROLS || i == MAIN_GAME) More(y);
+    else if (i == MAIN_PICTURE || i == MAIN_WIDE || i == MAIN_ACCESS || i == MAIN_CONTROLS || i == MAIN_GAME || i == MAIN_STATES) More(y);
   }
   Footer(help[MainId(s)]);
 }
 
 static void DrawPicture(void) {
   static const char *const kVsync[3] = { "OFF", "ON", "ADAPTIVE" };
-  static const char *const name[PIC_N] = { "DISPLAY", "WINDOW SIZE", "SMOOTHING", "VSYNC", "FRAME BLEND", "SPRITE LIMIT", "FPS COUNTER", "CRT FILTER", "BACK" };
+  static const char *const name[PIC_N] = { "DISPLAY", "WINDOW SIZE", "SMOOTHING", "VSYNC", "FRAME BLEND", "SPRITE LIMIT", "FPS COUNTER", "CRT FILTER", "START SCREEN", "BACK" };
   static const char *const help[PIC_N] = { "WINDOW OR FULL SCREEN", "ONLY COUNTS IN A WINDOW", "SOFT PIXELS INSTEAD OF SHARP",
-    "NO TORN PICTURES", "MIXES PICTURES, LESS FLICKER", "REMOVED: NO SPRITE FLICKER", "SHOW PICTURES PER SECOND", "OK OPENS ITS OPTIONS", "" };
+    "NO TORN PICTURES", "MIXES PICTURES, LESS FLICKER", "REMOVED: NO SPRITE FLICKER", "SHOW PICTURES PER SECOND", "OK OPENS ITS OPTIONS", "WITH THE ROM, PLAY AND EXIT", "" };
   const int s = PicId(M.sel[SCR_PICTURE]), full = snesrecomp_get_fullscreen();
   int ww = 0, wh = 0;
   char b[48];
@@ -839,6 +889,7 @@ static void DrawPicture(void) {
     case PIC_SPRITES: Choice(y, snesrecomp_get_no_sprite_limits() ? "REMOVED" : "ORIGINAL", s == i, C_BLUE); break;
     case PIC_FPS: Toggle(y, snes_osd_fps_visible(), s == i); break;
     case PIC_CRT: { const char *t = CrtText(&c); Choice(y, t, s == i, c); break; }
+    case PIC_START: Choice(y, UiButtons_SkipStart() ? "SKIPPED" : "SHOWN", s == i, C_BLUE); break;
     default: break;
     }
   }

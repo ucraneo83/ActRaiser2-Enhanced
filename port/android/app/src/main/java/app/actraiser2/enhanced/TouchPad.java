@@ -9,7 +9,10 @@ import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 
-/** SNES buttons on the screen, for playing without a controller. Hidden in the launcher and while one is connected. */
+import org.libsdl.app.SDLActivity;
+
+/** SNES buttons on the screen, for playing without a controller. Hidden in the start screen and while one is connected.
+ *  In the settings menu a touch beside the buttons goes on to the menu, whose lines can be tapped (after Quintet Recomp). */
 @SuppressLint("ViewConstructor")
 final class TouchPad extends View {
     private static final int B = PadLayout.B, START = PadLayout.START, UP = PadLayout.UP, DOWN = PadLayout.DOWN,
@@ -21,7 +24,7 @@ final class TouchPad extends View {
     private final Runnable watch = this::watch;
     private PadLayout place = new PadLayout(1, 1);
     private int held, spent, mode;
-    private boolean wanted;
+    private boolean wanted, tapping;
 
     TouchPad(Context context) {
         super(context);
@@ -88,9 +91,21 @@ final class TouchPad extends View {
     @SuppressLint("ClickableViewAccessibility")
     @Override
     public boolean onTouchEvent(MotionEvent e) {
-        if (!wanted) return false;                            // the launcher gets the touch
+        if (!wanted) return false;                            // the program gets the touch itself
         int action = e.getActionMasked(), now = 0;
-        if (action != MotionEvent.ACTION_UP && action != MotionEvent.ACTION_CANCEL)
+        boolean end = action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL;
+        if (action == MotionEvent.ACTION_DOWN) {
+            tapping = mode == 2 && place.at(e.getX(), e.getY()) == 0 && Math.hypot(e.getX() - place.padX, e.getY() - place.padY) > place.padR;
+            if (tapping) SDLActivity.onNativeMouse(MotionEvent.BUTTON_PRIMARY, MotionEvent.ACTION_DOWN, e.getX(), e.getY(), false);
+        }
+        if (tapping) {
+            if (end) {
+                SDLActivity.onNativeMouse(0, MotionEvent.ACTION_UP, e.getX(), e.getY(), false);
+                tapping = false;
+            }
+            return true;
+        }
+        if (!end)
             for (int i = 0; i < e.getPointerCount(); i++)
                 if (action != MotionEvent.ACTION_POINTER_UP || i != e.getActionIndex()) now |= place.at(e.getX(i), e.getY(i));
         spent = action == MotionEvent.ACTION_DOWN ? 0 : spent & now;

@@ -2,7 +2,7 @@ package app.actraiser2.enhanced;
 
 /** Where the buttons on the screen are, for any size of it. Nothing of Android in here: tools/test_pad_layout.sh checks it on a PC.
  *
- *  Sideways the buttons lie at both ends, over the edges of the picture. Upright (since build 12; before, they were far too large
+ *  Sideways the buttons lie at both ends, SELECT under L and START under R. Upright (since build 12; before, they were far too large
  *  and lay on top of each other) the picture stands at the top and all buttons below it: PictureTop in src/main.c puts it there
  *  by the same numbers, TOP and SHAPE.
  *
@@ -45,9 +45,8 @@ final class PadLayout {
             four(w - .29f * u, .67f * u, .17f * u, .085f * u);
             put(4, .16f * u, .20f * u, .075f * u);
             put(5, w - .16f * u, .20f * u, .075f * u);
-            float side = Math.max(w / 2f - .62f * u, .07f * u);               // closer together on a squarer screen
-            put(6, w / 2f - side, .93f * u, .055f * u);
-            put(7, w / 2f + side, .93f * u, .055f * u);
+            put(6, .16f * u, .36f * u, .055f * u);                            // under L and R, beside the picture: at the bottom
+            put(7, w - .16f * u, .36f * u, .055f * u);                        // they lay on it (the user, 2026-12-30)
             put(8, .10f * u, .06f * u, .050f * u);
             return;
         }

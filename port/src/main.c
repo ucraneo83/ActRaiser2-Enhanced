@@ -30,6 +30,7 @@
 #include "god_mode.h"
 #include "smooth_crouch.h"
 #include "quintet_menu.h"
+#include "start_screen.h"
 #include "widescreen.h"
 #include "game_rtl.h"
 #include "snesrecomp_rom_identity.h"  /* generated from rom_identity.txt */
@@ -137,6 +138,21 @@ static void MenuFrame(const SnesDesktopHostFrameStats *stats) {
     AndroidGlue_Frame();
 #endif
 }
+/* Our own start screen, shared with Quintet Enhanced Recomp, in place of recomp-ui's launcher. */
+static const StartGame *Start(void) {
+    static StartGame g = { .title = "ACTRAISER 2", .version = "BUILD " AR2_BUILD, .rom_name = "ActRaiser 2 (USA)",
+                           .rom_crc = ROM_ZIP_WANTED_CRC, .label = 0x420084, .stripe = 0xAD0000 };      /* no save file: the game has passwords */
+    g.palette = kMenuGame.palette;
+    (void)Qm_AcceptRight();                 /* takes over what an older build kept elsewhere */
+    return &g;
+}
+static int StartSkipped(const char *known) { return StartScreen_Skipped(Start(), known); }
+static int StartShow(const char *known, char *rom, size_t cap) {
+    const int act = StartScreen_Run(Start(), known, rom, cap);
+    (void)Qm_AcceptRight();
+    return act;
+}
+
 static void Forget(void) {
     ReducedFlashingForget();
     GodMode_Forget();
@@ -176,6 +192,8 @@ SnesDesktopHostGame g_game_host = {
     .menu_event          = Qm_Event,
     .menu_panel          = Qm_Panel,
     .menu_accept_right   = Qm_AcceptRight,
+    .start_screen        = StartShow,
+    .start_skipped       = StartSkipped,
 #ifdef __ANDROID__
     .compute_viewport    = PictureTop,
 #endif

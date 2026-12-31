@@ -23,9 +23,7 @@ for A in $ABIS; do
   nice -n 15 ninja -C "$B" -j2 Actraiser2SNESRecomp > "$L/bld-$A.log" 2>&1 \
     || { grep -m20 -A3 -E "error:|undefined symbol|FAILED" "$L/bld-$A.log"; exit 1; }
   mkdir -p "$J/jniLibs/$A"
-  for f in libmain.so libSDL2.so; do
-    "$BIN/llvm-strip" --strip-unneeded -o "$J/jniLibs/$A/$f" "$(find "$B" -name "$f" -type f | head -1)"
-  done
+  "$BIN/llvm-strip" --strip-unneeded -o "$J/jniLibs/$A/libmain.so" "$(find "$B" -name libmain.so -type f | head -1)"
   "$BIN/llvm-nm" -D --defined-only "$J/jniLibs/$A/libmain.so" | grep " T SDL_main$" > /dev/null || { echo "no SDL_main"; exit 1; }
 done
 # The same launcher files and accessibility package as the Steam Deck build.

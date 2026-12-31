@@ -1,5 +1,5 @@
 #!/bin/bash
-# Start the app in the shared Android emulator and take pictures: start window, game upright, game sideways. Needs a ticket and 4 GB
+# Start the app in the shared Android emulator and take pictures: start screen with the file chooser, game upright, game sideways, every page. Needs a ticket and 4 GB
 # of free memory on Windows; one emulator at a time. WSL:  bash test_android.sh X86_64.apk ROM.sfc NEW_DIR
 set -eo pipefail
 APK=$1 ROM=$2 OUT=$3; T=$(cd "$(dirname "$0")" && pwd); I=app.actraiser2.enhanced
@@ -18,31 +18,37 @@ closed() { cmp -s "$OUT/$1.png" "$OUT/$2.png" && { echo "NOT AS WANTED: MENU did
 # not to be seen. The switch is read when an app starts.
 sleep 8; a wait-for-device; a shell setprop debug.hwui.drawing_enabled 1; echo "app views are drawn: $(a shell getprop debug.hwui.drawing_enabled | tr -d '\r')"
 a uninstall $I > /dev/null 2>&1 || true; a install "$APK" | tail -1; a logcat -c -b all || true
-a shell am start -W -n $I/.ActRaiser2Activity | grep -i "status\|TotalTime"; sleep 20; alive "start window"
-bash "$T/emulator.sh" shot "$OUT/1-start.png"
-a shell am force-stop $I
-F=/data/data/$I/files; U=$(a shell stat -c %u $F | tr -d '\r')
-a shell mkdir -p $F/roms; a push "$ROM" "$F/roms/ActRaiser 2 (USA).sfc" | tail -1; printf "%s" "$F/roms/ActRaiser 2 (USA).sfc" > "$OUT/rom.cfg"; a push "$OUT/rom.cfg" $F/rom.cfg | tail -1    # as the file picker leaves it
-a shell chown -R "$U:$U" $F/roms $F/rom.cfg; a shell restorecon -R $F/roms $F/rom.cfg
-a shell am start -W -n $I/.ActRaiser2Activity > /dev/null; sleep 15; alive "start window with the game"
-bash "$T/emulator.sh" shot "$OUT/2-with-game.png"
-# PLAY at the lower right (2340 x 1080 sideways): a finger that stays a moment, as a player's does; then other ways.
-play() { bash "$T/emulator.sh" shot "$OUT/now.png"; ! cmp -s "$OUT/now.png" "$OUT/2-with-game.png"; }
-for how in "swipe 2107 970 2109 971 250" "swipe 2107 970 2109 971 600" "tap 2107 970" "keyevent --longpress KEYCODE_ENTER" "keyevent KEYCODE_BUTTON_START"; do
-  a shell input $how; sleep 6; play && { echo "PLAY by: $how"; break; }
-done
-play || { echo "NOT AS WANTED: still in the start window"; exit 1; }
-rm "$OUT/now.png"; sleep 15; alive "after PLAY"
+# This Android has no file chooser: a small app of Quintet's tests answers with the file named in its next.txt.
+FAKE=${FAKE:-$HOME/quintet/android/fake/fake.apk}; a uninstall t.fake > /dev/null 2>&1 || true; a install "$FAKE" | tail -1; Q=/sdcard/Android/data/t.fake/files
+Z=$(mktemp -d); trap 'rm -rf "$Z"; bash "$T/emulator.sh" stop || true' EXIT; mkdir -p "$Z/in/folder"; (cd "$Z"; python3 -I "$T/rom_test_files.py" "$(realpath "$ROM")")
+U=$(a shell stat -c %u /data/data/t.fake | tr -d '\r'); a shell mkdir -p $Q; for f in "changed.sfc" "zip others first.zip"; do a push "$Z/$f" "$Q/$f" | tail -1; done
+next() { printf '%s\n' "$1" > "$Z/next.txt"; a push "$Z/next.txt" $Q/next.txt > /dev/null; a shell chown -R $U /data/media/0/Android/data/t.fake; a shell chmod -R a+rX /data/media/0/Android/data/t.fake; }
 shot() { bash "$T/emulator.sh" shot "$OUT/$1.png"; }
+a shell am start -W -n $I/.ActRaiser2Activity | grep -i "status\|TotalTime"; sleep 12; alive "start screen"; turn 1; shot 1-start
+# 2340 x 1080 sideways: the lines are 154 dots apart at the right (start_screen.c, Side). CHOOSE ROM: nothing, a wrong file, the zip.
+line() { a shell input tap 1742 $((154 * $1 + 154)); sleep "${2:-5}"; }
+next -; line 1; shot 1-nothing-chosen; next "changed.sfc"; line 1; shot 1-wrong-file; next "zip others first.zip"; line 1; shot 2-with-game; alive "after choosing"
+cmp -s "$OUT/1-start.png" "$OUT/1-wrong-file.png" && { echo "NOT AS WANTED: the wrong file is not named"; BAD=1; } || true
+turn 0; shot 2-with-game-upright; turn 1
+F=/data/data/$I/files; echo "the ROM kept by the app: $(a shell ls -l $F/roms | tail -1 | tr -d '\r')"
+[ -z "$(a shell ls $F/picked.tmp 2>/dev/null)" ] || { echo "NOT AS WANTED: picked.tmp is left behind"; BAD=1; }
+a shell am force-stop $I; a shell am start -W -n $I/.ActRaiser2Activity > /dev/null; sleep 10; shot 2-next-start; alive "next start"
+line 0 1; for n in 01 02 03 04 05 06 07 08 09 10 11 12 13 14; do shot "2-hint-$n"; sleep 1; done          # the emulator is slow: one of them has the hint
+cmp -s "$OUT/2-hint-14.png" "$OUT/2-next-start.png" && { echo "NOT AS WANTED: still in the start screen"; exit 1; }
+alive "after PLAY"
 # Several pictures each way: the opening is dark between its scenes. The places are PadLayout's for 1080 x 2340 and 2340 x 1080.
 turn 0; for n in a b c; do shot "3-upright-$n"; sleep 4; done; alive upright
 touch 540 1237; shot 3-upright-menu; touch 540 1237; shot 3-upright-menu-closed; closed 3-upright-menu 3-upright-menu-closed; alive "menu upright"
-turn 1; for n in a b; do shot "4-sideways-$n"; sleep 3; done; alive sideways
+turn 1; for n in a b c d e f; do shot "4-sideways-$n"; sleep 3; done; alive sideways
 # Every page by touch. With the menu open the buttons lie elsewhere (PadLayout, menu): MENU 225 108, A 2115 540, B 2115 770, down 225 839.
 tap() { a shell input swipe "$1" "$2" "$1" "$2" 120; sleep .7; }
 A() { tap 2115 540; }; B() { tap 2115 770; }; D() { tap 225 839; }
 touch 108 65; shot 6-settings; A; shot 6-picture; B; D; A; shot 6-accessibility; B; D; D; A; shot 6-controls; D; A; shot 6-controller; B; B
 D; A; shot 6-gameoptions; B; D; A; shot 6-savestates; A; sleep 1; shot 6-savestates2; B; alive "all pages"
-touch 225 108; shot 4-sideways-menu-closed; closed 6-settings 4-sideways-menu-closed; touch 1670 1004; sleep 3; shot 5-after-start; alive "START by touch"
+# The same with a finger on the lines: PICTURE (its dot 60, 37), START SCREEN (dot 230, 127) twice, BACK (60, 142).
+dot() { a shell input tap $((450 + $1 * 5625 / 1000)) $(($2 * 4821 / 1000)); sleep 1; }
+dot 60 37; shot 7-tap-picture; dot 230 127; shot 7-tap-skipped; dot 230 127; dot 60 142; shot 7-tap-back
+for n in picture skipped; do cmp -s "$OUT/7-tap-$n.png" "$OUT/7-tap-back.png" && { echo "NOT AS WANTED: a tap did nothing ($n)"; BAD=1; } || true; done
+touch 225 108; shot 4-sideways-menu-closed; closed 6-settings 4-sideways-menu-closed; touch 2167 389; sleep 3; shot 5-after-start; alive "START by touch"
 a logcat -d -s SDL:* AndroidRuntime:E DEBUG:F ActRaiser2:* > "$OUT/log.txt" || true; [ -z "$BAD" ] || exit 1
 echo "look at the pictures in $OUT"

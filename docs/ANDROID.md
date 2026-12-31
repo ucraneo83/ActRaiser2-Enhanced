@@ -20,8 +20,8 @@ Build 3 is withdrawn: see "Controllers".
 
 ## What we wrote
 
-- `port/android/`: the app. `ActRaiser2Activity.java` unpacks the launcher's files, copies the ROM the player chooses into
-  the app's own folder and starts the program; `TouchPad.java` draws SNES buttons on the screen while no controller is
+- `port/android/`: the app. `ActRaiser2Activity.java` unpacks the program's files, copies the file the player chooses into
+  the app's own folder, where the start screen checks it, and starts the program; `TouchPad.java` draws SNES buttons on the screen while no controller is
   connected. The phone's Back button opens the settings menu. The app asks for no permissions.
 - `port/src/android_glue.c`: file picker, buttons, and the state kept while the app is in the background
   (`background.state`, loaded once at the next start if Android closed the app). The program's messages go to
@@ -36,7 +36,7 @@ Build 3 is withdrawn: see "Controllers".
 |---|---|---|
 | 1 | Compile the program as `libmain.so` for arm64 (phones) and x86_64 (emulator), with SDL2 | links without errors |
 | 2 | App: data folder in the app's private storage; launcher pictures, fonts and mods unpacked from the APK at first start | the launcher opens |
-| 3 | Choose the ROM with Android's file picker, as it is or **inside a zip file** (user, 2026-12-29: "All android apks shpuld support zip files like quintet"), found by checksum; copy it into private storage | a wrong file is refused, the right one starts. The search passes `tools/test_rom_file.sh` on a PC (13 cases, 2026-12-29); in the app from build 5 |
+| 3 | Choose the ROM with Android's file picker, as it is or **inside a zip file** (user, 2026-12-29: "All android apks shpuld support zip files like quintet"), found by checksum; copy it into private storage | a wrong file is refused, the right one starts. In the app from build 5; since build 14 the shared start screen looks into the file (`tools/test_rom_zip.sh`, `tools/test_start_screen.sh`) |
 | 4 | Into the background: pause, silence, save battery RAM and a state; continue on return, also after Android closed the app | tested by script in an emulator, or stated as not tested |
 | 5 | Controller works at once, in the game and in the menus; all 12 game buttons can be remapped (CONTROLS), saved at once. **Required** (user, 2026-12-29); on-screen buttons are an extra | see "Controllers" |
 | 6 | GOD MODE and reduced flashing in GAME OPTIONS, off by default; correct picture shape | same menu as on PC |

@@ -3,7 +3,10 @@ Build @BUILD@, @DATE@. File: ActRaiser2-Android.apk (CRC32 @APK@)
 
 Earlier builds ran well on a real Android device (speed, controller; tried by the maintainer). This build was checked on a PC only.
 
-New in this build: the setting SMOOTH CROUCH SLASH in GAME OPTIONS, off by default. In the original game the hero stands up for
+New in this build: a new start screen, the same as on Windows and the Steam Deck: PLAY, CHOOSE ROM, EXIT GAME, skip it next time,
+and which button means OK. PICTURE > START SCREEN in the settings menu brings it back. The ROM of the builds before is found again.
+Held sideways, SELECT is now under L and START under R, beside the picture. The lines of the settings menu can be tapped.
+New in build 13: the setting SMOOTH CROUCH SLASH in GAME OPTIONS, off by default. In the original game the hero stands up for
 one frame after a slash made while crouching; with the setting he is shown crouching there. Only the picture changes, not the
 game. Left stick: a direction holds until the stick has clearly left it. SAVE STATES is now a page of the
 settings menu, with picture and date; chosen with a controller it closed again at once before. CONTROLS > MENU ACCEPTS: which
@@ -27,14 +30,14 @@ What you need
 
 Install and start
   1. Open ActRaiser2-Android.apk on the phone and allow the installation when Android asks.
-  2. In the launcher, choose your ROM file or the zip it is in. The app keeps its own copy, so this is needed only once.
-  3. Play. The app asks for no permissions and does not use the internet.
+  2. Touch CHOOSE ROM and choose your ROM file or the zip it is in. The app keeps its own copy, so this is needed only once.
+  3. Touch PLAY. The app asks for no permissions and does not use the internet.
 
 Controls
   - A controller works at once. Select + L3, or Select and Start held for a second, opens the
     settings menu. Every game button can be changed there, under CONTROLS, and is kept.
   - Without a controller, SNES buttons are shown on the screen. MENU, or the phone's Back button, opens the settings.
-    In the menu: the arrows move, B chooses, A goes back.
+    In the menu: the arrows move, A chooses, B goes back; or tap a line.
 
 In the settings menu, both off at first
   - GAME OPTIONS > GOD MODE: for testing, no damage or death.
