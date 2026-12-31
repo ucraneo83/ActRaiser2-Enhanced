@@ -4,7 +4,8 @@
  * Part of ActRaiser 2 Enhanced; PolyForm Noncommercial 1.0.0. The width rule and the way of clearing unused columns follow
  * Quintet Enhanced Recomp (iog_widescreen.c, main.c).
  *
- * Layer 1 at the sides comes from the game's own room map, layers 2 and 3 are as the hardware has them. Enemies and
+ * Layers 1 and 2 at the sides come from the game's own room maps, or from the hardware's where a far background repeats; rain, mist and water
+ * on layer 3 go on, words do not. Enemies and
  * objects at the sides are drawn by this file, from the game's list of objects: the game itself goes on treating them as
  * outside the picture, so they wake where they always did and the game plays the same in both shapes. */
 #include "widescreen.h"
@@ -27,15 +28,22 @@
 
 /* The game's own description of the room, one word each for layer 1 and layer 2 (+2). */
 enum {
+    kRoomNow = 0x051A,
     kCameraX = 0x0538, kCameraY = 0x053C,
     kWidth = 0x0550,       /* in dots */
     kCols = 0x055C, kRows = 0x0560,                    /* in blocks of 16 x 16 dots */
     kMap = 0x0564,         /* address of the map in bank $7E: one block number each, row by row ($8000, $C000) */
     kBlocks = 0x056C,      /* address of 256 blocks of 2 x 2 tiles: four map words each, row by row ($2000, $2800) */
     kStatusRows = 48,      /* the numbers at the top, on layer 3: they stay whole, in the middle */
+    kBias = 128,           /* tiles added to the places given to the shadow map, which knows none below 0; a full turn of the hardware's map */
+    kTextBg3 = 0x68,       /* $2109 of the map with the numbers (rows 1 to 4) and the words of a scene (20 to 25); water fills rows 28 to 31. Mist is on another */
     kStageBg1 = 0x71,      /* $2107 in every stage: map at $7000, 64 x 32 tiles; the world map, title and password have $70 */
 };
 static struct { int cols, rows, on; unsigned map, blocks; } s_room[2];
+
+/* Rooms whose far background is one picture, no wider than the original screen, and does not repeat: the Earth behind the last fight of the
+ * Palace (two rooms) and its red twin in Death Heim, and the body of the last enemy. The original shape there. */
+static int OnePicture(unsigned room) { return room == 69 || room == 70 || room == 86 || room == 87; }
 
 static unsigned Word(unsigned a) { return g_snes->ram[a] | g_snes->ram[a + 1] << 8; }
 static int Clamp(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
@@ -64,8 +72,11 @@ int Widescreen_WindowBaseWidth(int frame_w) {
 /* The map word of a tile of a layer; 0: outside its map. Layer 2, the far background, repeats. */
 static int RoomTile(int layer, int tx, int ty, uint16_t *entry) {
     int bx = tx >> 1, by = ty >> 1;
-    if (tx < 0 || ty < 0) return 0;
-    if (layer) { bx %= s_room[layer].cols; by %= s_room[layer].rows; }
+    if (layer) {
+        const int cols = s_room[layer].cols, rows = s_room[layer].rows;
+        bx = (bx % cols + cols) % cols;
+        by = (by % rows + rows) % rows;
+    } else if (tx < 0 || ty < 0) return 0;
     if (bx >= s_room[layer].cols || by >= s_room[layer].rows) return 0;
     const unsigned at = s_room[layer].map + (unsigned)by * (unsigned)s_room[layer].cols + (unsigned)bx;
     *entry = (uint16_t)Word(s_room[layer].blocks + g_snes->ram[at & 0xFFFF] * 8u + (ty & 1) * 4u + (tx & 1) * 2u);
@@ -74,7 +85,7 @@ static int RoomTile(int layer, int tx, int ty, uint16_t *entry) {
 
 static WsShadowSource Provide(void *context, uint32_t tx, uint32_t ty, uint16_t *entry) {
     if (tx > 0xFFFF || ty > 0xFFFF) return kWsShadowMiss;
-    return RoomTile((int)(intptr_t)context, (int)tx, (int)ty, entry) ? kWsShadowExact : kWsShadowMiss;
+    return RoomTile((int)(intptr_t)context, (int)tx - kBias, (int)ty - kBias, entry) ? kWsShadowExact : kWsShadowMiss;
 }
 
 /* Is the picture this room? Scenes that draw their own tiles, and pictures while a room is being loaded, are not. */
@@ -94,7 +105,8 @@ static int PictureIsRoom(int layer, int cx, int cy) {
 /* The camera of the picture about to be drawn. Memory may already hold the next one: the low bits come from the scroll
  * register, memory gives the rest. */
 static int Shown(unsigned address, unsigned scroll) {
-    const int near_to = (int)Word(address), d = (int)((scroll - (unsigned)near_to) & 0x3FF);
+    const int near_to = (int16_t)Word(address),      /* -1 and less when the ground shakes (Almetha) */
+              d = (int)((scroll - (unsigned)near_to) & 0x3FF);
     return near_to + (d >= 512 ? d - 1024 : d);
 }
 
@@ -232,11 +244,13 @@ void Widescreen_BeginSimFrame(unsigned number) {
     (void)number;
     if (!g_ppu || !g_snes || !g_ppu->extraLeftRight) { Widescreen_Forget(); return; }
     if (log < 0) log = getenv("AR2_WIDE_LOG") != NULL;
-    if (anchor < 0) anchor = getenv("AR2_WIDE_ANCHOR") != NULL;   /* trial: slide the view at a room's edge, no black side */
+    /* At a room's end the view stops against it and the other side gets the width (user, 2026-12-31): no black side. AR2_WIDE_CENTRE: for
+     * tests, the original 256 columns always in the middle. */
+    if (anchor < 0) anchor = getenv("AR2_WIDE_CENTRE") == NULL;
     const int budget = g_ppu->extraLeftRight;
     /* The camera may be held in a part of the room; the map beside it is still the place beside it. */
     const int width = (int)Word(kWidth);
-    const int stage = (g_ppu->bgmode & 7) == 1 && g_ppu->bgXsc[0] == kStageBg1 && width >= 256;
+    const int stage = (g_ppu->bgmode & 7) == 1 && g_ppu->bgXsc[0] == kStageBg1 && width >= 256 && !OnePicture(Word(kRoomNow));
     int x[2], y[2], again = 0;
     for (int i = 0; i < 2; i++) {
         const int cols = (int)Word(kCols + i * 2), rows = (int)Word(kRows + i * 2), was = s_room[i].on;
@@ -246,7 +260,9 @@ void Widescreen_BeginSimFrame(unsigned number) {
         x[i] = Shown(kCameraX + i * 2, g_ppu->hScroll[i]);
         y[i] = Shown(kCameraY + i * 2, g_ppu->vScroll[i]);
         if (stage && cols > 0 && rows > 0 && map >= 0x2000 && blocks >= 0x2000 && map + (unsigned)(cols * rows) <= 0x10000 &&
-            (i == 0 || (s_room[0].on && !(g_ppu->bgXsc[1] & 2)))) {
+            (i == 0 || (s_room[0].on && (g_ppu->bgXsc[1] & 3) == 1))) {
+            /* A far background whose hardware map is one screen wide repeats by itself at the sides; the room's map holds leftovers beyond
+             * that screen (Death Field). */
             s_room[i].cols = cols; s_room[i].rows = rows; s_room[i].map = map; s_room[i].blocks = blocks;
             s_room[i].on = x[i] >= -16 && y[i] >= -16 && (i || x[i] + 256 <= cols * 16 + 16) && PictureIsRoom(i, x[i], y[i]);
         }
@@ -255,8 +271,7 @@ void Widescreen_BeginSimFrame(unsigned number) {
     if (again) WsShadowReset();       /* forgets both layers, so before they are set */
     for (int i = 0; i < 2; i++) {
         if (!s_room[i].on) continue;
-        /* The keys of the map cannot be below 0; a picture shaken over the edge has no side there anyway. */
-        WsShadowSetWorld(i, (uint32_t)(x[i] < 0 ? 0 : x[i]), (uint32_t)(y[i] < 0 ? 0 : y[i]));
+        WsShadowSetWorld(i, (uint32_t)(x[i] + kBias * 8), (uint32_t)(y[i] + kBias * 8));
         WsShadowSetScroll(i, g_ppu->hScroll[i], g_ppu->vScroll[i]);
         WsShadowSetWorldProvider(i, Provide, (void *)(intptr_t)i, false);
     }
@@ -277,6 +292,7 @@ void Widescreen_BeginSimFrame(unsigned number) {
     PpuSetWidescreenViewAnchor(g_ppu, anchor && on);
     PpuSetExtraSideSpace(g_ppu, left, right, 0);
     PpuSetWidescreenBg3Widen(g_ppu, on ? kStatusRows : 0);       /* mist and rain on layer 3; it repeats every 256 dots */
+    PpuSetWidescreenBg3TextMap(g_ppu, on ? kTextBg3 : 0);
     const int objects = on ? SideObjects(left, right) : 0;
     PpuSetExtraObjects(g_ppu, s_objects, (size_t)objects);
     /* Only the live columns of a line are written; the others would keep an older picture. */

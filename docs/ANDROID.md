@@ -3,9 +3,9 @@
 Rule (user, 2026-12-29): recomps and ports also ship an Android APK, without the ROM or any game data.
 **Practical for this project.** Written on 2026-12-29, last changed on 2026-12-31. The maintainer has played it on a real
 Android phone: build 9 on 2026-12-30 (good speed, controller works) and again on 2026-12-31 (build not noted, no faults
-mentioned). Builds 12 to 16 were also run in the Android 14 emulator (`tools/test_android.sh`). In builds up to 8, God mode can make the game crash. Builds 1 to 7 lack the licence texts of the launcher's fonts and of Dear ImGui.
-Build 16, held sideways on 16:9 and tablet shapes: the settings menu is drawn at 2/3 between the buttons; tapping its lines works. On a tablet (4:3) the cross still lies over the
-lower left corner of the menu, over the word BACK on the PICTURE page: a finger there reaches the cross; B leads back.
+mentioned). Builds 12 to 17 were also run in the Android 14 emulator (`tools/test_android.sh`). In builds up to 8, God mode can make the game crash. Builds 1 to 7 lack the licence texts of the launcher's fonts and of Dear ImGui.
+Since build 16, held sideways on 16:9 and tablet shapes: the settings menu is drawn at 2/3 between the buttons; tapping its lines works. On a tablet (4:3) the cross still lies over the
+lower left corner of the menu, over the word BACK on the PICTURE page: a finger beside the cross on that line works (seen with build 17), and B leads back.
 Build 3 is withdrawn: see "Controllers".
 
 ## What is already there

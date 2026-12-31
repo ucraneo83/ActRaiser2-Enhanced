@@ -17,4 +17,6 @@ A first test build. Please say which build (README, first lines), where in the g
 9. **God mode** (menu > GAME OPTIONS, off by default): for quicker runs. Hits should take no health, and after spikes,
    lava or a pit the hero should stand on firm ground again. Does it ever kill you, get stuck or put you somewhere odd?
    Please say so when you report anything seen with it on.
-10. **The game:** anything that looks or sounds wrong compared with the original, in any stage.
+10. **Widescreen** (menu > WIDESCREEN, AUTO at first): is it as smooth as 4:3 ORIGINAL? At the left and right of the picture and at both
+    ends of a room: anything missing, repeated, jumping, or enemies that appear late?
+11. **The game:** anything that looks or sounds wrong compared with the original, in any stage.

@@ -3,7 +3,11 @@ Build @BUILD@, @DATE@. File: ActRaiser2-Android.apk (CRC32 @APK@)
 
 Earlier builds ran well on a real Android device (speed, controller; tried by the maintainer). This build was checked on a PC only.
 
-New in this build: God mode: after falling into a pit twice within two seconds the hero fell for ever (builds 2 to 15); corrected.
+New in this build: WIDESCREEN, a page of the settings menu: a really wider view in the stages, not a stretched one. It is on
+from the start: AUTO takes your screen's shape, 16:9 at most; 4:3 ORIGINAL, 16:9 or 16:10 can be chosen there and the choice is kept. At the end of a room the view stops there and shows more on the other side.
+The game plays the same in every shape: enemies at the sides stand still until they come into the original picture. The map, title, passwords, rooms one screen wide and four boss rooms keep the original shape.
+Held sideways, the buttons on the screen lie over the sides of a wide picture. With the phone upright a wide picture is less high.
+New in build 16: God mode: after falling into a pit twice within two seconds the hero fell for ever (builds 2 to 15); corrected.
 Every start says when God mode is on. PICTURE > SPRITE LIMIT is REMOVED at first again: sprites do not flicker as they did on the
 console; if you chose ORIGINAL before, choose it once more, from now on it is kept. On less wide screens (16:9, tablets), held
 sideways, the settings menu is drawn a little smaller, between the buttons.

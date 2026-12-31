@@ -116,12 +116,9 @@ target_compile_definitions(Actraiser2SNESRecomp PRIVATE
     ROM_ZIP_WANTED_SIZE=1572864u
 )
 
-# Work in progress (docs/WIDESCREEN.md): without it the program shows the original 256 columns, as in build 9.
-option(AR2_WIDESCREEN "Offer the wider view in the stages" OFF)
-if(AR2_WIDESCREEN)
-    target_sources(Actraiser2SNESRecomp PRIVATE src/widescreen.c)
-    target_compile_definitions(Actraiser2SNESRecomp PRIVATE AR2_WIDESCREEN=1)
-endif()
+# The wider view in the stages (docs/WIDESCREEN.md): on the settings menu's page, AUTO at first; the original 256 columns can be chosen.
+target_sources(Actraiser2SNESRecomp PRIVATE src/widescreen.c)
+target_compile_definitions(Actraiser2SNESRecomp PRIVATE AR2_WIDESCREEN=1)
 snesrecomp_target_sdl(Actraiser2SNESRecomp)
 
 # The desktop host: launcher flow, ROM resolution, config.ini + [KeyMap],

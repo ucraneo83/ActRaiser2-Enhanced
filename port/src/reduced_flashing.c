@@ -115,8 +115,8 @@ static void set_strength(void *ud, int maximum) {
 }
 static const char *const kStrength[2] = { "STANDARD", "MAXIMUM" };
 static const QmItem kItems[] = {
-    { .kind = kQm_Toggle, .label = "REDUCED FLASHING", .help = "SOFTENS FULL-SCREEN FLASHES", .get = is_on, .set = set_on },
-    { .kind = kQm_Choice, .label = "STRENGTH", .help = "HOW MUCH THEY ARE SOFTENED", .get = get_strength, .set = set_strength,
+    { .kind = kQm_Toggle, .label = "REDUCED FLASHING", .help = "SOFTENS REPEATED FLASHES", .get = is_on, .set = set_on },
+    { .kind = kQm_Choice, .label = "STRENGTH", .help = "MAXIMUM: SINGLE ONES, FADES", .get = get_strength, .set = set_strength,
       .choices = kStrength, .count = 2 },
 };
 /* GAME OPTIONS */
@@ -135,6 +135,7 @@ static const QmPalette kTitleScreen = {
 const QmGame kMenuGame = { .ini = "menu.ini",
 #ifdef AR2_WIDESCREEN
                            .shapes = kQmShape_21x9,   /* all before it: AUTO, 4:3, 16:9, 16:10 */
+                           .shape_rules = 1,          /* AUTO until the player chooses (the user, 2026-12-31: "Auto for all of them"), also after build 16 */
 #endif
                            .palette = &kTitleScreen, .start_screen = 1, .access_items = kItems, .n_access_items = 2,
                            .items = kGameItems, .n_items = 2, .ini_key = ini_key, .ini_write = ini_write };

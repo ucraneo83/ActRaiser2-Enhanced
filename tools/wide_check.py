@@ -1,6 +1,6 @@
 """The wide picture against the original one: python3 tools/wide_check.py NAME [LAST_GAME_FRAME]   (WSL; needs a ticket)
 
-Plays the route of an earlier tools/gf_compare.py NAME once more in a build with AR2_WIDESCREEN=ON (AR2_WIDE_EXE), at 16:9,
+Plays the route of an earlier tools/gf_compare.py NAME once more in the build (AR2_WIDE_EXE), at 16:9,
 and compares it with that run of our own build: game memory must be the same, and so must the middle 256 columns of every
 picture. Pictures in ~/ar2-recomp/ref/wide_NAME/cap, sheets of them in sheet_N.png. OUT_ONLY=1: only compare again."""
 import glob
@@ -13,7 +13,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 HOME = os.path.expanduser('~/ar2-recomp/')
-EXE = os.environ.get('AR2_WIDE_EXE', HOME + 'projects/Actraiser2SNESRecomp/build-wide/Actraiser2SNESRecomp')
+EXE = os.environ.get('AR2_WIDE_EXE', HOME + 'projects/Actraiser2SNESRecomp/build-deck/Actraiser2SNESRecomp')
 W, SIDE = 342, 43
 
 

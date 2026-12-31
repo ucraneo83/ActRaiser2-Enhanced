@@ -261,7 +261,7 @@ int main(void) { char t[64]; FILE *f = SafeFile_Open("full.ini", "w", t, sizeof 
           and open(OUT + '/good.ini').read() == 'after', str(code))
 
 
-MENU_ROW = int(os.environ.get('MENU_ROW', 3))                   # CONTROLS on the first page of the settings
+MENU_ROW = int(os.environ.get('MENU_ROW', 4))                   # CONTROLS on the first page of the settings
 
 if __name__ == '__main__':
     if len(sys.argv) > 1:

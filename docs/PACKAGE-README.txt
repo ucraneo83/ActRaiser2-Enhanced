@@ -3,6 +3,16 @@ ACTRAISER 2 ENHANCED - PC AND STEAM DECK PORT
 
 Builds (CRC32 of the program)
   Build @BUILD@, @DATE@: Windows @WIN@, Steam Deck @DECK@
+    WIDESCREEN, a new page of the settings menu: a really wider view in the
+    stages, not a stretched one. It is on from the start: AUTO takes your screen's
+    shape, 16:9 at most. 4:3 ORIGINAL, 16:9 or 16:10 can be chosen there and the
+    choice is kept. At the end of a room the view stops there and
+    shows more on the other side. The game itself plays the same in every shape:
+    enemies at the sides stand still until they come into the original picture. The map, title, passwords, rooms one
+    screen wide, the last fight in the Palace and the last two in Death Heim keep
+    the original shape. Changing the shape with the menu open: new sides are
+    black until the menu closes.
+  Build 16, 2026-12-31: Windows F90EB55E, Steam Deck C3CA649D
     God mode: after falling into a pit twice within two seconds the hero fell for
     ever (builds 2 to 15). Corrected. Every start says when God mode is on.
     PICTURE > SPRITE LIMIT is REMOVED at first again: sprites do not flicker as
@@ -105,7 +115,13 @@ CHECKED (by script, without a window, not on a Steam Deck)
   mode on and the console's sprite limit: the same as in the Snes9x emulator in
   6,564 of 6,628 compared pictures; the others differ for a moment, most of them
   on the flight over the map. No life lost. Without God mode only the first
-  minute of each stage: no crash. Sound compared on six stages, nobody has
+  minute of each stage, against Snes9x on the same buttons: 136 hits taken and 16
+  lives lost; the game's memory was the same at 1,666 of 1,677 places compared,
+  at the others one to three working bytes differed for a moment.
+  Widescreen: the whole game at 16:9 and at 16:10, with the same timing as in
+  4:3; stretches of all stages at 16:9 with the same game memory and the same
+  picture in the shared part; pictures of every room looked at. 4:3 gives the
+  same pictures as build 16. Sound compared on six stages, nobody has
   listened to all of it. In Gratis, build 2 gave the same pictures on Windows
   and Linux. Build 1 on Windows and Linux: same pictures and
   sound in the opening and in part of the first stage. Settings menu: all pages,
@@ -120,7 +136,7 @@ CHECKED (by script, without a window, not on a Steam Deck)
 
 NOT CHECKED YET
   A real screen, a real controller, how it sounds, speed and sleep on the Steam
-  Deck itself, bosses, the later parts of every stage.
+  Deck itself, widescreen on a real screen.
 
 AI DISCLOSURE
   What this project adds was written with Claude, an AI model from Anthropic,

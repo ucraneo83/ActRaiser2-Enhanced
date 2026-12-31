@@ -7,7 +7,7 @@ R=$1; shift; W=~/ar2-recomp; REF=${REF:-$W/our}
 EXE=${AR2_EXE:-$W/projects/Actraiser2SNESRecomp/build-deck/Actraiser2SNESRecomp}
 [ -n "$1" ] && [ ! -e "$R" ] || { sed -n '2,5p' "$0"; exit 2; }
 run() { # NAME on|off
-  d=$R/$1_$2; mkdir -p $d/cap $d/data $d/ram; [ $2 = off ] || echo godmode=1 > $d/data/menu.ini
+  d=$R/$1_$2; mkdir -p $d/cap $d/data $d/ram; echo aspect=1 > $d/data/menu.ini; [ $2 = off ] || echo godmode=1 >> $d/data/menu.ini
   printf '[Graphics]\nOutputMethod = SDL-Software\nIgnoreAspectRatio = 1\n' > $d/data/config.ini
   end=$(( $(tail -1 $W/ref/$1.txt | cut -d' ' -f1) + 60 ))
   SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy SNESRECOMP_RAM_SAVE=$d/ram:$(seq -s, 100 100 $end) \

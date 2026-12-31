@@ -185,7 +185,10 @@ static void SetShape(int shape) {
   g_shape = shape;
   Qm_Save();
   WideSet(shape != kQmShape_4x3);
-  snesrecomp_set_window_scale(snesrecomp_get_window_scale());   /* the window takes the new shape */
+  int w = 0, h = 0;
+  snesrecomp_window_size(&w, &h);
+  if (h == 240 * snesrecomp_get_window_scale())                   /* one of the menu's own sizes, not the player's (Demon's Crest) */
+    snesrecomp_set_window_scale(snesrecomp_get_window_scale());   /* the window takes the new shape */
 }
 
 /* ── Controller bindings: config.ini [GamepadMap] Controls ───────────────── */
@@ -863,7 +866,7 @@ static void DrawMain(void) {
   const int s = M.sel[SCR_MAIN];
   TextC(14, "SETTINGS", C_GOLD);
   for (int r = 0; r < MainCount(); r++) {
-    const int y = 33 + 15 * r, i = MainId(r);
+    const int y = 31 + 14 * r, i = MainId(r);          /* ten lines end above the help */
     RowAt(r, y, name[i], C_LIGHT);
     if (i == MAIN_VOLUME) Slider(y, g_config.volume, s == r);
     else if (i == MAIN_PICTURE || i == MAIN_WIDE || i == MAIN_ACCESS || i == MAIN_CONTROLS || i == MAIN_GAME || i == MAIN_STATES) More(y);
@@ -971,8 +974,8 @@ static void DrawAccess(void) {
     const int y = 36 + 17 * i;
     if (i == n - 1) RowAt(i, y, "BACK", C_LIGHT); else DrawItem(ItemAt(i), i, y);
   }
-  TextC(150, "NO GUARANTEE AGAINST SEIZURES", C_DIM);
-  TextC(161, "SMALL FLASHES STAY", C_DIM);
+  TextC(146, "SMALL FLASHES STAY. THIS IS", C_DIM);      /* it must not promise more than it does; the words are Quintet's */
+  TextC(157, "NO GUARANTEE OF SAFETY.", C_DIM);
   Footer(it ? it->help : "");
 }
 

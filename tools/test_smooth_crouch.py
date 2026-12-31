@@ -56,7 +56,7 @@ def begin(on):
     d = f'{out}/{on}'
     for x in ('ram', 'cap', 'data'):
         os.makedirs(f'{d}/{x}')
-    open(d + '/data/menu.ini', 'w').write(f'smoothcrouch={on}\n')
+    open(d + '/data/menu.ini', 'w').write(f'aspect=1\nsmoothcrouch={on}\n')
     open(d + '/data/config.ini', 'w').write('[Graphics]\nOutputMethod = SDL-Software\nIgnoreAspectRatio = 1\n')
     env = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy', SNESRECOMP_INPUT_CLOCK='ram:30', AR2_TEST_STEADY='1',
                SNESRECOMP_RAM_SAVE=d + '/ram:' + ','.join(map(str, marks)), SNESRECOMP_INPUT_SYNC=f'{ROOM:x}:' + ','.join(rooms),

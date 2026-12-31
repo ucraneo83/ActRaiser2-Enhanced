@@ -17,7 +17,7 @@ run $N $R $O/new_stage 4200 10 $A/s12.txt --load-state $A/map.sav $C
 mkdir -p $O/menu_pics
 # Down: ACCESSIBILITY. Picture before, switch on, picture after, strength, back; then the other pages.
 export SNESRECOMP_DUMP_DIR=$O/menu_pics
-QM_OPEN=300 QM_SCRIPT='.s.D.s.A.s.A.s.D.A.s.B.U.A.s.B.D.D.D.A.s.A.s.B.D.A.s.B.B.s.' run $N $R $O/menu 600 300 - $C
+QM_OPEN=300 QM_SCRIPT='.s.D.D.s.A.s.A.s.D.A.s.B.U.U.A.s.B.D.D.D.D.A.s.A.s.B.D.A.s.B.B.s.' run $N $R $O/menu 600 300 - $C
 unset SNESRECOMP_DUMP_DIR
 find $O/menu/data -type f | head -20; grep -h "reduced flashing" $O/menu/run.log || true
 S=$(find $O/menu/data -name state.toml); [ -n "$S" ] && cat "$S"

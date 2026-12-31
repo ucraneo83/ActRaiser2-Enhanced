@@ -3,7 +3,8 @@
 
 A state must look the same whatever was on the screen before it. MAKER_EXE plays the route of an earlier tools/gf_compare.py
 pt_altheria and saves states at the game frames of AT. Each EXE then loads every state alone, in a fresh start, and all of
-them in one run, forwards and backwards; no buttons are pressed. Pictures 2, 30 and 100 frames after each load are compared."""
+them in one run, forwards and backwards; no buttons are pressed. Pictures 2, 30 and 100 frames after each load are compared.
+AR2_ASPECT=2 (16:9) or 3 (16:10): the same in the wide picture, with programs that have it."""
 import glob
 import os
 import subprocess
@@ -17,12 +18,15 @@ ROM, OLD = H + 'ActRaiser2.sfc', H + 'ref/gf_pt_altheria'
 AT = [1200, 3300, 5000, 10200, 13000, 17300, 18500, 22500, 24500]
 LOOK = (2, 30, 100)
 GAP = 130
+ASPECT = int(os.environ.get('AR2_ASPECT', 0))
+WIDTH = {0: 256, 2: 342, 3: 308}[ASPECT]
 
 
 def start(exe, d, script=None, end=0, every=1, first=None, env=(), more=()):
     os.makedirs(d + '/data', exist_ok=True)
     if not os.path.exists(d + '/data/config.ini'):
-        open(d + '/data/config.ini', 'w').write('[Graphics]\nOutputMethod = SDL-Software\nIgnoreAspectRatio = 1\n')
+        open(d + '/data/config.ini', 'w').write('[Graphics]\nOutputMethod = SDL-Software\nIgnoreAspectRatio = 1\n' + 'Widescreen = 1\n' * bool(ASPECT))
+        open(d + '/data/menu.ini', 'w').write(f'aspect={ASPECT or 1}\n')
     a = ['nice', '-n', '15', exe, '--rom', ROM, '--no-launcher', '--data-dir', d + '/data', '--config', d + '/data/config.ini', '--unpaced', *more]
     if script:
         open(d + '/s.txt', 'w').write(script)
@@ -30,7 +34,7 @@ def start(exe, d, script=None, end=0, every=1, first=None, env=(), more=()):
     if first:
         a += ['--load-state', first]
     if end:
-        a += ['--capture-out', d + '/cap', '--capture-size', '256x224', '--capture-every', str(every), '--exit-at-frame', str(end)]
+        a += ['--capture-out', d + '/cap', '--capture-size', f'{WIDTH}x224', '--capture-every', str(every), '--exit-at-frame', str(end)]
     e = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy', **dict(env))
     return subprocess.run(a, env=e, stdout=open(d + '/run.log', 'w'), stderr=subprocess.STDOUT).returncode
 

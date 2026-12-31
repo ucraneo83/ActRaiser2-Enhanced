@@ -3,26 +3,51 @@
 User's rule (2026-12-30, relayed by the WSL Director): SNES games get widescreen where possible, as in Soul Blazer,
 Illusion of Gaia and Terranigma: a real wider view, not stretched, as an option, the original shape still available.
 
-**State (2026-12-30): works in a test build, not in a release yet.** Builds up to 9 show the original picture only. The code
-is `port/src/widescreen.c`, behind the build option `AR2_WIDESCREEN` (off); `tools/build_packages.sh wide` makes a Linux
-program with it.
+**State (2026-12-31): in build 17, an option on the WIDESCREEN page of the settings menu** (AUTO, 4:3, 16:9, 16:10). A new installation starts with
+AUTO (the user, 2026-12-31: "Auto for all of them"); a chosen shape is kept. The code is `port/src/widescreen.c`.
 
-Checked with `tools/wide_check.py`, which plays the recorded route once more at 16:9 (342 columns) and compares with the
-run in the original shape, God mode on: Industen, Benefic and Tortoise Island up to its second room (game frame 43,000):
+The whole game was played at 16:9 (342 columns) from power-on to the list of the best players, by script, God mode on
+(`tools/wide_whole.py`), and again at 16:10 (308
+columns) after the changes below: the game's timing was the same as in the original shape in all 413,689 frames, both times. All 14 stages were
+also compared from saved points, 2,400 game frames each (`tools/wide_stages.py`): timing, game memory and the middle 256
+columns the same. Sheets of 4,597 pictures were made; 457 of them, from every room (the pictures with the
+strongest line at the old edge, the emptiest sides, and five spread evenly), were looked at; the world map, which stays 4:3, only in part.
 
-| Compared | Result |
-|---|---|
-| timing, frame by frame | the same, 46,754 frames |
-| game memory, every 500 game frames | the same at all 85 places |
-| middle 256 columns | the same to the dot in all 780 pictures |
-| the sides, looked at on sheets of every third to ninth picture | map, far background, enemies, bosses and shots go on to the edges in the right place |
+Seen there and put right:
 
-Seen and put right: the mist of layer 3 ended at the original edges. After that only Industen was looked at again, to game
-frame 9,000; the water lines of Tortoise Island are the same case and are still to be seen.
+| Where | What | Now |
+|---|---|---|
+| Death Field | dark rectangles: leftovers in the room's map of the far background | a map one screen wide repeats by itself |
+| Almetha | the wide view dropped out while the ground shook | a camera left of 0 is read as such |
+| Death Heim, scene texts | words appeared twice | rows with words stay in the middle, mist and water go on |
+| Benefic, the pond | a piece of water missing at the sides | the same rule by map, not by content |
+| The opening scene | the mist stopped at the old edges in the top 48 lines | only the map with the numbers is held back there; seen |
+| Last fight of the Palace (rooms 69 and 70), Death Heim (86, 87) | the Earth and the last enemy's body are one picture of 256 dots, cut off at the old edge | the original shape in these four rooms; seen |
 
-Not done yet: the rest of Tortoise Island and the other stages; 16:10 on the Steam Deck; speed; the menu page; reduced
-flashing in the wide shape; loading a state. A side stays black where the room ends, and the boss of Industen's room is one
-screen wide, so both sides are black there. World map, title and password page keep the original shape.
+**The ends of a room** (user, 2026-12-31: "with anchoring on the left and right side"): the view stops against the room's edge and the
+whole extra width goes to the other side, so no side is black there. The numbers and words of layer 3 stay in the middle of the screen:
+they are one drawn piece around the clock. Only the view slides; the game's own camera, and so the game, is the same. For tests,
+`AR2_WIDE_CENTRE=1` keeps the original 256 columns in the middle. Checked in the last rooms of the Palace and in Death Heim (669 pictures,
+60 at a left end, 58 at a right end): timing, memory and the shared part of the picture the same.
+
+What stays as it is: rooms one screen wide keep both sides black (the bosses of Industen and others). World map, title, password page and
+texts keep the original shape.
+
+Also checked on 2026-12-31:
+
+| What | How | Result |
+|---|---|---|
+| all 14 stages at 16:9 with the sliding view | `wide_stages.py 2 2400` | same timing, memory and shared picture; left ends, right ends and middles looked at |
+| the whole game at 16:10 | `wide_whole.py 3` | in all 4,597 pictures no empty side except in the rooms named above; about 200 looked at |
+| 4:3 in build 17 against build 16 | `AR2_EXE=build16 wide_stages.py 1 1500` | every picture and the memory the same in all 14 stages |
+| every choice of SHAPE on four sizes of screen, in play and with the menu open | `test_shapes.py` | the right width against height. Changed while the menu is open, the paused picture takes the shape at once; new sides stay black until the menu closes |
+| reduced flashing at 16:9 | `AR2_ASPECT=2 test_flashing.sh` | the cut to black before the stage: 2 jumps of brightness without it, none with it |
+| loading states of other places | `AR2_ASPECT=2 test_state_jumps.py` | every state looks the same after any other |
+| speed | 5,000 pictures of Death Field on this PC | 10 % more time than 4:3 |
+
+Proportions: the dots keep the console's shape (7:6), so 342 columns are 16:9; there are no square dots, and so no choice for them.
+
+Not done: seen on a real Steam Deck, phone or Windows screen.
 
 ## What helps
 
@@ -61,9 +86,9 @@ screen wide, so both sides are black there. World map, title and password page k
 
 ## Steps
 
-1. Layer 1 from the room map, status row in the middle (done for three stages).
-2. Layer 2 and its line tables (done for three stages).
-3. Objects at the sides (written). Look for enemies whose tiles are not loaded before they wake.
+1. Layer 1 from the room map, status row in the middle (done).
+2. Layer 2 and its line tables (done).
+3. Objects at the sides (done). Look for enemies whose tiles are not loaded before they wake (none seen).
 4. Bosses, scenes, map, menus: wide or the original shape, room by room.
 5. Checks: with 4:3 chosen, pictures and game memory exactly as before. Wide: game memory and the middle 256 columns the
    same as in 4:3, no garbage at the sides on the recorded routes, speed on every platform.
