@@ -6,7 +6,7 @@
    picture (start.png, game.png) can be right while the window is black: with SDL 2's Direct3D 9 on this PC, found by the
    Gargoyle's Quest port. -Driver direct3d11 (or opengl, direct3d, direct3d12, software) sets the game's way of drawing. If Windows asks something (Defender,
    SmartScreen, firewall), this script does not answer: look at the message and report it. #>
-param([Parameter(Mandatory)][string]$Package, [Parameter(Mandatory)][string]$Rom, [Parameter(Mandatory)][string]$Out, [int]$Seconds = 14, [string]$Driver = '')
+param([Parameter(Mandatory)][string]$Package, [Parameter(Mandatory)][string]$Rom, [Parameter(Mandatory)][string]$Out, [int]$Seconds = 14, [string]$Driver = '', [switch]$Pages)
 $ErrorActionPreference = 'Stop'
 if (Test-Path $Out) { throw "exists: $Out" }
 $Package = (Resolve-Path $Package).Path; $Rom = (Resolve-Path $Rom).Path
@@ -80,4 +80,12 @@ if ($from.Success -and $to.Success) {
     $speed = [double]::Parse($to.Groups[2].Value) / ([double]::Parse($to.Groups[1].Value, [cultureinfo]::InvariantCulture) - [double]::Parse($from.Groups[1].Value, [cultureinfo]::InvariantCulture))
     'speed: {0:N1} pictures a second' -f $speed; $ok = $ok -and $speed -gt 50
 } else { 'speed: NOT MEASURED'; $ok = $false }
+if ($Pages) {                                            # every page of the settings, as ui_pictures.py does it: window_NN.ppm and hint.ppm in $Out
+    $env:SDL_AUDIODRIVER = 'dummy'; $env:QM_OPEN = '760'; $env:QM_SCRIPT = '..s A..s B D A..s B DD A..s D A..s B B D A..s B D A..s A...s'
+    $env:SNESRECOMP_DUMP_DIR = $Out; $env:AR2_TEST_HINT = "$Out\hint.ppm"
+    $p = Start-Process $exe -ArgumentList '--rom', "`"$Rom`"", '--no-launcher', '--exit-at-frame', '1300' -WorkingDirectory (Split-Path $exe) -PassThru
+    if (-not $p.WaitForExit(60000)) { Stop-Process -Id $p.Id; 'pages: did not end'; $ok = $false }
+    Remove-Item Env:SDL_AUDIODRIVER, Env:QM_OPEN, Env:QM_SCRIPT, Env:SNESRECOMP_DUMP_DIR, Env:AR2_TEST_HINT -ErrorAction Ignore
+    "pages: $(@(Get-ChildItem "$Out\window_*.ppm").Count) of 8, hint: $(Test-Path "$Out\hint.ppm")"
+}
 if ($ok) { 'OPENS ON WINDOWS (look at start-screen.png and game-screen.png)' } else { 'NOT AS WANTED'; exit 1 }

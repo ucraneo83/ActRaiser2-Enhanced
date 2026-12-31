@@ -9,6 +9,8 @@
 #include <ctype.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
+#include <time.h>
 #ifdef _MSC_VER
 #define strcasecmp _stricmp
 #define strncasecmp _strnicmp
@@ -16,6 +18,7 @@
 #include <strings.h>
 #endif
 
+#include "common_rtl.h"      /* save states */
 #include "desktop/config.h"
 #include "host_api.h"
 #include "host_main.h"
@@ -23,6 +26,7 @@
 #include "safe_file.h"
 #include "snes_overlay_draw.h"
 #include "snes_osd.h"
+#include "snes_savestate_menu.h"
 
 #define LW 256
 #define LH 224
@@ -99,6 +103,7 @@ void Qm_Save(void) {
   FILE *f = path[0] ? SafeFile_Open(path, "w", temp, sizeof temp) : NULL;
   if (!f) return;
   fprintf(f, "aspect=%d\nfps=%d\ndeadzone=%d\ndzbase=%d\n", g_shape, g_fps, g_deadzone, g_dzbase);
+  if (snes_ovl_accept_right) fprintf(f, "acceptright=1\n");
   if (G->crt) for (int i = 0; i < 5; i++) fprintf(f, "%s=%d\n", kCrtKey[i], g_crt[i]);
   if (G->ini_write) G->ini_write(f);
   (void)SafeFile_Commit(f, temp, path);
@@ -124,6 +129,7 @@ static void Load(void) {
     if (!strcmp(k, "aspect")) { if (v >= 0 && v < G->shapes) g_shape = v; }
     else if (!strcmp(k, "fps")) g_fps = v != 0;
     else if (!strcmp(k, "deadzone")) g_deadzone = Clampi(v, 0, 60);
+    else if (!strcmp(k, "acceptright")) snes_ovl_accept_right = v == 1;
     else if (!strcmp(k, "dzbase")) g_dzbase = Clampi(v, 0, 100);
     else if (G->ini_key && G->ini_key(k, v)) { }
     else for (int i = 0; i < 5; i++) if (!strcmp(k, kCrtKey[i])) g_crt[i] = Clampi(v, i == 4 ? 70 : 0, i == 4 ? 150 : 100);
@@ -135,8 +141,11 @@ static void Load(void) {
 }
 
 void Qm_Install(const QmGame *game) { G = game; }
+int Qm_AcceptRight(void) { Load(); return snes_ovl_accept_right; }
 
+static void States_Frame(void);
 void Qm_Frame(void) {
+  States_Frame();
   static int open_at = -2;                   /* QM_OPEN=<picture>: opens the menu there, for tests */
   if (open_at == -2) { const char *e = getenv("QM_OPEN"); open_at = e ? atoi(e) : -1; }
   if (open_at >= 0 && open_at-- == 0) snesrecomp_open_game_menu();
@@ -295,7 +304,7 @@ static void PadSave(void) {
 
 /* ── Menu state ──────────────────────────────────────────────────────────── */
 
-enum { SCR_MAIN, SCR_PICTURE, SCR_CRT, SCR_WIDE, SCR_CONTROLS, SCR_GAME, SCR_KEYS, SCR_PADS, SCR_ACCESS, SCR_N };
+enum { SCR_MAIN, SCR_PICTURE, SCR_CRT, SCR_WIDE, SCR_CONTROLS, SCR_GAME, SCR_KEYS, SCR_PADS, SCR_ACCESS, SCR_STATES, SCR_N };
 
 static struct {
   int open, scr, sel[SCR_N], top;   /* top: first visible row of GAME OPTIONS */
@@ -326,7 +335,8 @@ static bool Mine(int src) {
 
 enum { MAIN_PICTURE, MAIN_WIDE, MAIN_ACCESS, MAIN_VOLUME, MAIN_CONTROLS, MAIN_GAME, MAIN_STATES, MAIN_RESET, MAIN_RESUME, MAIN_QUIT, MAIN_N };
 enum { PIC_DISPLAY, PIC_SIZE, PIC_SMOOTH, PIC_VSYNC, PIC_BLEND, PIC_SPRITES, PIC_FPS, PIC_CRT, PIC_BACK, PIC_N };
-enum { CTL_KEYS, CTL_PAD, CTL_DEAD, CTL_BACK, CTL_N };
+enum { STA_SLOT, STA_SAVE, STA_LOAD, STA_BACK, STA_N };
+enum { CTL_KEYS, CTL_PAD, CTL_DEAD, CTL_OK, CTL_BACK, CTL_N };
 
 /* Rows of the first page and of PICTURE that this game has, in order. */
 static int MainHas(int id) {
@@ -352,6 +362,7 @@ static int RowCount(void) {
   case SCR_CRT: return 8;
   case SCR_WIDE: return G->n_wide_items + 2;
   case SCR_CONTROLS: return CTL_N;
+  case SCR_STATES: return STA_N;
   case SCR_GAME: return G->n_items + 1;
   case SCR_ACCESS: return G->n_access_items + 1;
   default: return NB + 2;   /* buttons, reset, back */
@@ -396,6 +407,33 @@ static void ItemStep(const QmItem *it, int d) {
   Qm_Save();
 }
 
+/* SAVE STATES as a page of this menu, from Quintet Enhanced Recomp: the framework's own panel has other buttons and another
+ * look. The same files and pictures; Select + R opens it too. */
+enum { kSlots = 12, kThumbW = 128, kThumbH = 112 };
+static int g_slot, g_load;                   /* the slot shown; 1 + the slot to be loaded when the game goes on */
+static const char *g_note;                   /* what just happened */
+static struct { int slot, there, pic; char when[24]; uint32_t dot[kThumbW * kThumbH]; } g_st = { .slot = -1 };
+static void StatesOpen(void) { g_st.slot = -1; g_note = NULL; Enter(SCR_STATES); M.sel[SCR_STATES] = STA_SAVE; }
+void Qm_OpenStates(void) { Qm_Open(); if (M.open) StatesOpen(); }
+static void SlotRead(void) {
+  char path[300], pic[320];
+  struct stat st;
+  if (g_st.slot == g_slot) return;
+  g_st.slot = g_slot; g_st.there = g_st.pic = 0; g_st.when[0] = 0;
+  RtlSaveSlotPath(g_slot, path, sizeof path);
+  if (stat(path, &st) != 0 || st.st_size <= 0) return;
+  g_st.there = 1;
+  const time_t at = st.st_mtime;
+  const struct tm *tm = localtime(&at);
+  if (tm) strftime(g_st.when, sizeof g_st.when, "%Y-%m-%d %H:%M", tm);
+  snprintf(pic, sizeof pic, "%s.thumb", path);
+  FILE *f = fopen(pic, "rb");
+  uint32_t head[3];
+  if (!f) return;
+  g_st.pic = fread(head, 4, 3, f) == 3 && head[0] == 0x42485453u && head[1] == kThumbW && head[2] == kThumbH &&
+             fread(g_st.dot, 4, kThumbW * kThumbH, f) == kThumbW * kThumbH;
+  fclose(f);
+}
 static void Adjust(int d) {
   const int row = M.sel[M.scr], r = M.scr == SCR_MAIN ? MainId(row) : M.scr == SCR_PICTURE ? PicId(row) : row;
   const QmItem *it = ItemAt(row);
@@ -413,7 +451,9 @@ static void Adjust(int d) {
       g_dzset = ConfigPlayerDeadzone(0);
       Qm_Save();
     }
+    else if (r == CTL_OK) { snes_ovl_accept_right = !snes_ovl_accept_right; Qm_Save(); }
     break;
+  case SCR_STATES: if (r == STA_SLOT) { g_slot = (g_slot + d + kSlots) % kSlots; g_note = NULL; } break;
   case SCR_PICTURE:
     switch (r) {
     case PIC_DISPLAY: snesrecomp_set_fullscreen(!snesrecomp_get_fullscreen()); break;
@@ -451,6 +491,29 @@ static int OnScale(void) {
 
 static int Confirmed(void) { if (M.armed) return 1; M.armed = 1; return 0; }
 
+/* Loading waits until the menu is closed and the machine stands between two pictures. */
+static void States_Frame(void) {
+  char path[300];
+  if (!g_load) return;
+  const int slot = g_load - 1;
+  g_load = 0;
+  RtlSaveSlotPath(slot, path, sizeof path);
+  if (RtlLoadSnapshot(path)) { snesrecomp_after_state_load(); snes_osd_push_slot_loaded(slot); }
+  else snes_osd_push(Tr("This state cannot be loaded"), 4000);
+}
+static void StatesActivate(int row) {
+  SlotRead();
+  if (row == STA_SLOT) Adjust(1);
+  else if (row == STA_SAVE) {
+    if (g_st.there && !Confirmed()) return;          /* it replaces the one that is there */
+    M.armed = 0;
+    g_note = snes_savestate_menu_write_slot(g_slot) ? "SAVED" : "IT COULD NOT BE SAVED";
+    g_st.slot = -1;
+  }
+  else if (!g_st.there) g_note = "THIS SLOT IS EMPTY";
+  else { g_load = g_slot + 1; Close(); }
+}
+
 static void Activate(void) {
   const int row = M.sel[M.scr], r = M.scr == SCR_MAIN ? MainId(row) : M.scr == SCR_PICTURE ? PicId(row) : row;
   const QmItem *it = ItemAt(row);
@@ -468,7 +531,7 @@ static void Activate(void) {
     case MAIN_ACCESS: Enter(SCR_ACCESS); break;
     case MAIN_CONTROLS: Enter(SCR_CONTROLS); break;
     case MAIN_GAME: Enter(SCR_GAME); break;
-    case MAIN_STATES: Close(); snesrecomp_open_savestates(); break;
+    case MAIN_STATES: StatesOpen(); break;
     case MAIN_RESET: if (Confirmed()) { Close(); snesrecomp_reset_game(); } break;
     case MAIN_RESUME: Close(); break;
     case MAIN_QUIT: if (Confirmed()) { Close(); snesrecomp_request_exit(); } break;
@@ -481,6 +544,7 @@ static void Activate(void) {
     else if (r == 0) CrtToggle();
     break;
   case SCR_WIDE: Adjust(1); break;
+  case SCR_STATES: StatesActivate(r); break;
   case SCR_CONTROLS:
     if (r == CTL_KEYS) Enter(SCR_KEYS);
     else if (r == CTL_PAD) { Enter(SCR_PADS); PadLoad(); }
@@ -505,6 +569,7 @@ static void Move(int dx, int dy) {
     const int n = RowCount();
     do M.sel[M.scr] = (M.sel[M.scr] + dy + n) % n; while (!Selectable(M.sel[M.scr]));
     M.armed = 0;
+    g_note = NULL;
   }
   if (dx) Adjust(dx);
 }
@@ -615,8 +680,11 @@ void Qm_Event(const SDL_Event *ev, int pad_button) {
     case kGamepadBtn_DpadDown:  Push(SRC_PAD + EvPad(ev), 0, 1);  break;
     case kGamepadBtn_DpadLeft:  Push(SRC_PAD + EvPad(ev), -1, 0); break;
     case kGamepadBtn_DpadRight: Push(SRC_PAD + EvPad(ev), 1, 0);  break;
-    case kGamepadBtn_A: if (Mine(SRC_PAD + EvPad(ev))) Activate(); break;          /* the lower button */
-    case kGamepadBtn_B: if (Mine(SRC_PAD + EvPad(ev))) Back(); break;              /* the right button */
+    case kGamepadBtn_A:                                                            /* the lower button */
+    case kGamepadBtn_B:                                                            /* the right button */
+      if (!Mine(SRC_PAD + EvPad(ev))) break;
+      if ((pad_button == kGamepadBtn_B) == (snes_ovl_accept_right != 0)) Activate(); else Back();
+      break;
     case kGamepadBtn_Start:
     case kGamepadBtn_Guide: if (Mine(SRC_PAD + EvPad(ev))) Close(); break;
     default: break;
@@ -702,7 +770,7 @@ static void Footer(const char *help) {
   else if (M.restart_note && (!help || !help[0])) TextC(178, "COUNTS FROM THE NEXT START ON", C_GOLD);
   else if (help) TextC(178, help, C_GOLD);
   TextC(189, "UP/DOWN MOVE  LEFT/RIGHT SET", C_DIM);
-  TextC(199, "A/CROSS OK  B/CIRCLE BACK", C_DIM);
+  TextC(199, snes_ovl_accept_right ? "B/CIRCLE OK  A/CROSS BACK" : "A/CROSS OK  B/CIRCLE BACK", C_DIM);
 }
 static void More(int y) { TextR(y, ">>", C_BLUE); }
 
@@ -843,8 +911,29 @@ static void DrawAccess(void) {
   Footer(it ? it->help : "");
 }
 
+static void DrawStates(void) {
+  static const char *const help[STA_N] = { "TWELVE PLACES TO KEEP ONE", "KEEPS THIS VERY MOMENT", "BACK TO THE MOMENT KEPT", "" };
+  static const char *const name[STA_N] = { "SLOT", "SAVE", "LOAD", "BACK" };
+  enum { PX = 114, PY = 32 };
+  const int s = M.sel[SCR_STATES];
+  char b[16];
+  SlotRead();
+  TextC(14, "SAVE STATES", C_GOLD);
+  for (int i = 0; i < STA_N; i++) RowAt(i, 38 + 20 * i, name[i], i == STA_LOAD && !g_st.there ? C_MID : C_LIGHT);
+  snprintf(b, sizeof b, s == STA_SLOT ? "<%d>" : " %d ", g_slot + 1);
+  Text(72, 38, b, s == STA_SLOT ? C_SEL : C_BLUE);
+  Fill(PX - 2, PY - 2, kThumbW + 4, kThumbH + 4, C_MID);
+  if (g_st.pic) for (int y = 0; y < kThumbH; y++) for (int x = 0; x < kThumbW; x++) L[(PY + y) * LW + PX + x] = 0xFF000000u | g_st.dot[y * kThumbW + x];
+  else Fill(PX, PY, kThumbW, kThumbH, C_BG);
+  const char *in = Tr(g_st.there ? g_st.pic ? "" : "NO PICTURE" : "EMPTY");
+  Text(PX + (kThumbW - Len(in) * 8) / 2, PY + 52, in, C_DIM);
+  Text(PX, PY + kThumbH + 6, g_st.when, C_LIGHT);
+  if (g_note && !M.armed) { Footer(NULL); TextC(178, g_note, C_GOLD); }
+  else Footer(s == STA_SAVE && g_st.there ? "REPLACES THE ONE KEPT HERE" : help[s]);
+}
+
 static void DrawControls(void) {
-  static const char *const help[CTL_N] = { "CHANGE THE KEYS", "CHANGE THE BUTTONS", "HOW FAR TO PUSH THE STICK", "" };
+  static const char *const help[CTL_N] = { "CHANGE THE KEYS", "CHANGE THE BUTTONS", "HOW FAR TO PUSH THE STICK", "ONLY IN MENUS, NOT IN THE GAME", "" };
   const int s = M.sel[SCR_CONTROLS];
   char b[16];
   TextC(14, "CONTROLS", C_GOLD);
@@ -853,11 +942,13 @@ static void DrawControls(void) {
   RowAt(CTL_DEAD, 66, "STICK DEAD ZONE", C_LIGHT);
   snprintf(b, sizeof b, "%d%%", DeadzonePercent());
   Choice(66, b, s == CTL_DEAD, C_BLUE);
-  RowAt(CTL_BACK, 82, "BACK", C_LIGHT);
-  Text(24, 104, Tr("SHORTCUTS"), C_BLUE);
+  RowAt(CTL_OK, 82, "MENU ACCEPTS", C_LIGHT);
+  Choice(82, snes_ovl_accept_right ? "B/CIRCLE" : "A/CROSS", s == CTL_OK, C_BLUE);
+  RowAt(CTL_BACK, 98, "BACK", C_LIGHT);
+  Text(24, 113, Tr("SHORTCUTS"), C_BLUE);
   static const char *const cut[4][2] = { { "SAVE STATES", "SELECT + R" }, { "REWIND", "SELECT + R3" }, { "THIS MENU", "SELECT + L3" },
-    { "OR HOLD 1 SEC", "SELECT + START" } };
-  for (int i = 0; i < 4; i++) { Text(24, 117 + 14 * i, Tr(cut[i][0]), C_DIM); TextR(117 + 14 * i, cut[i][1], C_DIM); }
+    { "OR HOLD 1 S", "SELECT + START" } };
+  for (int i = 0; i < 4; i++) { Text(24, 124 + 12 * i, Tr(cut[i][0]), C_DIM); TextR(124 + 12 * i, cut[i][1], C_DIM); }
   Footer(help[s]);
 }
 
@@ -875,7 +966,7 @@ static void DrawBinds(int keys) {
   }
   RowAt(NB, y, "STANDARD BUTTONS", C_LIGHT);
   RowAt(NB + 1, y + 12, "BACK", C_LIGHT);
-  TextC(201, "A/CROSS CHANGE  B/CIRCLE BACK", C_DIM);
+  TextC(201, snes_ovl_accept_right ? "B/CIRCLE CHANGE  A/CROSS BACK" : "A/CROSS CHANGE  B/CIRCLE BACK", C_DIM);
   if (M.capture >= 0) {
     Fill(16, 78, 224, 60, C_BG);
     Box(16, 78, 224, 60, C_GOLD);
@@ -887,7 +978,7 @@ static void DrawBinds(int keys) {
 }
 
 /* For tests: QM_SCRIPT="DDA.sB" presses one button every few pictures (U D L R, A ok, B back, . wait) and
- * s writes the panel to $SNESRECOMP_DUMP_DIR/menu_<n>.ppm; the menu closes when the script ends. */
+ * s writes the panel to $SNESRECOMP_DUMP_DIR/menu_<n>.ppm and the whole window to window_<n>.ppm there; the menu closes when the script ends. */
 static void ScriptStep(void) {
   static const char *p = (const char *)1;
   static unsigned pump, shots;
@@ -903,13 +994,15 @@ static void ScriptStep(void) {
   case 's': {
     const char *dir = getenv("SNESRECOMP_DUMP_DIR");
     char path[600];
-    snprintf(path, sizeof path, "%s/menu_%02u.ppm", dir ? dir : ".", shots++);
+    snprintf(path, sizeof path, "%s/menu_%02u.ppm", dir ? dir : ".", shots);
     FILE *f = fopen(path, "wb");
     if (f) {
       fprintf(f, "P6\n%d %d\n255\n", LW, LH);
       for (int i = 0; i < LW * LH; i++) { fputc(L[i] >> 16 & 255, f); fputc(L[i] >> 8 & 255, f); fputc(L[i] & 255, f); }
       fclose(f);
     }
+    snprintf(path, sizeof path, "%s/window_%02u.ppm", dir ? dir : ".", shots++);
+    snesrecomp_window_shot(path);
     break;
   }
   case 0: p = NULL; Close(); return;
@@ -936,6 +1029,7 @@ const uint32_t *Qm_Panel(int *w, int *h) {
   case SCR_CONTROLS: DrawControls(); break;
   case SCR_GAME: DrawGame(); break;
   case SCR_ACCESS: DrawAccess(); break;
+  case SCR_STATES: DrawStates(); break;
   case SCR_KEYS: DrawBinds(1); break;
   case SCR_PADS: DrawBinds(0); break;
   }

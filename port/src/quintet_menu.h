@@ -67,6 +67,8 @@ double Qm_ShapeAspect(void);         /* its width / height, 0 for Auto */
 
 /* SnesDesktopHostGame.menu_* */
 void Qm_Open(void);
+void Qm_OpenStates(void);            /* at the page SAVE STATES */
 int  Qm_IsOpen(void);
 void Qm_Event(const SDL_Event *ev, int pad_button);
 const uint32_t *Qm_Panel(int *w, int *h);
+int  Qm_AcceptRight(void);           /* the player wants the right button to accept in menus */

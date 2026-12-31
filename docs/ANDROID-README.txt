@@ -5,8 +5,10 @@ Earlier builds ran well on a real Android device (speed, controller; tried by th
 
 New in this build: the setting SMOOTH CROUCH SLASH in GAME OPTIONS, off by default. In the original game the hero stands up for
 one frame after a slash made while crouching; with the setting he is shown crouching there. Only the picture changes, not the
-game. Left stick: a direction holds until the stick has clearly left it. SAVE STATES chosen with a controller closed again at
-once: corrected (lower button loads, left or upper one saves, right one goes back).
+game. Left stick: a direction holds until the stick has clearly left it. SAVE STATES is now a page of the
+settings menu, with picture and date; chosen with a controller it closed again at once before. CONTROLS > MENU ACCEPTS: which
+button means OK in menus, A/Cross (as before) or B/Circle. On the screen's own buttons A is OK and B goes back now, as the menu
+says; before it was the other way round. Held sideways, the buttons no longer cover the open menu.
 New in build 12: with the phone held upright the buttons on the screen were far too large, lay on top of each other and covered
 the game, and SELECT and START were missing. Now the picture stands at the top and all buttons below it.
 The MENU button, touched a little longer, closed the settings and opened them again: corrected. The app is made for

@@ -18,6 +18,7 @@
 #include "desktop/sdl_compat.h"
 #include "launcher_files.h"
 #include "quintet_menu.h"
+#include "snes_overlay_draw.h"
 
 #define STATE_NAME "background.state"          /* also named in ActRaiser2Activity.java */
 
@@ -122,12 +123,14 @@ JNIEXPORT void JNICALL Java_app_actraiser2_enhanced_ActRaiser2Activity_nativeOpe
   if (atomic_load(&g_playing)) snesrecomp_open_game_menu();
 }
 
-/* On-screen buttons in the settings menu: 0 up, 1 down, 2 left, 3 right, 4 choose, 5 back, 6 close. Key events without
+/* On-screen buttons in the settings menu: 0 up, 1 down, 2 left, 3 right, 4 A, 5 B, 6 close, 7 choose, 8 back. A chooses and B
+ * goes back, or the other way round if the player wants; 7 and 8 always do the same. Key events without
  * a key's place (scancode), so that the page for keyboard keys never takes a touch for a new key. */
 JNIEXPORT void JNICALL Java_app_actraiser2_enhanced_ActRaiser2Activity_nativeMenu(JNIEnv *env, jclass cls, jint what) {
-  static const SDL_Keycode keys[] = { SDLK_UP, SDLK_DOWN, SDLK_LEFT, SDLK_RIGHT, SDLK_RETURN, SDLK_ESCAPE, SDLK_INSERT };
+  static const SDL_Keycode keys[] = { SDLK_UP, SDLK_DOWN, SDLK_LEFT, SDLK_RIGHT, SDLK_RETURN, SDLK_ESCAPE, SDLK_INSERT, SDLK_RETURN, SDLK_ESCAPE };
   (void)env; (void)cls;
   if (what < 0 || what >= (int)(sizeof keys / sizeof keys[0]) || !Qm_IsOpen()) return;
+  if (snes_ovl_accept_right && (what == 4 || what == 5)) what = 9 - what;
   SDL_Event ev = { .type = SDL_KEYDOWN };
   ev.key.state = SDL_PRESSED;
   ev.key.keysym.sym = keys[what];

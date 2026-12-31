@@ -25,5 +25,10 @@ for need in ['classes.dex', 'assets/content/assets/fonts/LatoLatin-Regular.ttf',
              *('assets/content/licenses/' + n for n in licences.NAMES)] + [f'lib/{a}/{f}' for a in abis for f in ('libmain.so', 'libSDL2.so')]:
     assert need in names, need + ' is missing'
 assert abis
+# The library's pictures with the console maker's marks must not be handed out.
+assert not [n for n in names if n.endswith('brand_mark.tga')], 'brand_mark.tga'
+OURS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'port', 'assets')
+for f in ('brand_game.tga', 'pad.tga'):
+    assert zipfile.ZipFile(path).read('assets/content/assets/img/' + f) == open(f'{OURS}/{f}', 'rb').read(), f + ' is not ours'
 print(f'APK checks passed: {len(names)} files, {" ".join(abis)}, {len(chunks)} pieces of the ROM looked for,',
       os.path.getsize(path), 'bytes, CRC32 %08X' % zlib.crc32(open(path, 'rb').read()))

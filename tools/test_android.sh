@@ -37,7 +37,12 @@ shot() { bash "$T/emulator.sh" shot "$OUT/$1.png"; }
 # Several pictures each way: the opening is dark between its scenes. The places are PadLayout's for 1080 x 2340 and 2340 x 1080.
 turn 0; for n in a b c; do shot "3-upright-$n"; sleep 4; done; alive upright
 touch 540 1237; shot 3-upright-menu; touch 540 1237; shot 3-upright-menu-closed; closed 3-upright-menu 3-upright-menu-closed; alive "menu upright"
-turn 1; for n in a b c d; do shot "4-sideways-$n"; sleep 4; done; alive sideways
-touch 108 65; shot 4-sideways-menu; touch 108 65; shot 4-sideways-menu-closed; closed 4-sideways-menu 4-sideways-menu-closed; touch 1670 1004; sleep 3; shot 5-after-start; alive "START by touch"
+turn 1; for n in a b; do shot "4-sideways-$n"; sleep 3; done; alive sideways
+# Every page by touch. With the menu open the buttons lie elsewhere (PadLayout, menu): MENU 225 108, A 2115 540, B 2115 770, down 225 839.
+tap() { a shell input swipe "$1" "$2" "$1" "$2" 120; sleep .7; }
+A() { tap 2115 540; }; B() { tap 2115 770; }; D() { tap 225 839; }
+touch 108 65; shot 6-settings; A; shot 6-picture; B; D; A; shot 6-accessibility; B; D; D; A; shot 6-controls; D; A; shot 6-controller; B; B
+D; A; shot 6-gameoptions; B; D; A; shot 6-savestates; A; sleep 1; shot 6-savestates2; B; alive "all pages"
+touch 225 108; shot 4-sideways-menu-closed; closed 6-settings 4-sideways-menu-closed; touch 1670 1004; sleep 3; shot 5-after-start; alive "START by touch"
 a logcat -d -s SDL:* AndroidRuntime:E DEBUG:F ActRaiser2:* > "$OUT/log.txt" || true; [ -z "$BAD" ] || exit 1
 echo "look at the pictures in $OUT"

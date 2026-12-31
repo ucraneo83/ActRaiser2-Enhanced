@@ -8,8 +8,11 @@ Builds (CRC32 of the program)
     crouching; with the setting he is shown crouching there. Only the picture
     changes, not the game. Left stick: a direction holds until the stick has
     clearly left it, so a trembling thumb no longer makes it jump.
-    SAVE STATES chosen with a controller closed again at once: corrected. There
-    the lower button loads, the left or upper one saves, the right one goes back.
+    SAVE STATES is now a page of the settings menu, with picture and date; chosen
+    with a controller it closed again at once before. Select + R opens it too.
+    CONTROLS > MENU ACCEPTS: which button means OK in menus, A/Cross (as before)
+    or B/Circle; the other one goes back. The buttons in the game do not change.
+    The start window shows our own mark and controller drawing.
   Build 12, 2026-12-30: Windows B0C4D4A2, Steam Deck 2AF4868D
     Windows: on PCs with an old graphics driver the start window and the game
     stayed black. Corrected: seen on the screen of such a PC (Windows 11).

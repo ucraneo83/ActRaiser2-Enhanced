@@ -1,4 +1,6 @@
-"""A controller in the Steam Deck program, from its buttons to the game: python3 tools/test_controller.py   (WSL, about 1.5 minutes)
+"""A controller in the Steam Deck program, from its buttons to the game: python3 tools/test_controller.py   (WSL, about a minute, ticket)
+
+Three parts that do not need each other run at the same time, each in its own folder: buttons, menu, stick.
 
 A simulated controller (tools/pad_shim.c) is plugged in; the program runs at its normal speed without a window. Checked:
 the 12 default buttons reach the game; Select + Start held opens the settings; the d-pad and A walk through them; a game
@@ -55,7 +57,7 @@ def run(name, s):
                SNESRECOMP_RAM_SAVE=f'{d}/ram:' + ','.join(map(str, range(STEP, end, STEP))))
     with open(d + '/log.txt', 'w') as log:
         subprocess.run([EXE, '--rom', W + '/ActRaiser2.sfc', '--no-launcher', '--data-dir', OUT + '/data', '--exit-at-frame', str(end)],
-                       env=env, stdout=log, stderr=log, timeout=s.t / 1000 + 60)
+                       env=env, stdout=log, stderr=log, timeout=s.t / 1000 + 25)
     words = []
     for f in sorted(x for x in os.listdir(d + '/ram') if x.startswith('wram')):     # numbered by the game's own frames
         m = open(f'{d}/ram/{f}', 'rb').read()
@@ -74,7 +76,9 @@ def seen(words):
     return [w for w in out if w]
 
 
-def main():
+def main(part):
+    global OUT
+    OUT += '-' + part
     shutil.rmtree(OUT, ignore_errors=True)
     os.makedirs(OUT + '/data')
     flags = subprocess.run(['sdl2-config', '--cflags'], capture_output=True, text=True, check=True).stdout.split()
@@ -94,6 +98,16 @@ def main():
         ok &= bool(good)
         print('ok    ' if good else 'FAULT ', what, more, flush=True)
 
+    if part == 'buttons':
+        buttons(check)
+    elif part == 'menu':
+        menu(check)
+    else:
+        stick(check, ini)
+    return 0 if ok else 1
+
+
+def buttons(check):
     # The first scene lasts about four seconds and B and Start skip it: three runs.
     order, got = [], []
     for part in ('Up Down Left Right L R', 'Select X Y A B', 'Start'):
@@ -147,8 +161,10 @@ def main():
     check('two controllers, both play', got == [BIT['A'], BIT['A'], BIT['Right'], BIT['B']], ' '.join('%04x' % w for w in got))
     del os.environ['PAD_TWO']
 
+
+def menu(check):
     # SAVE STATES in the menu, a slot saved, back: the press that opens the browser must not close it (up to build 12).
-    # Left button on this controller: Y (SDL's X). A state must be there afterwards, and the game must run on.
+    # A state must be there afterwards, and the game must run on.
     def states():
         return {os.path.join(d, f) for d, _, fs in os.walk(OUT + '/data') for f in fs if f.endswith('.sav')}
     was = states()
@@ -156,14 +172,44 @@ def main():
     s.hold('menu', 1400, BACK, START, wait=600)
     for _ in range(MENU_ROW + 2):
         s.hold('', 80, DOWN, wait=120)
-    s.hold('', 300, A, wait=600)
-    s.hold('', 80, X, wait=600)
+    s.hold('', 300, A, wait=600)                                # the page, at SAVE; held a little longer
+    s.hold('', 80, A, wait=600)
+    s.hold('', 80, B, wait=300)                                 # to the first page, and out
     s.hold('', 80, B, wait=600)
     s.hold('Up', 400, UP)
     got = seen(run('states', s))
     check('SAVE STATES by controller: saved, back in the game', len(states() - was) == 1 and got[-1:] == [BIT['Up']],
           f'{len(states() - was)} new, ' + ' '.join('%04x' % w for w in got))
 
+    # MENU ACCEPTS on the CONTROLS page: from then on the right button accepts and the lower one goes back, in the menu and in the
+    # browser of save states; kept in menu.ini; the game's own buttons stay.
+    for f in states():
+        os.remove(f)
+    s = Script(FILM)
+    s.hold('menu', 1400, BACK, START, wait=600)
+    for _ in range(MENU_ROW):
+        s.hold('', 80, DOWN, wait=120)
+    s.hold('', 80, A, wait=300)
+    for _ in range(3):
+        s.hold('', 80, DOWN, wait=120)
+    s.hold('', 80, A, wait=300)                                 # now the right button accepts
+    s.hold('', 80, A, wait=300)                                 # back to the first page
+    for _ in range(2):
+        s.hold('', 80, DOWN, wait=120)
+    s.hold('', 300, B, wait=600)                                # SAVE STATES
+    s.hold('', 80, B, wait=600)                                 # saved
+    s.hold('', 80, A, wait=300)
+    s.hold('', 80, A, wait=600)                                 # back in the game
+    s.hold('Up', 400, UP)
+    got = seen(run('swap', s))
+    kept = 'acceptright=1' in open(OUT + '/data/menu.ini').read()
+    check('MENU ACCEPTS swaps accept and back, kept', len(states()) == 1 and kept and got[-1:] == [BIT['Up']], f'{len(states())} state, {kept}, '
+          + ' '.join('%04x' % w for w in got))
+    text = open(OUT + '/data/menu.ini').read()
+    open(OUT + '/data/menu.ini', 'w').write(text.replace('acceptright=1\n', ''))
+
+
+def stick(check, ini):
     # The host writes a dead zone for each player with its other settings; the menu's own choice (40 %) must still count.
     text = open(ini).read()
     open(ini, 'w').write(text + '\n[Controller]\nDeadzoneP1 = 25\n')
@@ -214,10 +260,14 @@ int main(void) { char t[64]; FILE *f = SafeFile_Open("full.ini", "w", t, sizeof 
     code = subprocess.run(['./full'], cwd=OUT, stderr=subprocess.DEVNULL).returncode
     check('a full disk leaves the settings file alone', code == 0 and open(OUT + '/full.ini').read() == 'old'
           and open(OUT + '/good.ini').read() == 'after', str(code))
-    return 0 if ok else 1
 
 
 MENU_ROW = int(os.environ.get('MENU_ROW', 3))                   # CONTROLS on the first page of the settings
 
 if __name__ == '__main__':
-    sys.exit(main())
+    if len(sys.argv) > 1:
+        sys.exit(main(sys.argv[1]))
+    parts = [subprocess.Popen([sys.executable, __file__, p], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for p in ('buttons', 'menu', 'stick')]
+    said = [p.communicate()[0] for p in parts]
+    print(''.join(said), end='')
+    sys.exit(any(p.returncode for p in parts))

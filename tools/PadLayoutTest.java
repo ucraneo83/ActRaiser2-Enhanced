@@ -33,6 +33,27 @@ public class PadLayoutTest {
             if (p.at(p.padX + dx[i] * p.padR * .8f, p.padY + dy[i] * p.padR * .8f) != want[i]) no(w, h, "direction " + i);
     }
 
+    /** With the settings menu open: its buttons apart and on the screen; beside the picture where the screen is wide enough. */
+    static void menu(int w, int h) {
+        PadLayout p = new PadLayout(w, h, true);
+        if (p.upright) return;                                // as in the game
+        float side = (w - h / PadLayout.SHAPE) / 2f;
+        int there = 0;
+        for (int i = 0; i < PadLayout.BITS.length; i++) {
+            if (p.r[i] == 0) continue;
+            there |= PadLayout.BITS[i];
+            String a = PadLayout.NAMES[i] + " (menu)";
+            if (p.x[i] - p.r[i] < 0 || p.x[i] + p.r[i] > w || p.y[i] - p.r[i] < 0 || p.y[i] + p.r[i] > h) no(w, h, a + " is not wholly on the screen");
+            if (side >= .27f * h && p.x[i] + p.r[i] > side && p.x[i] - p.r[i] < w - side) no(w, h, a + " covers the menu");
+            if (p.at(p.x[i], p.y[i]) != PadLayout.BITS[i]) no(w, h, a + " pressed gives " + p.at(p.x[i], p.y[i]));
+            if (Math.hypot(p.x[i] - p.padX, p.y[i] - p.padY) < p.r[i] + p.padR) no(w, h, a + " lies on the cross");
+            for (int j = i + 1; j < PadLayout.BITS.length; j++)
+                if (p.r[j] > 0 && Math.hypot(p.x[i] - p.x[j], p.y[i] - p.y[j]) < p.r[i] + p.r[j]) no(w, h, a + " lies on " + PadLayout.NAMES[j]);
+        }
+        if (there != (PadLayout.A | PadLayout.B | PadLayout.MENU)) no(w, h, "menu buttons " + there);
+        if (p.padX - p.padR < 0 || p.padY + p.padR > h || side >= .27f * h && p.padX + p.padR > side) no(w, h, "the cross (menu) is not in its place");
+    }
+
     static void draw(int w, int h, String file) throws Exception {
         PadLayout p = new PadLayout(w, h);
         BufferedImage m = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
@@ -61,6 +82,8 @@ public class PadLayoutTest {
     public static void main(String[] a) throws Exception {
         int[][] real = {{1080, 2340}, {1080, 2400}, {1440, 3200}, {720, 1600}, {1080, 1920}, {1600, 2560}, {1536, 2048}, {1812, 2176}, {1768, 2208}, {904, 2316}};
         int n = 0;
+        for (int[] s : real) { menu(s[0], s[1]); menu(s[1], s[0]); }
+        for (int w = 500; w <= 2600; w += 50) for (int h = 500; h <= 2600; h += 50) menu(w, h);
         for (int[] s : real) { check(s[0], s[1]); check(s[1], s[0]); n += 2; }
         for (int w = 500; w <= 2600; w += 50) for (int h = 500; h <= 2600; h += 50) { check(w, h); n++; }
         for (int i = 0; i + 1 < a.length; i += 2) { String[] s = a[i].split("x"); draw(Integer.parseInt(s[0]), Integer.parseInt(s[1]), a[i + 1]); }

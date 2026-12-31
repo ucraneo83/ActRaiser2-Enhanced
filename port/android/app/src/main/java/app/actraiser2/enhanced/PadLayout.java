@@ -4,7 +4,9 @@ package app.actraiser2.enhanced;
  *
  *  Sideways the buttons lie at both ends, over the edges of the picture. Upright (since build 12; before, they were far too large
  *  and lay on top of each other) the picture stands at the top and all buttons below it: PictureTop in src/main.c puts it there
- *  by the same numbers, TOP and SHAPE. */
+ *  by the same numbers, TOP and SHAPE.
+ *
+ *  While the settings menu is open sideways, only the buttons it uses are there, beside the picture: they lay on its text. */
 final class PadLayout {
     // The host's order of the buttons.
     static final int B = 1, Y = 2, SELECT = 4, START = 8, UP = 16, DOWN = 32, LEFT = 64, RIGHT = 128,
@@ -19,7 +21,22 @@ final class PadLayout {
     final float padX, padY, padR, unit;
 
     PadLayout(int w, int h) {
+        this(w, h, false);
+    }
+
+    PadLayout(int w, int h, boolean menu) {
         upright = w < h * 1.15f;
+        if (!upright && menu) {
+            float u = unit = h, side = Math.max((w - h / SHAPE) / 2f, 0);
+            padR = Math.min(.20f * u, Math.max(side * .47f, .13f * u));
+            padX = Math.max(side / 2f, padR + .01f * u);
+            padY = .62f * u;
+            float br = Math.min(.085f * u, Math.max(side * .42f, .07f * u)), bx = Math.max(side / 2f, br + .01f * u);
+            put(1, w - bx, .50f * u, br);
+            put(0, w - bx, .50f * u + 2.5f * br, br);
+            put(8, Math.max(side / 2f, .06f * u), .10f * u, .050f * u);
+            return;                                                              // the others: radius 0, not there
+        }
         if (!upright) {
             float u = unit = h;
             padX = .27f * u;
@@ -66,7 +83,7 @@ final class PadLayout {
         float dx = px - padX, dy = py - padY, far = (float) Math.hypot(dx, dy);
         int hit = 0;
         for (int i = 0; i < BITS.length; i++)
-            if (Math.hypot(px - x[i], py - y[i]) < r[i] * 1.2f) hit |= BITS[i];
+            if (r[i] > 0 && Math.hypot(px - x[i], py - y[i]) < r[i] * 1.2f) hit |= BITS[i];
         if (hit != 0 || far >= padR * 1.35f || far < padR * .22f) return hit;
         int eighth = (int) Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) & 7;     // 0 = right, then clockwise
         return new int[] {RIGHT, RIGHT | DOWN, DOWN, DOWN | LEFT, LEFT, LEFT | UP, UP, UP | RIGHT}[eighth];

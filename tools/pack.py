@@ -27,6 +27,10 @@ for plat, build, exe in (('Windows', 'build-win', EXE + '.exe'), ('SteamDeck', '
     os.makedirs(d)
     for y in ('assets', 'mods'):
         shutil.copytree(f'{S}/{build}/{y}', f'{d}/{y}', ignore=shutil.ignore_patterns('state.toml', '.gitkeep'))
+    # The library's pictures with the console maker's marks must not be handed out; ours are drawn by make_mark.py.
+    for f in ('brand_game.tga', 'pad.tga'):
+        assert crc(f'{d}/assets/img/{f}') == crc(f'{D}/port/assets/{f}'), f + ' is not ours'
+    assert not os.path.exists(d + '/assets/img/brand_mark.tga'), 'brand_mark.tga'
     q = f'{d}/{exe}'
     shutil.copy(f'{S}/{build}/{exe}', q)
     if plat == 'SteamDeck':

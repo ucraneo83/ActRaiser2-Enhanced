@@ -74,6 +74,7 @@ static void Steady(void) {
 /* Many small controllers have no stick to click, so Select + L3 is not enough: Select and Start held for a second
  * open the settings too (from the U.N. Squadron port). Read after remapping, so it follows the player's own buttons. */
 void snesrecomp_open_game_menu(void);
+void snesrecomp_window_shot(const char *path);
 static void MenuHold(void) {
     static int held;
     const uint32_t both = SNES_PAD_SELECT | SNES_PAD_START;
@@ -85,9 +86,19 @@ static void MenuHold(void) {
  * start says it once. Not in runs without a screen: tests compare pictures. */
 static void MenuHint(void) {
     static int frame;
-    const char *driver = getenv("SDL_VIDEODRIVER");
+    const char *driver = getenv("SDL_VIDEODRIVER"), *shot = getenv("AR2_TEST_HINT");      /* a file for a picture with the hint */
+    if (shot) {
+        if (frame >= 90 && ++frame == 360) snesrecomp_window_shot(shot);
+        driver = NULL;
+    }
     if (frame > 90 || ++frame != 90 || (driver && !strcmp(driver, "dummy"))) return;
-    snes_osd_push("Menu: hold Select + Start", 6000);
+    int pad = 0;
+    for (int i = 0; i < SDL_NumJoysticks() && !pad; i++) pad = SDL_IsGameController(i);
+#ifdef __ANDROID__
+    snes_osd_push(pad ? "Menu: hold Select + Start" : "Menu: the MENU button", 6000);
+#else
+    snes_osd_push(pad ? "Menu: hold Select + Start" : "Menu: Esc", 6000);
+#endif
 }
 
 /* Before the controllers are opened, and after every frame, because a remapping reads the settings file again. */
@@ -160,9 +171,11 @@ SnesDesktopHostGame g_game_host = {
     .menu_hotkey         = SDLK_INSERT,
     .attach_window       = Seats,
     .menu_open           = Qm_Open,
+    .menu_open_states    = Qm_OpenStates,
     .menu_is_open        = Qm_IsOpen,
     .menu_event          = Qm_Event,
     .menu_panel          = Qm_Panel,
+    .menu_accept_right   = Qm_AcceptRight,
 #ifdef __ANDROID__
     .compute_viewport    = PictureTop,
 #endif

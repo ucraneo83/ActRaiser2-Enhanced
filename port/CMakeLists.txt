@@ -146,7 +146,14 @@ include(${RECOMP_UI_ROOT}/recomp_ui.cmake)
 # so this configures cleanly before any art is fetched.
 recomp_target_launcher_ui(Actraiser2SNESRecomp CONSOLE snes
     BOXART "${CMAKE_SOURCE_DIR}/launcher_assets/img/boxart.tga"
+    BRAND "${CMAKE_SOURCE_DIR}/assets/brand_game.tga"   # our own drawing (tools/make_mark.py), not the console's mark
+    PAD "${CMAKE_SOURCE_DIR}/assets/pad.tga"
     THEME "${CMAKE_SOURCE_DIR}/assets/theme_game.ini")
+# The library's own mark of the console is not used and must not be in the packages.
+if(NOT ANDROID)
+    add_custom_command(TARGET Actraiser2SNESRecomp POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E rm -f $<TARGET_FILE_DIR:Actraiser2SNESRecomp>/assets/img/brand_mark.tga VERBATIM)
+endif()
 
 # Generate & rebuild from inside the launcher: pick ROM -> recompile locally
 # -> cmake --build -> relaunch. The implementation is the framework's; this

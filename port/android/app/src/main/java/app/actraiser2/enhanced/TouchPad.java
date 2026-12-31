@@ -14,7 +14,7 @@ import android.view.View;
 final class TouchPad extends View {
     private static final int B = PadLayout.B, START = PadLayout.START, UP = PadLayout.UP, DOWN = PadLayout.DOWN,
             LEFT = PadLayout.LEFT, RIGHT = PadLayout.RIGHT, A = PadLayout.A, MENU = PadLayout.MENU;
-    static final int BACK = 5;                                // of nativeMenu()
+    static final int BACK = 8;                                // of nativeMenu()
 
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), line = new Paint(Paint.ANTI_ALIAS_FLAG),
             text = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -37,7 +37,7 @@ final class TouchPad extends View {
     protected void onSizeChanged(int w, int h, int oldW, int oldH) {
         super.onSizeChanged(w, h, oldW, oldH);
         release();                                            // turned while a button was held
-        place = new PadLayout(Math.max(w, 1), Math.max(h, 1));
+        place = new PadLayout(Math.max(w, 1), Math.max(h, 1), mode == 2);
         invalidate();
     }
 
@@ -61,6 +61,7 @@ final class TouchPad extends View {
             release();
             mode = now;
             wanted = show;
+            place = new PadLayout(Math.max(getWidth(), 1), Math.max(getHeight(), 1), mode == 2);
             invalidate();
         }
         removeCallbacks(watch);
@@ -103,7 +104,7 @@ final class TouchPad extends View {
         held = now;
         if (mode == 2) {
             ActRaiser2Activity.nativeButtons(0);
-            int[][] moves = {{UP, 0}, {DOWN, 1}, {LEFT, 2}, {RIGHT, 3}, {B | START, 4}, {A, BACK}, {MENU, 6}};
+            int[][] moves = {{UP, 0}, {DOWN, 1}, {LEFT, 2}, {RIGHT, 3}, {A, 4}, {B, 5}, {MENU, 6}, {START, 7}};
             for (int[] m : moves) if ((pressed & m[0]) != 0) ActRaiser2Activity.nativeMenu(m[1]);
         } else {
             ActRaiser2Activity.nativeButtons(now & 0xFFF);
@@ -123,6 +124,7 @@ final class TouchPad extends View {
             disc(c, p.padX + p.padR * .62f * (float) Math.cos(i * Math.PI / 2),
                     p.padY + p.padR * .62f * (float) Math.sin(i * Math.PI / 2), p.padR * .30f, (held & way[i]) != 0);
         for (int i = 0; i < PadLayout.BITS.length; i++) {
+            if (p.r[i] == 0) continue;
             String name = PadLayout.NAMES[i];
             disc(c, p.x[i], p.y[i], p.r[i], (held & PadLayout.BITS[i]) != 0);
             text.setTextSize(p.r[i] * (name.length() > 1 ? .46f : .75f));
