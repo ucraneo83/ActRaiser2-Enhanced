@@ -51,7 +51,7 @@ Also checked on 2026-12-31:
 
 Proportions: the dots keep the console's shape (7:6), so 342 columns are 16:9; there are no square dots, and so no choice for them.
 
-Not done: seen on a real Steam Deck, phone or Windows screen.
+Seen by the maintainer on a phone (build 18: "Everything fine with goblin hands and widescreen sound"). Not yet on a real Steam Deck.
 
 ## What helps
 
@@ -104,7 +104,7 @@ Not done: seen on a real Steam Deck, phone or Windows screen.
 7. Scrolling, frame by frame (user, same day: "Scrolling has issues kn this 16:10 ?square pixel mode iodate all"):
    `tools/wide_scroll.py`. In 34,992 wide frames of the first three stages, in all four directions: no dropout, no side that
    jumps, no camera jump except at the start of a room. Open: 16:10 and each pixel shape; how the finished picture is enlarged
-   (step 3b of `PLAN.md`). `tools/test_wide.sh` runs all the wide checks in one go, for every build that has the wide picture.
+   (step 3b of `PLAN.md`). `tools/test_wide.sh` runs three of the checks in one go; all stages: `tools/wide_stages.py`.
 8. Before a release (user, 2026-12-30, after seeing faults in another recomp): the wide picture with both pixel shapes (4:3
    television and square) and with each option on and off (reduced flashing, God mode), looking at the pictures. Our menu has no
    square pixels today; the width rule in `Widescreen_PrepareFrame` stops at 342 columns, but 16:9 with square pixels needs 398.

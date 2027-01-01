@@ -1,8 +1,38 @@
-ACTRAISER 2 ENHANCED - PC AND STEAM DECK PORT
+ACTRAISER 2 - PC AND STEAM DECK PORT
 =============================================
 
 Builds (CRC32 of the program)
-  Build @BUILD@, @DATE@: Windows @WIN@, Steam Deck @DECK@
+  @VERSION@, @DATE@: Windows @WIN@, Steam Deck @DECK@
+    FAST FORWARD: the button R2 (CONTROLS > CONTROLLER chooses another; on the
+    keyboard Tab) switches it on and off, or works while held. CONTROLS > FAST
+    SPEED: 2X, 3X, 4X or MAXIMUM, as far as the device can go. A small sign shows
+    while it is on; it is off after a start, a reset or a loaded state. Flashes
+    come faster then: REDUCED FLASHING works at every speed.
+    On a Steam Deck in Gaming Mode the program fills the screen by itself.
+    A round MENU button at the top left on a Steam Deck and on PCs with a touch
+    screen opens and closes the settings. CONTROLS > MENU BUTTON hides it; a tap
+    on its place shows it again for some seconds.
+    CHOOSE ROM, two new lines above the folders: OTHER DRIVES leads to the home
+    folder, memory cards, sticks and disks by their names, and the whole
+    computer (Windows: the drive letters); UP ONE FOLDER. Both in a colour of
+    their own since v0.19.1; v0.19.0 was given out for the Steam Deck only.
+    Corrected in v0.19.4: closed through Steam, the game could wait for ever for
+    somebody to read its messages, and the Steam Deck stood still.
+    Corrected in v0.19.3, after play on a Steam Deck: PAUSE and START stand in the
+    middle of a wide picture; the sign of fast forward is whole on the map;
+    insects no longer vanish in full view at the sides, they fly away; the empty
+    line at the bottom of the stages (often brown) is filled; asked to close, for
+    instance by Steam, the program is gone within five seconds even if it hangs.
+    The app is now simply called ActRaiser 2. File names, saves and settings stay.
+    PICTURE > HD MODE 7, on at first: the turning world map with more dots than the
+    console draws, with RENDERER on AUTO or OPENGL. It is switched from the next
+    start on. OFF: the console's own map.
+    PICTURE > RENDERER: how the picture gets to the screen, from the next start
+    on. AUTO is right for nearly everybody.
+    CONTROLS > RUN-AHEAD, 1 to 3: a button shows its effect sooner, for more work
+    of the processor. Off at first.
+  (Versions were called builds before: build 18 is v0.18.0.)
+  v0.18.0, 2026-12-31: Windows FBE86CCF, Steam Deck C6FB94F1
     EXPORT / IMPORT SAVES, a new line of the start screen: all save states, or
     those you tick, go into one zip in your folder Downloads, and come back from
     a zip or a single file. Before a state is replaced the program asks; the old
@@ -12,7 +42,7 @@ Builds (CRC32 of the program)
     the first stage) vanished for a moment as it came into the original picture.
     All bosses, the sound and the flashes were compared with an emulator by
     script: no difference found. See CHECKED below.
-  Build 17, 2026-12-31: Windows CA812EF6, Steam Deck 011D92DF
+  v0.17.0, 2026-12-31: Windows CA812EF6, Steam Deck 011D92DF
     WIDESCREEN, a new page of the settings menu: a really wider view in the
     stages, not a stretched one. It is on from the start: AUTO takes your screen's
     shape, 16:9 at most. 4:3 ORIGINAL, 16:9 or 16:10 can be chosen there and the
@@ -22,23 +52,23 @@ Builds (CRC32 of the program)
     screen wide, the last fight in the Palace and the last two in Death Heim keep
     the original shape. Changing the shape with the menu open: new sides are
     black until the menu closes.
-  Build 16, 2026-12-31: Windows F90EB55E, Steam Deck C3CA649D
+  v0.16.0, 2026-12-31: Windows F90EB55E, Steam Deck C3CA649D
     God mode: after falling into a pit twice within two seconds the hero fell for
-    ever (builds 2 to 15). Corrected. Every start says when God mode is on.
+    ever (versions v0.2.0 to v0.15.0). Corrected. Every start says when God mode is on.
     PICTURE > SPRITE LIMIT is REMOVED at first again: sprites do not flicker as
     they did on the console. If you chose ORIGINAL before, choose it once more;
     from now on the choice is kept.
     The whole game has been played through by script; see CHECKED below.
-  Build 15, 2026-12-30: Windows 68E329F8, Steam Deck D8FE5DA9
+  v0.15.0, 2026-12-30: Windows 68E329F8, Steam Deck D8FE5DA9
     PICTURE > SPRITE LIMIT is now ORIGINAL at first: sprites can flicker as on
     the console. REMOVED stops that. Before, this choice was forgotten at every
     start; now it is kept. Everything else is for Android only.
-  Build 14, 2026-12-30: Windows 156AE5F7, Steam Deck 37A6078A
+  v0.14.0, 2026-12-30: Windows 156AE5F7, Steam Deck 37A6078A
     A new start screen of our own, the same on Windows, Steam Deck and Android:
     PLAY, CHOOSE ROM, EXIT GAME, skip it next time, and which button means OK.
     PICTURE > START SCREEN in the settings menu brings it back. The lines of the
     settings menu can be clicked or tapped.
-  Build 13, 2026-12-30: Windows 2EB6B986, Steam Deck E33BC221
+  v0.13.0, 2026-12-30: Windows 2EB6B986, Steam Deck E33BC221
     New setting in GAME OPTIONS, off by default: SMOOTH CROUCH SLASH. In the
     original game the hero stands up for one frame after a slash made while
     crouching; with the setting he is shown crouching there. Only the picture
@@ -49,30 +79,30 @@ Builds (CRC32 of the program)
     CONTROLS > MENU ACCEPTS: which button means OK in menus, A/Cross (as before)
     or B/Circle; the other one goes back. The buttons in the game do not change.
     The start window shows our own mark and controller drawing.
-  Build 12, 2026-12-30: Windows B0C4D4A2, Steam Deck 2AF4868D
+  v0.12.0, 2026-12-30: Windows B0C4D4A2, Steam Deck 2AF4868D
     Windows: on PCs with an old graphics driver the start window and the game
     stayed black. Corrected: seen on the screen of such a PC (Windows 11).
-    Steam Deck: as build 11.
-  Build 11, 2026-12-30: Windows 57B81E91, Steam Deck 13212779
+    Steam Deck: as v0.11.0.
+  v0.11.0, 2026-12-30: Windows 57B81E91, Steam Deck 13212779
     In the settings menu one push of the stick moves one line; before, it could
     jump several. The start window has an EXIT button.
-  Build 10, 2026-12-30: Windows 9B2E571D, Steam Deck 21D60CBD
+  v0.10.0, 2026-12-30: Windows 9B2E571D, Steam Deck 21D60CBD
     The ROM may stay inside a zip. The start window shows a drawn cartridge.
     The picture's pixels are all equally large at every screen size: before,
     some columns and lines were wider than others and shimmered in motion.
     Every start shows how to open the menu: hold Select + Start.
-  Build 9, 2026-12-30: Windows 571CD86E, Steam Deck 5D979155
+  v0.9.0, 2026-12-30: Windows 571CD86E, Steam Deck 5D979155
     God mode: a rescue after a deadly hit could make the game crash some seconds
-    later (builds 2 to 8). Corrected. Without God mode nothing changes.
-  Build 8, 2026-12-30: Windows 33A93FCD, Steam Deck 859BA1E2
+    later (versions v0.2.0 to v0.8.0). Corrected. Without God mode nothing changes.
+  v0.8.0, 2026-12-30: Windows 33A93FCD, Steam Deck 859BA1E2
     Menu: Select + Start held for a second opens it; L2 and R2 can be chosen as
     buttons; the dead zone chosen there counts; holding left or right turns a
     switch once. A second controller also plays the game. Settings files are no
     longer emptied when the disk is full. All licence texts are now included.
-    Builds 3 to 7 were for Android only.
-  Build 2, 2026-12-29: Windows ECAAEC73, Steam Deck 7FC88F31
-    God mode for test runs, off by default. Everything else as in build 1.
-  Build 1, 2026-12-29: Windows 44A0861B, Steam Deck 13E0158E
+    Versions v0.3.0 to v0.7.0 were for Android only.
+  v0.2.0, 2026-12-29: Windows ECAAEC73, Steam Deck 7FC88F31
+    God mode for test runs, off by default. Everything else as in v0.1.0.
+  v0.1.0, 2026-12-29: Windows 44A0861B, Steam Deck 13E0158E
     First test build.
 
 WHAT YOU NEED
@@ -101,7 +131,7 @@ CONTROLS
   Controller: same places as on the Super Nintendo. In the stages A and B jump,
   X and Y attack.
   Keyboard: arrows, Z = B, X = A, A = Y, S = X, C = L, V = R, Enter = Start,
-  right Shift = Select. Tab fast forward, Alt+Enter full screen.
+  right Shift = Select. Tab = fast forward, Alt+Enter full screen.
   Buttons and keys can be changed in the menu under CONTROLS.
 
 SAVING
@@ -118,7 +148,7 @@ REDUCED FLASHING
   Settings menu > ACCESSIBILITY. Off by default. It softens sudden flashes of the whole screen; during one, the
   picture can trail for a few frames. It lowers the risk but is no guarantee
   for people with photosensitive epilepsy. Small flashes stay. While it is on,
-  the map and title are drawn as on the console, without the sharper Mode 7.
+  the map is drawn as on the console, also with HD MODE 7 on.
 
 CHECKED (by script, without a window, not on a Steam Deck)
   The whole game from power-on to the credits, all 14 stages in one go, with God
@@ -133,9 +163,9 @@ CHECKED (by script, without a window, not on a Steam Deck)
   Widescreen: the whole game at 16:9 and at 16:10, with the same timing as in
   4:3; stretches of all stages at 16:9 with the same game memory and the same
   picture in the shared part; pictures of every room looked at. 4:3 gives the
-  same pictures as build 16. Sound of all stage starts and boss fights measured
-  against Snes9x: the same loudness and tone. In Gratis, build 2 gave the same pictures on Windows
-  and Linux. Build 1 on Windows and Linux: same pictures and
+  same pictures as v0.16.0. Sound of all stage starts and boss fights measured
+  against Snes9x: the same loudness and tone. In Gratis, v0.2.0 gave the same pictures on Windows
+  and Linux. v0.1.0 on Windows and Linux: same pictures and
   sound in the opening and in part of the first stage. Settings menu: all pages,
   and the choices are kept for the next start. Start screen: finds the ROM, also
   in a zip, and refuses another file.
@@ -146,10 +176,17 @@ CHECKED (by script, without a window, not on a Steam Deck)
   closer before a stage is not softened.
   Save states go on the same on the other systems: tried between Linux, Windows
   and Android (in its emulator).
-  Build 8, Steam Deck program: a simulated controller works the game and the
+  v0.8.0, Steam Deck program: a simulated controller works the game and the
   menu, and changed buttons are kept; stopped for 20 seconds, as in sleep, the
   game goes on with its sound. Both packed programs, from the start to the title
   menu: the same pictures and sound on Windows and Linux.
+
+KNOWN
+  OpenGL stays black with some old graphics drivers on Windows; the program then
+  shows the picture through Direct3D 11, about a second later. From the next
+  start on it takes Direct3D 11 at once; HD MODE 7 is not to be had there.
+  RUN-AHEAD together with GOD MODE: for one picture a rescue can show as it was
+  before. The game itself is not touched.
 
 NOT COVERED BY THE SCRIPTS
   How it feels and sounds on a real screen, speed and sleep on the Steam Deck

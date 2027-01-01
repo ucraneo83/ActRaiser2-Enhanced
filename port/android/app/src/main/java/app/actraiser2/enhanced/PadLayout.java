@@ -4,18 +4,21 @@ package app.actraiser2.enhanced;
  *
  *  SELECT is to the right of L and START to the left of R, level with them (the user, 2026-12-30: "Start and select shoudlnt be lower than
  *  L and R"). Sideways the buttons lie at both ends: beside the picture where there is room (from about 19:9 on), see-through over its
- *  edges where not. Upright the picture stands at the top and all buttons below it: PictureTop in src/main.c puts it there by the same
- *  numbers, TOP and SHAPE.
+ *  edges where not. Upright the picture stands at the top and the buttons below it, but MENU: that is at the top left as sideways, in a free
+ *  strip above the picture (the user, 2026-12-31). PictureTop in src/main.c puts the picture there by the same numbers, strip() and SHAPE.
  *
  *  While the settings menu is open, only the buttons it uses are there, in the same places (the user, 2026-12-30: "The menu but59n
  *  changes positi9n when you open and close the menu"). */
 final class PadLayout {
     // The host's order of the buttons.
     static final int B = 1, Y = 2, SELECT = 4, START = 8, UP = 16, DOWN = 32, LEFT = 64, RIGHT = 128,
-            A = 256, X = 512, L = 1024, R = 2048, MENU = 4096;
-    static final int[] BITS = {B, A, Y, X, L, R, SELECT, START, MENU};
-    static final String[] NAMES = {"B", "A", "Y", "X", "L", "R", "SELECT", "START", "MENU"};
-    static final float TOP = .05f, SHAPE = .75f;              // upright: black above the picture, its height by its width
+            A = 256, X = 512, L = 1024, R = 2048, MENU = 4096, FAST = 8192;
+    static final int[] BITS = {B, A, Y, X, L, R, SELECT, START, MENU, FAST};
+    static final String[] NAMES = {"B", "A", "Y", "X", "L", "R", "SELECT", "START", "MENU", ">>"};
+    static final float TOP = .05f, STRIP = .14f, SHAPE = .75f;          // upright: black above the picture, by the height and for MENU by the width; the picture's height by its width
+
+    /** Upright: where the picture begins. */
+    static float strip(int w, int h) { return Math.max(TOP * h, STRIP * w); }
 
     final boolean upright;
     /** The middle and the radius of each button, in the order of BITS, and of the cross; all in dots. */
@@ -36,20 +39,22 @@ final class PadLayout {
             put(5, w - l, row, .075f * u);
             put(6, s, row, .058f * u);
             put(7, w - s, row, .058f * u);
+            put(9, w - in - .056f * u, edge + .056f * u, .056f * u);           // fast forward: across from MENU, above R
             if (menu) hideOthers();
             return;
         }
-        float under = TOP * h + SHAPE * w, room = Math.max(h - under, .2f * h), u = unit = Math.min(w, room / .84f);
+        float strip = strip(w, h), under = strip + SHAPE * w, room = Math.max(h - under, .2f * h), u = unit = Math.min(w, room / .84f);
         float from = h - room + (room - .84f * u) * .4f, row = from + .10f * u;     // with room to spare, nearer to the thumbs
         padX = Math.max(.26f * w, .22f * u);
         padY = from + .42f * u;
         padR = .20f * u;
         four(w - padX, padY, .125f * u, .078f * u);
-        put(4, .11f * w, row, .070f * u);                                       // L, SELECT, MENU, START, R
+        put(4, .11f * w, row, .070f * u);                                       // L, SELECT, fast forward, START, R
         put(6, .29f * w, row, .058f * u);
-        put(8, .50f * w, row, .058f * u);
+        put(9, .50f * w, row, .058f * u);
         put(7, .71f * w, row, .058f * u);
         put(5, .89f * w, row, .070f * u);
+        put(8, .075f * w, strip / 2, .058f * w);                                // MENU, above the picture
         if (menu) hideOthers();
     }
 

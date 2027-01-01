@@ -5,7 +5,7 @@
  * hands over. The desktop host shows the menu over the frozen game (SnesDesktopHostGame.menu_*).
  *
  * This copy is the one of the U.N. Squadron recomp, unchanged. It adds: colours per game, an ACCESSIBILITY page, and rows that are hidden when
- * the game does not have them (widescreen, CRT filter, game options).
+ * the game does not have them (widescreen, game options).
  *
  * Grown out of Soul Blazer's sb_menu.c by NineKain. PolyForm Noncommercial 1.0.0.
  */
@@ -54,19 +54,30 @@ typedef struct QmGame {
   void (*ini_write)(FILE *f);
   const QmPalette *palette;
   const QmItem *access_items; int n_access_items;   /* ACCESSIBILITY */
-  int crt;                           /* has the CRT filter */
   int start_screen;                  /* the program has our start screen (start_screen.h): a row to show or skip it */
   const char *(*translate)(const char *english);   /* NULL result: keep the English text */
 } QmGame;
 
 void Qm_Install(const QmGame *game);
 void Qm_Frame(void);                 /* once per simulated frame */
+int  Qm_IniValue(const char *key, int none);   /* one line of that file, before the menu has read it (after_config); none: there is no such line */
+/* The game provides it: the finer turning ground (HD Mode 7), 1 on, 2 on but not to be had on this PC, 0 off, -1 not in this program; toggle: change it first. Counts from the next start. */
+int  snesrecomp_hd_ground(int toggle);
 void Qm_Save(void);                  /* after the game changed one of its own settings */
 
 int    Qm_Shape(void);               /* the shape in effect; 4x3 while the picture is not wide */
 double Qm_ShapeAspect(void);         /* its width / height, 0 for Auto */
 int    Qm_Opened(void);              /* 1: the menu was open once since the start */
+/* The MENU button of a touch screen, top left (menu_button.h draws it; Android has its own). */
+const uint32_t *Qm_Button(int w, int h, int *x, int *y, int *size);
+int    Qm_ButtonPress(int x, int y, int w, int h);      /* 0 not on it, 1 dealt with, 2 open the menu */
+int    Qm_ButtonState(void);         /* 2 shown, 1 hidden but shown for a moment, 0 hidden */
+void   Qm_ButtonPeek(void);
+int    Qm_TouchScreen(void);         /* this device has one */
 int    Qm_Upright(int w, int h);      /* tell it the screen; 1: held upright, where the picture is always 4:3 (the user, 2026-12-31) */
+
+int    Qm_Fast(void);                /* fast forward: 0 off, 2, 3, 4 times, 99 as fast as it goes */
+void   Qm_FastKey(int pressed);      /* its key or button */
 
 /* SnesDesktopHostGame.menu_* */
 void Qm_Open(void);

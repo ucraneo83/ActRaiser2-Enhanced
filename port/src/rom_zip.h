@@ -183,7 +183,7 @@ static inline uint8_t *rom_zip_file(const uint8_t *z, size_t n, size_t hit, size
 /* The ROM inside, in a new malloc'ed buffer with a zero byte after it; else NULL. */
 static inline uint8_t *rom_zip_extract(const uint8_t *z, size_t n, size_t *out_n) {
   size_t e, at, hit = 0;
-  int found = 0;
+  int found = 0, tries = 0;
   if (n < 22 || rom_zip_le(z, 4) != 0x04034B50u) return NULL;
   for (e = n - 22;; --e) {
     if (rom_zip_le(z + e, 4) == 0x06054B50u) break;
@@ -198,7 +198,7 @@ static inline uint8_t *rom_zip_extract(const uint8_t *z, size_t n, size_t *out_n
     if (next > n - at) return NULL;
 #ifdef ROM_ZIP_WANTED_CRC
     const size_t head = (size_t)rom_zip_le(z + at + 24, 4) - ROM_ZIP_WANTED_SIZE;   /* a copier's bytes in front */
-    if (head == 0 || head == 512) {
+    if ((head == 0 || head == 512) && ++tries <= 64) {      /* a made-up list may promise thousands */
       uint8_t *rom = rom_zip_file(z, n, at, out_n);
       if (rom && rom_zip_crc(rom + head, ROM_ZIP_WANTED_SIZE) == ROM_ZIP_WANTED_CRC) return rom;
       free(rom);

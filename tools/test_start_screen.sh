@@ -17,6 +17,20 @@ t found "1|$K|0" '..sA' "$K"
 t none "0||0" '..sUAs'                                   # nothing chosen: PLAY only leads to CHOOSE ROM
 t wrong "0||0" '..s' z/changed.sfc
 t choose "1|$H|0" '..AsAsDAsAsDDAsA'                      # a folder, the wrong ROM, then the zip with it
+# A memory card, as on a Steam Deck (the user, 2027-01-01): a second program that looks into a pretend list of mounts and takes folders under $T/run/media for cards. After
+# Quintet Enhanced Recomp's drives.py. From the list: OTHER DRIVES, the card by its name (with spaces), down to the ROM, PLAY; UP ONE FOLDER; the whole computer and back out.
+CARD="$T/run/media/deck/My SD Card"; mkdir -p "$CARD/Emulation/roms/snes" "$T/src"; cp "$R" "$CARD/Emulation/roms/snes/ar2.sfc"
+printf 'tmpfs /run/media/none tmpfs rw 0 0\n/dev/mmcblk0p1 %s ext4 rw 0 0\n' "$T/run/media/deck/My\\040SD\\040Card" > "$T/mounts"
+[ "$(grep -c 'strncmp(path, "/run/media/", 11)' "$D/port/src/start_screen.c")$(grep -c '"/proc/mounts"' "$D/port/src/start_screen.c")" = 11 ] || { echo "drives: WRONG: the source has changed"; bad=1; }
+sed "s#strncmp(path, \"/run/media/\", 11)#strncmp(path, \"$T/run/media/\", $((${#T} + 11)))#; s#\"/proc/mounts\"#\"$T/mounts\"#" "$D/port/src/start_screen.c" > "$T/src/start_screen.c"
+gcc -O2 -w -fsanitize=address,undefined $N -DSDL_MAIN_HANDLED -DSNESRECOMP_SDL3=0 -I"$D/port/src" -I"$X" -I"$X/desktop" $(sdl2-config --cflags) \
+  "$T/src/start_screen.c" "$D/port/src/save_files.c" "$X/snes_overlay_draw.c" "$D/tools/start_unit.c" -o "$T/y" $(sdl2-config --libs)
+mv x x0; mv y x
+t card "1|$CARD/Emulation/roms/snes/ar2.sfc|0" '..A.sUUAsDsAsAsAsAsA.sA'
+t card_up "0||0" '..A.AsUAs..'
+t card_whole "0||0" '..A.UUADDAsUAsBB..'
+t card_again "1|$CARD/Emulation/roms/snes/ar2.sfc|0" '.sA' "$CARD/Emulation/roms/snes/ar2.sfc"
+mv x y; mv x0 x
 t exit "0||0" '..BsA' "$K"
 t lines "1|$K|0" '..DsDsDsDsDsDsUDA' "$K"                  # six lines; after the last comes the first
 t skip "1|$K|1" '..DDDDAsUUUUA' "$K"

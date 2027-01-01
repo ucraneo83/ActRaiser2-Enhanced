@@ -15,8 +15,11 @@ T = H + '/ar2-recomp/pkg'
 NAME, EXE = 'ActRaiser2', 'Actraiser2SNESRecomp'
 WINDOWS = {x + '.dll' for x in '''advapi32 bcrypt comctl32 comdlg32 d2d1 dbghelp dwmapi dwrite gdi32 imm32 iphlpapi kernel32 msvcrt
     ole32 oleaut32 opengl32 rpcrt4 setupapi shell32 shlwapi user32 uuid version winhttp winmm ws2_32'''.split()} | {'sdl2.dll'}
+if not __debug__:
+    sys.exit('not with -O: every check here is an assert')
 number, OUT = sys.argv[1], os.path.abspath(sys.argv[2])
 assert f'AR2_BUILD "{number}"' in open(D + '/port/src/build_number.h').read(), 'port/src/build_number.h has another number'
+VERSION = f'v0.{number}.' + re.search(r'AR2_PATCH "(\d+)"', open(D + '/port/src/build_number.h').read())[1]          # the user's rule of 2027-01-01: one form, everywhere
 crc = lambda p: '%08X' % zlib.crc32(open(p, 'rb').read())
 
 shutil.rmtree(T, ignore_errors=True)
@@ -59,17 +62,21 @@ for plat, build, exe in (('Windows', 'build-win', EXE + '.exe'), ('SteamDeck', '
             extra = {x for x in need if x not in WINDOWS and not x.startswith('api-ms-win-crt-')}
             assert need and not extra, f'{f} needs {extra}'
     licences.copy(S, SDL2 + '/share/licenses/SDL2/LICENSE.txt', d + '/licenses')
+    assert open(d + '/licenses/CREDITS.txt', encoding='utf-8').read() == open(D + '/docs/CREDITS.md', encoding='utf-8').read(), 'CREDITS.txt is not the one in docs'
+    data = open(q, 'rb').read()
+    assert f'{VERSION}\0'.encode() in data, f'{q} is another build'
+    assert plat != 'Windows' or VERSION.encode('utf-16-le') in data, 'the version is not in the details of the program file'
     progs[plat] = crc(q)
 
 readme = open(D + '/docs/PACKAGE-README.txt', encoding='ascii').read()
-for k, v in (('@BUILD@', number), ('@DATE@', datetime.date.today().isoformat()), ('@WIN@', progs['Windows']),
+for k, v in (('@VERSION@', VERSION), ('@DATE@', datetime.date.today().isoformat()), ('@WIN@', progs['Windows']),
              ('@DECK@', progs['SteamDeck'])):
     assert k in readme, k
     readme = readme.replace(k, v)
 open(f'{OUT}/{NAME}-README.txt', 'w', newline='').write(readme.replace('\n', '\r\n'))
 shutil.copy(D + '/docs/TESTING.md', f'{OUT}/{NAME}-TESTING.md')
 
-user = os.environ['USER'].lower().encode()
+user, pc = os.environ['USER'].lower().encode(), os.uname().nodename.lower().encode()
 for plat in progs:
     d = f'{T}/{NAME}-{plat}'
     shutil.copy(f'{OUT}/{NAME}-README.txt', d + '/README.txt')
@@ -78,7 +85,7 @@ for plat in progs:
             p = os.path.join(r, f)
             data = open(p, 'rb').read()
             assert not f.lower().endswith(('.sfc', '.smc', '.srm', '.sav', '.cfg', '.ini.bak')), p
-            assert user not in data.lower(), f'user name in {p}'
+            assert user not in data.lower() and pc not in data.lower(), f'the name of the user or of this PC in {p}'
             hit = rom_bytes(data)
             assert not hit, (p, len(hit), hit[0].hex())
 
@@ -90,7 +97,7 @@ def anonymous(t):
 
 
 os.chdir(T)
-deck, win = f'{OUT}/{NAME}-SteamDeck.tar.gz', f'{OUT}/{NAME}-Windows.zip'
+deck, win = f'{OUT}/{NAME}-SteamDeck.tar.gz', f'{OUT}/{NAME}-Windows.zip'          # the same names in every version (the user's rule)
 with tarfile.open(deck, 'w:gz') as t:
     t.add(NAME + '-SteamDeck', filter=anonymous)
 if os.path.exists(win):

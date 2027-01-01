@@ -109,7 +109,7 @@ def check(g, held, at, over):
                 Image.fromarray(np.hstack([a, b])).save(f'{out}/pairs/{n:06d}.png')
         os.remove(f'{out}/cap/{p}')
     foes = [e[2] for e in foe.log]
-    wrong = bool(bad or rc or missing or not marks)
+    wrong = bool(bad or rc or missing or not marks or not pics or any(v > .5 for v, _ in pics))
     print(f"{at} room {x['room']}, enemy with {x['max']}: {w['end'] - at} game frames, hero hit {w['hits']} times, {w['lost']} lives lost, enemy's health seen {foes}"
           f"{', GAME OVER at ' + str(w['over']) if w['over'] else ''}, rooms {w['seen']}; memory the same at {marks - missing - len(bad)} of {marks} (stack {stack})"
           + (f'; exit {rc}, missing {missing}, first {bad[:3]}' if wrong else '') + f'; pictures {len(pics)}, over 0.5 % different {sum(v > .5 for v, _ in pics)}, most {sorted(pics)[-3:]}', flush=True)
@@ -129,6 +129,8 @@ def main():
             states(g, held, b, ([v for v in bases if v > b] + [end])[0])
         return 0
     given = given or sorted(int(v[:-6]) for v in os.listdir(g.path(WHERE)) if v.endswith('.fight'))
+    if not given:
+        sys.exit('no fights: nothing was compared (run it with "states" first)')
     wrong = sum([check(g, held, a, int(os.environ.get('OVER', 0))) for a in given])
     print(f'{time.time() - t0:.0f}s, {len(given)} fights,', 'the same everywhere' if not wrong else f'{wrong} NOT THE SAME')
     return bool(wrong)

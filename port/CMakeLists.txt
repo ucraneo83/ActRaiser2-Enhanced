@@ -61,11 +61,39 @@ target_sources(Actraiser2SNESRecomp PRIVATE
     src/reduced_flashing.c
     src/god_mode.c
     src/smooth_crouch.c
+    src/fine_map.c
     src/quintet_menu.c
     src/start_screen.c
     src/save_files.c
     src/gen_stubs.c
 )
+# Windows: the version in the details of the program file.
+if(WIN32)
+    enable_language(RC)
+    file(STRINGS src/build_number.h _ar2_build REGEX "define AR2_BUILD ")
+    string(REGEX REPLACE "[^0-9]*2[^0-9]*([0-9]+).*" "\\1" _ar2_build "${_ar2_build}")
+    file(STRINGS src/build_number.h _ar2_patch REGEX "define AR2_PATCH ")
+    string(REGEX REPLACE "[^0-9]*2[^0-9]*([0-9]+).*" "\\1" _ar2_patch "${_ar2_patch}")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS src/build_number.h)
+    file(WRITE "${CMAKE_BINARY_DIR}/ar2_version.rc.new" "1 VERSIONINFO
+FILEVERSION 0,${_ar2_build},${_ar2_patch},0
+PRODUCTVERSION 0,${_ar2_build},${_ar2_patch},0
+FILEOS 0x40004
+FILETYPE 1
+{
+BLOCK \"StringFileInfo\" { BLOCK \"040904B0\" {
+VALUE \"ProductName\", \"ActRaiser 2\"
+VALUE \"FileDescription\", \"ActRaiser 2 (native recompilation, bring your own ROM)\"
+VALUE \"FileVersion\", \"v0.${_ar2_build}.${_ar2_patch}\"
+VALUE \"ProductVersion\", \"v0.${_ar2_build}.${_ar2_patch}\"
+VALUE \"OriginalFilename\", \"Actraiser2SNESRecomp.exe\"
+} }
+BLOCK \"VarFileInfo\" { VALUE \"Translation\", 0x409, 1200 }
+}
+")
+    configure_file("${CMAKE_BINARY_DIR}/ar2_version.rc.new" "${CMAKE_BINARY_DIR}/ar2_version.rc" COPYONLY)
+    target_sources(Actraiser2SNESRecomp PRIVATE "${CMAKE_BINARY_DIR}/ar2_version.rc")
+endif()
 
 # ROM identity. rom_identity.txt is the one place the digests live: the build
 # turns it into snesrecomp_rom_identity.h (SNESRECOMP_ROM_EXPECTED_SHA256 and

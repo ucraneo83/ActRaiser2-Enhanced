@@ -6,6 +6,7 @@ set -eo pipefail
 N=$1; shift; ABIS=${*:-arm64-v8a}; [ "$N" -gt 0 ]
 D=$(cd "$(dirname "$0")/.." && pwd); P=${PROJECT:-$HOME/ar2-recomp/projects/Actraiser2SNESRecomp}
 grep -q "AR2_BUILD \"$N\"" "$D/port/src/build_number.h" || { echo "port/src/build_number.h has another number"; exit 1; }
+V=$(sed -n 's/.*AR2_PATCH "\([0-9]*\)".*/\1/p' "$D/port/src/build_number.h"); [ -n "$V" ]
 W=$HOME/ar2-recomp/android; L=$HOME/ar2-recomp/logs; SDL=$W/SDL2; J=$W/app/app/src/main
 source "$HOME/android/env.sh"
 NDK=$ANDROID_HOME/ndk/27.3.13750724; BIN=$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin
@@ -33,7 +34,7 @@ find "$C" \( -name state.toml -o -name .gitkeep \) -delete
 python3 -B "$D/tools/licences.py" "$P" "$SDL/LICENSE.txt" "$C/licenses"
 cp -r "$SDL/android-project/app/src/main/java/org/libsdl/app" "$J/java/org/libsdl/"
 cd "$W/app"
-nice -n 15 gradle --offline --no-daemon --max-workers=2 --console=plain -Pbuild="$N" assembleRelease > "$L/apk.log" 2>&1 \
+nice -n 15 gradle --offline --no-daemon --max-workers=${WORKERS:-2} --console=plain -Pbuild="$N" -Ppatch="$V" assembleRelease > "$L/apk.log" 2>&1 \
   || { grep -m30 -E "error|warning: \[|wrong|FAILED|Could not" -A4 "$L/apk.log"; exit 1; }
 O=$W/ActRaiser2-Android.apk; rm -f "$O"
 # The user's own signing key: kept outside the repository, used only through this script.
@@ -44,6 +45,6 @@ T=$("$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging "$O" | sed -n "s/^targe
 cd "$D/tools"; nice -n 15 python3 -B check_apk.py "$O"
 # The two files that are handed out; an APK for the emulator only is not.
 [[ " $ABIS " == *" arm64-v8a "* ]] || exit 0
-R=$D/release; mkdir -p "$R"; cp "$O" "$R/"
-sed -e "s/@BUILD@/$N/; s/@DATE@/$(date +%F)/; s/@APK@/$(python3 -c "import sys,zlib; print('%08X' % zlib.crc32(open(sys.argv[1],'rb').read()))" "$O")/" \
+R=${RELEASE:-$D/release}; mkdir -p "$R"; cp "$O" "$R/ActRaiser2-Android.apk"
+sed -e "s/@VERSION@/v0.$N.$V/g; s/@DATE@/$(date +%F)/; s/@APK@/$(python3 -c "import sys,zlib; print('%08X' % zlib.crc32(open(sys.argv[1],'rb').read()))" "$O")/" \
   -e 's/$/\r/' "$D/docs/ANDROID-README.txt" > "$R/ActRaiser2-Android-README.txt"

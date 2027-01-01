@@ -1,8 +1,8 @@
 #!/bin/bash
 # Start the app in the shared Android emulator and take pictures: start screen with the file chooser, game upright, game sideways, every page. Needs a ticket and 4 GB
-# of free memory on Windows; one emulator at a time. WSL:  bash test_android.sh X86_64.apk ROM.sfc NEW_DIR      (SHORT=1: only the start and the shorter screens)
+# of free memory on Windows; one emulator at a time. WSL:  bash test_android.sh X86_64.apk ROM.sfc NEW_DIR      (SHORT=1: without the pages and shapes; PART=menu: also without the saves)
 set -eo pipefail
-APK=$1 ROM=$2 OUT=$3; T=$(cd "$(dirname "$0")" && pwd); I=app.actraiser2.enhanced
+APK=$1 ROM=$2 OUT=$3; [ -z "$PART" ] || SHORT=1; T=$(cd "$(dirname "$0")" && pwd); I=app.actraiser2.enhanced
 pgrep qemu-system > /dev/null && { echo "somebody's emulator is running: not touched"; exit 1; }
 mkdir "$OUT"; source "$HOME/android/env.sh"
 bash "$T/emulator.sh" start
@@ -13,6 +13,15 @@ alive() { P=$(a shell pidof $I | tr -d '\r' || true); [ -n "$P" ] && echo "$1: r
 turn() { a shell settings put system accelerometer_rotation 0; a shell settings put system user_rotation "$1"; sleep 6; }
 # A finger that stays for .6 s: the app looks four times a second whether the menu is open.
 touch() { a shell input swipe "$1" "$2" "$(($1 + 3))" "$2" 600; sleep 3; }
+# What a picture shows, so that a step that did nothing is noticed:  see PICTURE menu|play shown|hidden|either     menu: the line chosen in the settings is there, in its own colour;
+# shown: the word MENU at the top left. (Build 19's first run: a tap came too late, and every later picture showed something else than its name.)
+see() { python3 - "$OUT/$1.png" "$2" "$3" <<'P' || { echo "NOT AS WANTED: $1 should show: $2, MENU $3"; BAD=1; }
+import sys; import numpy as np; from PIL import Image
+a = np.asarray(Image.open(sys.argv[1]).convert('RGB')).astype(int); x, y = (71, 71) if a.shape[1] > a.shape[0] else (81, 76)
+menu = (np.abs(a - (66, 0, 132)).max(2) < 12).sum() > 5000; word = (a[y - 12:y + 12, x - 32:x + 32].min(2) > 150).sum() > 60
+sys.exit(int(bool(menu) != (sys.argv[2] == 'menu') or (sys.argv[3] != 'either' and bool(word) != (sys.argv[3] == 'shown'))))
+P
+}
 closed() { cmp -s "$OUT/$1.png" "$OUT/$2.png" && { echo "NOT AS WANTED: MENU did not close the menu ($2)"; BAD=1; } || true; }
 # This emulator's Android (aosp_atd) does not draw what an app draws itself, only the game's own surface: our buttons worked but were
 # not to be seen. The switch is read when an app starts.
@@ -41,9 +50,9 @@ tap() { a shell input swipe "$1" "$2" "$1" "$2" 120; sleep .7; }
 A() { tap 2243 724; }; B() { tap 2115 852; }; D() { tap 225 860; }
 dot() { a shell input tap $((450 + $1 * 5625 / 1000)) $(($2 * 4821 / 1000)); sleep 1; }
 if [ -z "$SHORT" ]; then
-# Several pictures each way: the opening is dark between its scenes. The places are PadLayout's for 1080 x 2340 and 2340 x 1080.
+# Several pictures each way: the opening is dark between its scenes. Upright MENU is at the top left, above the picture, since build 19. The places are PadLayout's for 1080 x 2340 and 2340 x 1080.
 turn 0; for n in a b c; do shot "3-upright-$n"; sleep 4; done; alive upright
-touch 540 1237; shot 3-upright-menu; touch 540 1237; shot 3-upright-menu-closed; closed 3-upright-menu 3-upright-menu-closed; alive "menu upright"
+touch 81 76; shot 3-upright-menu; touch 81 76; shot 3-upright-menu-closed; closed 3-upright-menu 3-upright-menu-closed; alive "menu upright"
 turn 1; for n in a b c d e f; do shot "4-sideways-$n"; sleep 3; done; alive sideways
 # Every page by touch; with the menu open the buttons stay where they are: MENU 71 71, A 2243 724, B 2115 852, down 225 860.
 touch 71 71; shot 6-settings; A; shot 6-picture; B; D; A; shot 6-widescreen; B; D; A; shot 6-accessibility; B; D; D; A; shot 6-controls; D; A; shot 6-controller; B; B
@@ -59,8 +68,9 @@ if [ -z "$SHORT" ]; then
 turn 1; touch 71 71; for n in 1 2 3 4 5 6; do D; done; A; D; shot a-load-page; A; sleep 2; shot a-auto-first-sideways; alive "slot 1 loaded"; turn 0; shot a-auto-first-upright      # what everybody sees first
 for s in 4x3 16x9 16x10 auto 4x3; do
   turn 1; touch 71 71; D; A; dot 232 40; shot "a-$s-sideways-menu"; touch 71 71; shot "a-$s-sideways"
-  turn 0; shot "a-$s-upright"; touch 540 1237; shot "a-$s-upright-menu"; touch 540 1237; alive "shape $s"
+  turn 0; shot "a-$s-upright"; touch 81 76; shot "a-$s-upright-menu"; touch 81 76; alive "shape $s"
 done; turn 1; fi
+if [ -z "$PART" ]; then
 # EXPORT / IMPORT SAVES of the start screen, with the file chooser above: the state of slot 1 goes out into a zip, one from a PC (STATE=...: a file of our PC build, the
 # start of Death Field by default) comes in as slot 2 and is loaded in the game. saves.zip stays in NEW_DIR, to be loaded on a PC (tools/test_state_move.sh).
 STATE=${STATE:-$HOME/ar2-recomp/ref/bases/state_128417.state}; (cd "$Z"; cp "$STATE" ActRaiser2_slot2.state; python3 -c "import zipfile; zipfile.ZipFile('from pc.zip', 'w', 8).write('ActRaiser2_slot2.state')")
@@ -75,6 +85,17 @@ next "from pc.zip"; at 549 6; shot b-imported; at 362; shot b-saves-page-after; 
 a shell cat $F/saves/save1.sav | cmp - "$STATE" && echo "the state from the PC is there, byte for byte" || { echo "NOT AS WANTED: the state from the PC"; BAD=1; }
 turn 0; shot b-start-upright; turn 1; line 0 25; alive "playing again"
 touch 71 71; for n in 1 2 3 4 5 6; do D; done; A; tap 225 604; tap 353 732; sleep 1; shot b-load-slot2; D; D; A; sleep 2; shot b-loaded-slot2; alive "the state from the PC"; turn 0; shot b-loaded-upright; turn 1
+fi
+# Fast forward's button (build 19), across from MENU: a touch switches it on, the sign stands at the bottom left, another switches it off. Then MENU hidden (CONTROLS, its line at dot
+# 232, 110): gone, back by a tap in the corner, the next one opens the menu; the phone's Back opens it too.
+tap 2258 71; sleep 2; shot f-fast-on; tap 2258 71; sleep 2; shot f-fast-off; alive "fast forward"
+back() { a shell input keyevent 4; sleep "${1:-1}"; }
+touch 71 71; for n in 1 2 3 4; do D; done; A; shot f-controls; see f-controls menu shown; dot 232 110; shot f-menu-hidden-line; see f-menu-hidden-line menu hidden; back; back 3; shot f-hidden; see f-hidden play hidden
+touch 71 71; shot f-tapped-back; see f-tapped-back play shown; sleep 6; shot f-hidden-again; see f-hidden-again play hidden
+# Shown for four seconds: the two taps in one go, this emulator is slow.
+a shell "input swipe 71 71 74 71 600; sleep 1; input swipe 71 71 74 71 600"; sleep 3; shot f-opens-again; see f-opens-again menu either; back 6; shot f-closed-again; see f-closed-again play hidden
+back 2; shot f-by-back; see f-by-back menu hidden; for n in 1 2 3 4; do D; done; A; dot 232 110; shot f-shown-line; see f-shown-line menu shown; back; back 2; shot f-shown; see f-shown play shown; alive "MENU hidden and shown"
+turn 0; shot f-upright; see f-upright play shown; turn 1
 # Put aside and closed by Android meanwhile, then opened again: it must go on in the game, without the start screen, with the ROM kept as a zip as here (the user's play note
 # on ActRaiser 1, 2026-12-31: "archive, not a ROM"; builds 1 to 17 of this game had it too). After the ActRaiser 1 port.
 shot r-before; a shell input keyevent 3; sleep 6; a shell am kill $I; sleep 2; [ -z "$(a shell pidof $I | tr -d '\r')" ] && echo "closed in the background" || { echo "NOT AS WANTED: it could not be closed in the background"; BAD=1; }
@@ -87,12 +108,12 @@ if [ -n "$(a shell which uinput | tr -d '\r')" ]; then
   abs='{"code":%s,"info":{"value":0,"minimum":-32768,"maximum":32767,"fuzz":0,"flat":0,"resolution":0}}'
   { printf '{"id":1,"command":"register","name":"Test Pad","vid":1118,"pid":654,"bus":"usb","configuration":[{"type":100,"data":[1,3]},{"type":101,"data":[304,305,307,308,310,311,314,315,316,317,318]},{"type":103,"data":[0,1,3,4]}],"abs_info":['"$abs,$abs,$abs,$abs"']}\n' 0 1 3 4
     sleep 14; printf '{"id":1,"command":"inject","events":[1,314,1,1,315,1,0,0,0]}\n'; sleep 9; printf '{"id":1,"command":"inject","events":[1,314,0,1,315,0,0,0,0]}\n'; sleep 90; } | a shell uinput - > "$OUT/uinput.txt" 2>&1 &
-  PAD=$!; sleep 6; a shell dumpsys input | grep -m1 "Test Pad" || echo "NOT TESTED: no pretend controller"
+  PAD=$!; sleep 6; a shell dumpsys input | grep -m1 "Test Pad" || { echo "NOT TESTED: no pretend controller"; BAD=1; }
   shot c-pad-sideways; sleep 17; shot c-pad-menu-by-select-start;          # the game counts 60 pictures for the hold: seconds in the slow emulator
-   touch 71 71; shot c-pad-closed-by-touch; touch 71 71; shot c-pad-menu-by-touch; dot 60 37; shot c-pad-tapped-line; touch 71 71; turn 0; shot c-pad-upright; turn 1
+   touch 71 71; shot c-pad-closed-by-touch; see c-pad-sideways play shown; see c-pad-menu-by-select-start menu shown; see c-pad-closed-by-touch play shown; touch 71 71; shot c-pad-menu-by-touch; see c-pad-menu-by-touch menu shown; dot 60 37; shot c-pad-tapped-line; touch 71 71; turn 0; shot c-pad-upright; see c-pad-upright play shown; turn 1
   closed c-pad-menu-by-select-start c-pad-closed-by-touch; cmp -s "$OUT/c-pad-menu-by-touch.png" "$OUT/c-pad-tapped-line.png" && { echo "NOT AS WANTED: with a controller a tapped line does nothing"; BAD=1; } || true
   kill $PAD 2>/dev/null || true; a shell pkill -f uinput || true; sleep 5; shot c-pad-gone; alive "controller in and out"
-else echo "NOT TESTED: this Android has no uinput program"; fi
+else echo "NOT TESTED: this Android has no uinput program"; BAD=1; fi
 # Shorter screens: the menu is drawn at 2/3 of the picture's height, in its middle, between the buttons; every word must still be readable. MENU: .066 of
 # the height. A finger there on PICTURE (its dot 60, 37) and on that page on the line BACK (dot 150, 142: on a tablet its word lies under the cross). Up to build 16's first run the test touched the place in a menu
 # of full size, where nothing is now, and did not notice.

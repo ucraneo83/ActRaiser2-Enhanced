@@ -29,6 +29,8 @@ if 'SHEETS_ONLY' not in os.environ:
                             '--input-script', OLD + '/script.txt', '--capture-out', OUT + '/cap', '--capture-size', f'{WIDTH[aspect]}x224', '--capture-every', '90',
                             '--exit-at-frame', str(end * 2 + 4000), '--unpaced'], env=env, stdout=log, stderr=log)
     print('exit', r.returncode)
+    if r.returncode:
+        sys.exit('the program did not end as it should')
 a, b = (open(d + '/clock.txt').read().split('\n') for d in (OLD, OUT))
 first = next((i for i, (x, y) in enumerate(zip(a, b)) if x != y), None)
 print('timing the same for all', len(b), 'frames' if first in (None, len(b) - 1) else f'NOT: differs from frame {first}')
@@ -49,3 +51,4 @@ for (n, room), (m, _) in zip(rooms, rooms[1:] + [(10 ** 9, 0)]):
         ImageDraw.Draw(s).text((i % 6 * 346, i // 6 * 240), str(k), fill='yellow')
     s.save(f'{OUT}/room_{room:02d}_{n:06d}.png')
 print(len(pics), 'pictures,', len([p for p in os.listdir(OUT) if p.startswith('room_')]), 'sheets')
+sys.exit(first not in (None, len(b) - 1) or not pics)

@@ -58,7 +58,7 @@ void StartScreen_AndroidPick(void) {
   (*env)->DeleteLocalRef(env, cls);
   (*env)->DeleteLocalRef(env, activity);
 }
-/* An export: give() lets the player choose the place and copies the file there; nativePicked() brings "" and how it went. */
+/* An export: give() lets the player choose the place and copies the file there; nativePicked() brings "+" and the name it got, or how it went. */
 void StartScreen_AndroidGive(const char *file, const char *name) {
   JNIEnv *env = (JNIEnv *)SDL_AndroidGetJNIEnv();
   jobject activity = (jobject)SDL_AndroidGetActivity();
@@ -139,6 +139,26 @@ JNIEXPORT void JNICALL Java_app_actraiser2_enhanced_ActRaiser2Activity_nativeBut
 JNIEXPORT void JNICALL Java_app_actraiser2_enhanced_ActRaiser2Activity_nativeOpenMenu(JNIEnv *env, jclass cls) {
   (void)env; (void)cls;
   if (atomic_load(&g_playing)) snesrecomp_open_game_menu();
+}
+
+/* The player can hide MENU (CONTROLS, MENU BUTTON); a tap on its place brings it back for a few seconds. */
+JNIEXPORT jboolean JNICALL Java_app_actraiser2_enhanced_ActRaiser2Activity_nativeMenuShown(JNIEnv *env, jclass cls) {
+  (void)env; (void)cls;
+  return Qm_ButtonState() != 0;
+}
+JNIEXPORT void JNICALL Java_app_actraiser2_enhanced_ActRaiser2Activity_nativeMenuPeek(JNIEnv *env, jclass cls) {
+  (void)env; (void)cls;
+  Qm_ButtonPeek();
+}
+
+/* Fast forward's button on the screen (after Quintet Enhanced Recomp): it may come down and up between two pictures, so the
+ * presses are counted. */
+static atomic_int g_fast_presses, g_fast_down;
+int Qm_AndroidFast(int *presses) { *presses = atomic_load(&g_fast_presses); return atomic_load(&g_fast_down); }
+JNIEXPORT void JNICALL Java_app_actraiser2_enhanced_ActRaiser2Activity_nativeFast(JNIEnv *env, jclass cls, jboolean down) {
+  (void)env; (void)cls;
+  if (down) atomic_fetch_add(&g_fast_presses, 1);
+  atomic_store(&g_fast_down, down ? 1 : 0);
 }
 
 /* On-screen buttons in the settings menu: 0 up, 1 down, 2 left, 3 right, 4 A, 5 B, 6 close, 7 choose, 8 back. A chooses and B

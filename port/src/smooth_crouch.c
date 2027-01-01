@@ -1,7 +1,7 @@
 /* Smooth crouch slash: on the settings menu's GAME OPTIONS page, off by default, kept in menu.ini (asked for by the user,
  * 2026-12-30).
  *
- * Part of ActRaiser 2 Enhanced; PolyForm Noncommercial 1.0.0.
+ * Part of the ActRaiser 2 recomp; PolyForm Noncommercial 1.0.0.
  *
  * In the original game the hero stands for one frame after a strike made while crouching, although Down is held: the strike
  * ends in the standing picture, and only the next frame looks at the buttons. With this option the crouching picture is shown
@@ -46,9 +46,10 @@ static unsigned Rom(unsigned a) {
     return r[0] | (unsigned)r[1] << 8;
 }
 
-void SmoothCrouch_Forget(void) { s_entry = s_last = 0; s_wrong_tiles = s_swapped = 0; }
-/* The state may be from the one frame with the crouching tiles: have those of his picture loaded once. */
-void SmoothCrouch_Loaded(void) { SmoothCrouch_Forget(); s_wrong_tiles = s_on; }
+/* Reset; also after every loaded state and every close of the settings menu, where the game goes on. That may be from the one frame with the
+ * crouching tiles: have those of his picture loaded once. Costs nothing when they were right. */
+void SmoothCrouch_Forget(void) { s_entry = s_last = 0; s_swapped = 0; s_wrong_tiles = s_on; }
+void SmoothCrouch_Loaded(void) { SmoothCrouch_Forget(); }
 
 /* As 80:A0CC does it. */
 static void WriteEntry(unsigned at, unsigned object, unsigned picture) {

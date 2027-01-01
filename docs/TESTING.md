@@ -1,4 +1,4 @@
-# ActRaiser 2 Enhanced: what to try
+# ActRaiser 2: what to try
 
 A first test build. Please say which build (README, first lines), where in the game, and what you did.
 
@@ -21,4 +21,7 @@ A first test build. Please say which build (README, first lines), where in the g
     ends of a room: anything missing, repeated, jumping, or enemies that appear late?
 11. **Saves on another device:** start screen > EXPORT / IMPORT SAVES. Take your save states from the phone to the Deck or back. Is it clear what to do? Do
     they load there?
-12. **The game:** anything that looks or sounds wrong compared with the original, in any stage.
+12. **Fast forward** (R2, or >> on the phone; speed under CONTROLS): how fast does it get on your device? Does the sound stay bearable?
+13. **MENU button on the Steam Deck's touch screen**, top left: does one touch open the menu, and one close it? Is it in the way?
+14. **Run-ahead** (CONTROLS, 1): do jumps and blows feel quicker? Does the game stay smooth?
+15. **The game:** anything that looks or sounds wrong compared with the original, in any stage.

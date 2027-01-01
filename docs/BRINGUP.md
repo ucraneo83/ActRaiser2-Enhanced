@@ -156,8 +156,7 @@ code made from the ROM. The routines compiled from the ROM are then **not** in t
 2. Compare frames and sound with an emulator.
 3. Reach the other stages by password (public guides list them per stage and difficulty).
 4. ~~Packages for Steam Deck and Windows~~: build 1 done, see above. Next: the user's play test on the Deck.
-5. ~~README says that nobody has played the Windows build~~: done.
-6. Only if the interpreter-only build is too slow on the Deck: capture coverage, rebuild with `--coverage`, and settle first how
+5. Only if the interpreter-only build is too slow on the Deck: capture coverage, rebuild with `--coverage`, and settle first how
    such a build may reach the player (it is derived from the game).
 
 ## Notes carried over from the BoF2 bring-up (sibling session)

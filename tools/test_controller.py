@@ -4,7 +4,7 @@ Three parts that do not need each other run at the same time, each in its own fo
 
 A simulated controller (tools/pad_shim.c) is plugged in; the program runs at its normal speed without a window. Checked:
 the 12 default buttons reach the game; Select + Start held opens the settings; the d-pad and A walk through them; a game
-button can be moved to the trigger R2; the game then gets it from there, also after a new start; a controller that SDL counts as
+button can be moved to the trigger L2 (R2 is fast forward); the game then gets it from there, also after a new start; a controller that SDL counts as
 the second plays, and so do two at once; the menu's dead zone for the stick counts; holding right turns a switch once;
 reduced flashing and its strength are kept after a new start; a full disk leaves a settings file as it was. The same menu and
 input code runs on Android and Windows; a real controller is not part of this test."""
@@ -119,6 +119,13 @@ def buttons(check):
         got += seen(run('default' + part.split()[0], s))
     check('the 12 default buttons', got == [BIT[n] for n in order], ' '.join('%04x' % w for w in got))
 
+    s = Script(FILM)                                            # Select and Start together for a moment, eight times: that is no second
+    for _ in range(8):
+        s.hold('both', 250, BACK, START, wait=133)
+    run('brief', s)
+    log = open(OUT + '/brief/log.txt', errors='replace').read() if os.path.exists(OUT + '/brief/log.txt') else 'no log'
+    check('Select + Start for a quarter of a second, eight times, opens nothing', 'menu OPEN' not in log and 'no log' not in log)
+
     s = Script(FILM)
     s.hold('menu', 1400, BACK, START, wait=600)
     for _ in range(MENU_ROW):
@@ -129,24 +136,26 @@ def buttons(check):
     for _ in range(6):                                          # Up Down Left Right Select Start, A
         s.hold('', 80, DOWN, wait=120)
     s.hold('', 80, A, wait=500)
-    s.hold('', 200, R2, wait=500)
+    s.hold('', 200, L2, wait=500)
     s.hold('', 80, START, wait=800)                             # close
-    s.hold('A', 500, R2)
+    s.hold('A', 500, L2)
     s.hold('nothing', 500, B)
     got = seen(run('remap', s))
     line = [x.strip() for x in open(OUT + '/data/config.ini') if x.strip().startswith('Controls =')]
-    check('remapped line saved', line and line[0].split('=')[1].split(',')[6].strip() == 'R2', line[0] if line else 'no line')
-    check('A comes from R2 now, no longer from B', got[:2] == [BIT['Select'] | BIT['Start'], BIT['A']] and BIT['B'] not in got, ' '.join('%04x' % w for w in got))
+    check('remapped line saved', line and line[0].split('=')[1].split(',')[6].strip() == 'L2', line[0] if line else 'no line')
+    check('A comes from L2 now, no longer from B', got[:2] == [BIT['Select'] | BIT['Start'], BIT['A']] and BIT['B'] not in got, ' '.join('%04x' % w for w in got))
+    opened = [float(x) for x in re.findall(r'host \+([0-9.]+)s\] game menu OPEN', open(OUT + '/remap/log.txt', errors='replace').read())]
+    check('Select + Start held opens the menu after a second', len(opened) == 1 and FILM / 1000 + .95 < opened[0] < FILM / 1000 + 1.5, str(opened))
 
     s = Script(FILM)
-    s.hold('A', 500, R2)
+    s.hold('A', 500, L2)
     s.hold('nothing', 500, B)
     s.hold('B', 500, A)
     got = seen(run('again', s))
     check('kept after a new start', got == [BIT['A'], BIT['B']], ' '.join('%04x' % w for w in got))
     os.environ['PAD_SECOND'] = '1'
     s = Script(FILM)
-    s.hold('A', 500, R2)
+    s.hold('A', 500, L2)
     s.hold('B', 500, A)
     got = seen(run('second', s))
     check('a controller that SDL counts as the second plays too', got == [BIT['A'], BIT['B']], ' '.join('%04x' % w for w in got))
@@ -154,8 +163,8 @@ def buttons(check):
 
     os.environ['PAD_TWO'] = '1'
     s = Script(FILM)
-    s.hold('A', 400, R2)
-    s.hold('A', 400, SECOND + R2)
+    s.hold('A', 400, L2)
+    s.hold('A', 400, SECOND + L2)
     s.tilt(30000, 400, pad=SECOND)
     s.hold('B', 400, SECOND + A)
     got = seen(run('two', s))

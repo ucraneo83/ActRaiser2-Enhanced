@@ -59,6 +59,6 @@ for name, sharp, way in (('plain', False, 'SDL-Software'), ('even', True, 'SDL-S
         e.append(min(np.abs(b[:, left + o:left + o + w] - exact(a, w, h)).mean() for o in (-1, 0, 1)))
     err[name] = np.mean(e)
     print(f'{name}: exit {rc}, {len(e)} pictures, mean distance from the even enlargement {err[name]:.2f} of 255')
-ok = max(err['even'], err['opengl']) < err['plain'] * .6
+ok = err['even'] < err['plain'] * .6 and err['opengl'] < err['plain'] * .6      # not max(): a run without pictures is nan, and max() drops that
 print('EVEN' if ok else 'NOT EVEN')
 sys.exit(not ok)

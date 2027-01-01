@@ -1,7 +1,7 @@
 /* A wider view in the stages (docs/WIDESCREEN.md): snesrecomp draws extra columns at both sides, this file says how many
  * and what is in them. Nothing the game can see is changed: no register, no byte of its memory.
  *
- * Part of ActRaiser 2 Enhanced; PolyForm Noncommercial 1.0.0. The width rule and the way of clearing unused columns follow
+ * Part of the ActRaiser 2 recomp; PolyForm Noncommercial 1.0.0. The width rule and the way of clearing unused columns follow
  * Quintet Enhanced Recomp (iog_widescreen.c, main.c).
  *
  * Layers 1 and 2 at the sides come from the game's own room maps, or from the hardware's where a far background repeats; rain, mist and water
@@ -125,6 +125,12 @@ enum { kFirst = 0x087F, kHero = 0x0649, kSideX = 0x0540, kSideY = 0x0544, kTick 
        kMaxPieces = 512, kMaxObjects = 256 };
 typedef struct Piece { int16_t x, y; uint16_t tile; uint8_t big; uint16_t order, object, number; } Piece;
 static Piece s_made[kMaxPieces], s_shown[kMaxPieces];
+/* Words the game makes of sprites at a fixed place of the screen: where the view has slid against a room's end they must go with the numbers, to the
+ * middle (the user, 2027-01-01, Steam Deck: "Pause is not centered or mission start text on widescreen"). Known by their drawings. */
+static int IsWords(unsigned bank, unsigned picture) { return (bank & 0x3F) == 0x16 && (picture == 0xF86E || picture == 0xF819); }          /* PAUSE, START */
+static Piece s_word_made[64], s_word[64];
+static int s_word_made_n, s_word_n;
+static int8_t s_move[128];
 static int s_made_n, s_shown_n, s_object;         /* whose pieces are being made: its place in the game's list, 0 = loose sprites */
 static PpuExtraObject s_objects[kMaxPieces];
 static uint16_t s_pixels[kMaxPieces][16 * 16];
@@ -155,12 +161,98 @@ static int ByOrder(const void *a, const void *b) {
     return p->order != q->order ? (int)p->order - q->order : p->object != q->object ? (int)q->object - p->object : (int)p->number - q->number;
 }
 
+/* The pieces of an object's picture with its corner at x, y. left_out: the game leaves the object out as a whole, so every piece is ours; SideObjects
+ * keeps them off the original 256 columns. */
+static void Pieces(int x, int y, unsigned bank, unsigned picture, unsigned look, int order, unsigned left_out) {
+    const int pieces = Read(bank, picture);
+    for (int k = 0; k < pieces && k < 128; k++) {
+        const unsigned p = picture + 1u + 7u * (unsigned)k;
+        const int px = x + Read(bank, p + (look & 0x4000 ? 2 : 1)), py = y + Read(bank, p + (look & 0x8000 ? 4 : 3));
+        const unsigned tile = (Read(bank, p + 5) | Read(bank, p + 6) << 8) ^ look;
+        if (IsWords(bank, picture)) {
+            if (s_word_made_n < 64) s_word_made[s_word_made_n++] = (Piece){ .x = (int16_t)(px - 16), .y = (int16_t)(py - 17), .tile = (uint16_t)tile };
+        } else if (left_out && px >= 0 && px < 0x110) {
+            if (py >= 0 && py < 0xF0 && s_made_n < kMaxPieces) {
+                s_made[s_made_n] = (Piece){ (int16_t)(px - 16), (int16_t)(py - 17), (uint16_t)tile, Read(bank, p) & 1, (uint16_t)order, (uint16_t)s_object, (uint16_t)s_made_n };
+                s_made_n++;
+            }
+        } else Make(px, py, tile, Read(bank, p) & 1, order);
+    }
+}
+
+/* ---- What the game takes away in full view -------------------------------------------------------------------------
+ * Creatures that fly out of the 256 columns stop there and are taken off the game's list a little later, which on the console nobody sees. At the
+ * sides of a wide picture a dragonfly was gone from one picture to the next (the user, 2027-01-01, stage 1). So one that is taken away while it stands
+ * wholly beside the original picture is drawn on here: it goes on flying, away from the middle, until it has left the picture. Only drawn; for the game it is gone. */
+enum { kLeaverSlots = 0x200, kLeavers = 16, kWings = 16 };
+typedef struct Creature { int16_t x, y, dx, dy; uint16_t picture[kWings], look; int16_t corner_x[kWings], corner_y[kWings], order;          /* each picture of the wings has a corner of its own */
+     uint8_t bank, wing, outside, here, before, flew; } Creature;
+static Creature s_creature[kLeaverSlots];
+typedef struct Leaver { Creature c; int x, y, dx, dy, age; } Leaver;          /* places in sixteenths of a dot */
+static Leaver s_leaver[kLeavers];
+static int s_leavers, s_leave_cx, s_leave_cy;
+
+static void ForgetCreatures(void) { memset(s_creature, 0, sizeof s_creature); s_leavers = 0; }
+
+/* x, y: the place of the creature itself. */
+static void Remember(unsigned o, int x, int y, int corner_x, int corner_y, unsigned bank, unsigned picture, unsigned look, int order, unsigned flags) {
+    Creature *c = &s_creature[o >> 4 & (kLeaverSlots - 1)];
+    if (!c->before) { memset(c, 0, sizeof *c); c->x = (int16_t)(x + s_leave_cx); c->y = (int16_t)(y + s_leave_cy); }
+    /* how it flies over the ground: a slow mean of its steps, kept while it stands */
+    const int dx = x - c->x + s_leave_cx, dy = y - c->y + s_leave_cy;
+    if ((dx || dy) && abs(dx) < 12 && abs(dy) < 12) { c->dx = (int16_t)((c->dx * 7 + dx * 16) / 8); c->dy = (int16_t)((c->dy * 7 + dy * 16) / 8); if (c->flew < 255) c->flew++; }
+    c->x = (int16_t)x; c->y = (int16_t)y; c->bank = (uint8_t)bank; c->look = (uint16_t)look; c->order = (int16_t)order;
+    c->outside = (flags & 0x8000) != 0;
+    c->wing = (uint8_t)((c->wing + 1) % kWings);
+    c->picture[c->wing] = (uint16_t)picture; c->corner_x[c->wing] = (int16_t)corner_x; c->corner_y[c->wing] = (int16_t)corner_y;
+    c->here = 1;
+}
+
+/* Hidden for the moment, or blinking: it is still there. */
+static void StillThere(unsigned o) { s_creature[o >> 4 & (kLeaverSlots - 1)].here = 1; s_creature[o >> 4 & (kLeaverSlots - 1)].outside = 0; }
+
+static void Leavers(void) {
+    /* After a change of room, or a jump of the camera, nothing flies on. */
+    const int still = abs(s_leave_cx) < 32 && abs(s_leave_cy) < 32, most = g_ppu->extraLeftRight * 2;
+    for (int i = 0; i < kLeaverSlots; i++) {
+        Creature *c = &s_creature[i];
+        if (c->before && !c->here && c->outside && c->flew > 8 && still && s_leavers < kLeavers) {
+            const int x = c->x - 16, y = c->y - 17;                                 /* as the picture counts */
+            if ((x >= 256 - 16 && x < 256 + most) || (x < -16 && x > -most - 64)) if (y > -64 && y < 224) {
+                Leaver *l = &s_leaver[s_leavers++];
+                const int away = x < 0 ? -1 : 1;
+                *l = (Leaver){ .c = *c, .x = c->x * 16, .y = c->y * 16, .dy = Clamp(c->dy, -24, 24) };
+                l->dx = away * Clamp(abs(c->dx), 24, 56);
+                if (c->dx * away < 0) l->c.look ^= 0x4000;                          /* it turns round */
+            }
+        }
+        if (!c->here) { if (c->before) memset(c, 0, sizeof *c); }
+        else { c->before = 1; c->here = 0; }
+    }
+    if (!still) { s_leavers = 0; return; }
+    int n = 0;
+    for (int i = 0; i < s_leavers; i++) {
+        Leaver l = s_leaver[i];
+        if (!s_word_made_n) { l.x += l.dx; l.y += l.dy; l.age++; }          /* not while PAUSE stands there */                                         /* against the picture, not the ground: whoever runs after it does not reach it */
+        const int x = l.x >> 4, y = l.y >> 4;
+        if (l.age > 240 || x > 16 + 256 + most + 8 || x < 16 - most - 72) continue;
+        s_object = 0;
+        const int wing = (l.c.wing + 1 + l.age) % kWings;
+        if (l.c.picture[wing]) Pieces(x - l.c.corner_x[wing], y - l.c.corner_y[wing], l.c.bank, l.c.picture[wing], l.c.look, l.c.order, 1);
+        s_leaver[n++] = l;
+    }
+    s_leavers = n;
+}
+
 static void SidesHook(CpuState *cpu, uint32_t pc24) {
     const uint8_t *ram = g_snes ? g_snes->ram : NULL;
     (void)cpu; (void)pc24;
-    s_made_n = s_object = 0;
-    if (!ram || !g_ppu || !g_ppu->extraLeftRight || !s_room[0].on) return;
+    s_made_n = s_object = s_word_made_n = 0;
+    if (!ram || !g_ppu || !g_ppu->extraLeftRight || !s_room[0].on) { ForgetCreatures(); return; }
     const int cx = (int)Word(kSideX) - 16, cy = (int)Word(kSideY) - 16;
+    static int was_cx, was_cy;
+    s_leave_cx = cx - was_cx; s_leave_cy = cy - was_cy;                             /* how far the camera went */
+    was_cx = cx; was_cy = cy;
     for (unsigned at = kLoose, n = 0; n < 128 && !(Word(at) & 0x8000); at += 8, n++)
         Make((int16_t)(Word(at + 2) - (unsigned)cx), (int16_t)(Word(at) - (unsigned)cy), Word(at + 4), Word(at + 6) & 1, 1);
     int objects = 0;
@@ -168,27 +260,16 @@ static void SidesHook(CpuState *cpu, uint32_t pc24) {
         s_object = objects + 1;
         const unsigned flags = Word(o + 4), look = Word(o + 8), rank = Word(o + 6), bank = ram[o + 0x0C];
         const unsigned picture = Word(kBank7F + o + 0x12);
-        if (flags & 0x4000 || !picture) continue;
-        if (Word(kBank7F + o + 0x2E) && (o == Word(kHero) || flags & 0x20) && !(ram[kTick] & 1)) continue;   /* blinks */
+        if (flags & 0x4000 || !picture) { StillThere(o); continue; }
+        if (Word(kBank7F + o + 0x2E) && (o == Word(kHero) || flags & 0x20) && !(ram[kTick] & 1)) { StillThere(o); continue; }   /* blinks */
         const int x = (int16_t)(Word(o) - Word(o + 0x10) - (unsigned)cx), y = (int16_t)(Word(o + 2) - Word(o + 0x12) - (unsigned)cy);
         /* The game sorts by this: lowest first and in front. */
         const int down = (int16_t)(Word(o + 2) - Word(kSideY));
         const int order = 2 + (rank & 0x8000 ? 0 : rank & 0x4000 ? 0x1FE : (0xFF - Clamp(down, 0, 0xFF)) * 2);
-        const int pieces = Read(bank, picture);
-        for (int k = 0; k < pieces && k < 128; k++) {
-            const unsigned p = picture + 1u + 7u * (unsigned)k;
-            const int px = x + Read(bank, p + (look & 0x4000 ? 2 : 1)), py = y + Read(bank, p + (look & 0x8000 ? 4 : 3));
-            /* Of an object the game leaves out as a whole, every piece is ours; BeginSimFrame keeps it off the original
-             * 256 columns. */
-            if (flags & 0x8000 && px >= 0 && px < 0x110) {
-                if (py >= 0 && py < 0xF0 && s_made_n < kMaxPieces) {
-                    s_made[s_made_n] = (Piece){ (int16_t)(px - 16), (int16_t)(py - 17),
-                        (uint16_t)((Read(bank, p + 5) | Read(bank, p + 6) << 8) ^ look), Read(bank, p) & 1, (uint16_t)order, (uint16_t)s_object, (uint16_t)s_made_n };
-                    s_made_n++;
-                }
-            } else Make(px, py, (Read(bank, p + 5) | Read(bank, p + 6) << 8) ^ look, Read(bank, p) & 1, order);
-        }
+        Pieces(x, y, bank, picture, look, order, flags & 0x8000);
+        Remember(o, (int16_t)(Word(o) - (unsigned)cx), (int16_t)(Word(o + 2) - (unsigned)cy), (int16_t)Word(o + 0x10), (int16_t)Word(o + 0x12), bank, picture, look, order, flags);
     }
+    Leavers();
     qsort(s_made, (size_t)s_made_n, sizeof *s_made, ByOrder);
 }
 
@@ -196,6 +277,23 @@ static void TableHook(CpuState *cpu, uint32_t pc24) {
     (void)cpu; (void)pc24;
     memcpy(s_shown, s_made, sizeof *s_made * (size_t)s_made_n);
     s_shown_n = s_made_n;
+    memcpy(s_word, s_word_made, sizeof *s_word * (size_t)s_word_made_n);
+    s_word_n = s_word_made_n;
+}
+
+/* The sprites of the words, found in the table that is being shown, go `by` dots to the side, in the picture only. */
+static const int8_t *MoveWords(int by) {
+    int any = 0;
+    memset(s_move, 0, sizeof s_move);
+    for (int i = 0; by && i < s_word_n; i++)
+        for (int k = 0; k < 128; k++) {
+            const unsigned place = g_ppu->oam[k * 2], x = (place & 0xFF) | (unsigned)(g_ppu->highOam[k >> 2] >> (k & 3) * 2 & 1) << 8;
+            const int dy = (int)(place >> 8) - (s_word[i].y & 0xFF);
+            if (x != ((unsigned)s_word[i].x & 0x1FF) || dy < -1 || dy > 1 || g_ppu->oam[k * 2 + 1] != s_word[i].tile) continue;
+            s_move[k] = (int8_t)by;
+            any = 1;
+        }
+    return any ? s_move : NULL;
 }
 
 /* The pieces as the picture part wants them: dots with their colours, none inside the original 256 columns. */
@@ -231,9 +329,24 @@ static int SideObjects(int left, int right) {
     return n;
 }
 
+/* The last line of a stage is always empty in the original and shows the colour behind everything: brown, several times, on the way to the boss of
+ * Industen (the user, 2027-01-01). A television hid it. It repeats the line above. Runs that are compared with the console's picture leave it (AR2_LAST_LINE=1: not). */
+void Widescreen_FinishFrame(uint8_t *pixels, size_t pitch, int width, int height) {
+    static int leave = -1;
+    if (leave < 0) { const char *t = getenv("AR2_TEST_STEADY"), *own = getenv("AR2_LAST_LINE"); leave = t && atoi(t) && !(own && atoi(own)); }
+    if (leave || !g_ppu || height != 224 || width < 256 || (g_ppu->bgmode & 7) != 1 || g_ppu->bgXsc[0] != kStageBg1) return;
+    uint32_t *last = (uint32_t *)(pixels + pitch * 223);
+    const uint32_t *above = (const uint32_t *)(pixels + pitch * 222);
+    const int black = g_ppu->extraLeftRight ? g_ppu->extraFrameLeft - g_ppu->extraLeftCur : 0, from = black > 0 ? black : 0, to = width - from;
+    for (int x = from + 1; x < to; x++) if ((last[x] ^ last[from]) & 0xFFFFFF) return;          /* not empty */
+    memcpy(last, above, (size_t)width * sizeof *last);
+}
+
 void Widescreen_Forget(void) {
     s_made_n = s_shown_n = 0;
-    if (g_ppu) PpuSetExtraObjects(g_ppu, NULL, 0);
+    ForgetCreatures();
+    s_word_made_n = s_word_n = 0;
+    if (g_ppu) { PpuSetExtraObjects(g_ppu, NULL, 0); PpuWsSetOamMove(g_ppu, NULL); }
     if (s_room[0].on || s_room[1].on) WsShadowReset();
     memset(s_room, 0, sizeof s_room);
 }
@@ -303,6 +416,7 @@ void Widescreen_BeginSimFrame(unsigned number) {
     PpuSetWidescreenBg3TextMap(g_ppu, on ? kTextBg3 : 0);
     const int objects = on ? SideObjects(left, right) : 0;
     PpuSetExtraObjects(g_ppu, s_objects, (size_t)objects);
+    PpuWsSetOamMove(g_ppu, on ? MoveWords(budget - left) : NULL);          /* the picture shows `left` columns before the original ones, in its middle stand `budget` */
     /* Only the live columns of a line are written; the others would keep an older picture. */
     if (g_ppu->renderBuffer && left + right < budget * 2) {
         const int from = g_ppu->extraFrameLeft - g_ppu->extraLeftCur, to = g_ppu->extraFrameLeft + 256 + g_ppu->extraRightCur;

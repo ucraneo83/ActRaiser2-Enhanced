@@ -1,6 +1,6 @@
 /* God mode, for test runs: on the settings menu's GAME OPTIONS page, off by default, kept in menu.ini.
  *
- * Part of ActRaiser 2 Enhanced; PolyForm Noncommercial 1.0.0.
+ * Part of the ActRaiser 2 recomp; PolyForm Noncommercial 1.0.0.
  *
  * It works on the game's own memory after every frame and changes no game code. While it is off it writes nothing.
  *  - Hits: the health is filled up again, so a hit still throws the hero back but takes nothing.

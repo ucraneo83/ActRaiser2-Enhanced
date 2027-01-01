@@ -7,6 +7,7 @@
 #include "quintet_menu.h"
 
 #include <ctype.h>
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
@@ -82,13 +83,41 @@ static void DeadzoneSet(int percent) {
 }
 static int DeadzonePercent(void) { return (ConfigPlayerDeadzone(0) * 100 + 16383) / 32767; }
 
-/* The CRT filter needs a shader file and host calls this game does not have; its page is never reached. */
-static int g_crt[5] = { 70, 10, 10, 25, 110 };
-static const int kCrtDefault[5] = { 70, 10, 10, 25, 110 };
-static const char *const kCrtKey[5] = { "crtscan", "crtblur", "crtglow", "crtmask", "crtbright" };
-static int CrtWanted(void) { return 0; }
-static void CrtApply(void) {}
-static void CrtToggle(void) {}
+static int g_fasthold, g_fastspeed;          /* fast forward: 0 a press switches it, 1 only while held; 2X, 3X, 4X, MAXIMUM */
+static void FastLoad(void);
+
+/* From Quintet Enhanced Recomp. The MENU button of a touch screen (the maintainer, 2026-12-31: top left at all times on every touch device, and a way to hide
+ * it). Android's is TouchPad.java; this one is put on the window by menu_button.h. */
+static _Atomic int g_button = 1;            /* this and the next are also asked by Android's own thread (TouchPad.java) */
+static _Atomic uint32_t g_peek_until;      /* hidden: a tap on its place shows it until then */
+#ifdef _WIN32
+__declspec(dllimport) int __stdcall GetSystemMetrics(int);
+#endif
+static int HasTouch(void) {
+#ifdef __ANDROID__
+  return 1;
+#else
+  static int known = -1;
+  const char *test = getenv("QM_TOUCH"), *deck = getenv("SteamDeck");
+  if (test) return *test == '1' || *test == '2';
+  if (known > 0) return 1;
+  if (deck && *deck == '1') known = 1;      /* its touches may arrive as clicks of a mouse */
+#ifdef _WIN32
+  else if (known < 0) { const int d = GetSystemMetrics(94 /* SM_DIGITIZER */); known = (d & 0x80) && (d & 3); }   /* ready, and a touch screen, not only a pen */
+#elif SNESRECOMP_SDL3
+  else { int n = 0; SDL_TouchID *all = SDL_GetTouchDevices(&n); SDL_free(all); known = n > 0; }
+#else
+  else known = SDL_GetNumTouchDevices() > 0;
+#endif
+  return known;
+#endif
+}
+/* 2 shown, 1 hidden but shown for the moment, 0 hidden */
+int Qm_ButtonState(void) {
+  return g_button ? 2 : g_peek_until && (int32_t)(g_peek_until - SDL_GetTicks()) > 0;
+}
+void Qm_ButtonPeek(void) { g_peek_until = (SDL_GetTicks() + 4000) | 1; }
+int Qm_TouchScreen(void) { return HasTouch(); }
 
 static void IniPath(char *out, size_t n) {
   const char *c = snesrecomp_desktop_config_path();
@@ -101,13 +130,23 @@ static void IniPath(char *out, size_t n) {
   strncat(out, G->ini, n - strlen(out) - 1);
 }
 
+int Qm_IniValue(const char *key, int none) {
+  char path[600], line[128], k[32];
+  int v;
+  IniPath(path, sizeof path);
+  FILE *f = path[0] ? fopen(path, "r") : NULL;
+  while (f && fgets(line, sizeof line, f))
+    if (sscanf(line, "%31[a-z0-9]=%d", k, &v) == 2 && !strcmp(k, key)) none = v;
+  if (f) fclose(f);
+  return none;
+}
+
 void Qm_Save(void) {
   char path[600], temp[616];
   IniPath(path, sizeof path);
   FILE *f = path[0] ? SafeFile_Open(path, "w", temp, sizeof temp) : NULL;
   if (!f) return;
-  fprintf(f, "aspect=%d\nfps=%d\nlimitsprites=%d\ndeadzone=%d\ndzbase=%d\n", g_shape, g_fps, g_limit, g_deadzone, g_dzbase);
-  if (G->crt) for (int i = 0; i < 5; i++) fprintf(f, "%s=%d\n", kCrtKey[i], g_crt[i]);
+  fprintf(f, "aspect=%d\nfps=%d\nlimitsprites=%d\ndeadzone=%d\ndzbase=%d\nfasthold=%d\nfastspeed=%d\nmenubutton=%d\n", g_shape, g_fps, g_limit, g_deadzone, g_dzbase, g_fasthold, g_fastspeed, g_button);
   if (G->ini_write) G->ini_write(f);
   (void)SafeFile_Commit(f, temp, path);
 }
@@ -134,9 +173,11 @@ static void Load(void) {
     else if (!strcmp(k, "limitsprites")) g_limit = v == 1;
     else if (!strcmp(k, "deadzone")) g_deadzone = Clampi(v, 0, 60);
     else if (!strcmp(k, "acceptright")) snes_ovl_accept_right = v == 1;
+    else if (!strcmp(k, "fasthold")) g_fasthold = v == 1;
+    else if (!strcmp(k, "fastspeed")) g_fastspeed = Clampi(v, 0, 3);
+    else if (!strcmp(k, "menubutton")) g_button = v != 0;
     else if (!strcmp(k, "dzbase")) g_dzbase = Clampi(v, 0, 100);
     else if (G->ini_key && G->ini_key(k, v)) { }
-    else for (int i = 0; i < 5; i++) if (!strcmp(k, kCrtKey[i])) g_crt[i] = Clampi(v, i == 4 ? 70 : 0, i == 4 ? 150 : 100);
   }
   if (f) fclose(f);
   /* Up to build 13 the accepting button stood in this file, and skipping the start window in config.ini. */
@@ -146,7 +187,7 @@ static void Load(void) {
   if (G->shape_rules) WideSet(g_shape != kQmShape_4x3);
   if (g_fps) snes_osd_set_fps_visible(1);
   if (snesrecomp_get_no_sprite_limits() == g_limit) snesrecomp_set_no_sprite_limits(!g_limit);
-  CrtApply();
+  FastLoad();
 }
 
 void Qm_Install(const QmGame *game) { G = game; }
@@ -238,12 +279,16 @@ static char *ReadAll(const char *path) {
   return b;
 }
 
-/* The "Controls =" line inside a section: start and end offset (without the line break), and the end of
+/* Fast forward is the framework's command Turbo: [GamepadMap] Turbo = R2, [KeyMap] Turbo = Tab. Empty: no button. (After Quintet Enhanced Recomp.) */
+static char g_fasttok[16];
+static SDL_Scancode g_fastsc;
+
+/* The "<key> =" line inside a section: start and end offset (without the line break), and the end of
  * the section's header line; -1 for what is not there. */
-static void FindControls(const char *s, const char *section, long *ls, long *le, long *hdr_end) {
+static void FindLine(const char *s, const char *section, const char *key, long *ls, long *le, long *hdr_end) {
   *ls = *le = *hdr_end = -1;
   int in = 0;
-  const size_t sn = strlen(section);
+  const size_t sn = strlen(section), kn = strlen(key);
   for (const char *p = s; *p;) {
     const char *eol = strchr(p, '\n');
     size_t len = eol ? (size_t)(eol - p) : strlen(p);
@@ -253,8 +298,8 @@ static void FindControls(const char *s, const char *section, long *ls, long *le,
     if (*t == '[') {
       in = !strncasecmp(t, section, sn);
       if (in) *hdr_end = (long)(p + len - s);
-    } else if (in && !strncasecmp(t, "Controls", 8)) {
-      const char *u = t + 8;
+    } else if (in && !strncasecmp(t, key, kn)) {
+      const char *u = t + kn;
       while (u < p + len && (*u == ' ' || *u == '\t')) u++;
       if (u < p + len && *u == '=') { *ls = (long)(p - s); *le = (long)(p + len - s); return; }
     }
@@ -268,7 +313,7 @@ static void PadLoad(void) {
   char *s = ReadAll(snesrecomp_desktop_config_path());
   if (!s) return;
   long ls, le, he;
-  FindControls(s, "[GamepadMap]", &ls, &le, &he);
+  FindLine(s, "[GamepadMap]", "Controls", &ls, &le, &he);
   if (ls >= 0) {
     char *v = strchr(s + ls, '=') + 1, *end = s + le;
     for (int i = 0; i < NB && v < end; i++) {
@@ -286,11 +331,11 @@ static void PadLoad(void) {
 }
 
 /* Writes the line into one section; `add`: also when the section has none yet. */
-static void PadWrite(const char *path, const char *section, const char *line, int add) {
+static void LineWrite(const char *path, const char *section, const char *key, const char *line, int add) {
   char *s = ReadAll(path);
   if (!s) return;
   long ls, le, he;
-  FindControls(s, section, &ls, &le, &he);
+  FindLine(s, section, key, &ls, &le, &he);
   if (ls < 0 && !add) { free(s); return; }
   char temp[1100];
   FILE *f = SafeFile_Open(path, "wb", temp, sizeof temp);
@@ -304,23 +349,92 @@ static void PadWrite(const char *path, const char *section, const char *line, in
 
 static void PadSave(void) {
   const char *path = snesrecomp_desktop_config_path();
-  char line[400] = "Controls = ", sect[96], guid[40];
+  char line[400] = "Controls = ", fast[40], sect[96], guid[40];
   for (int i = 0; i < NB; i++) {
     strncat(line, g_tok[i], sizeof line - strlen(line) - 1);
     if (i + 1 < NB) strncat(line, ", ", sizeof line - strlen(line) - 1);
   }
-  PadWrite(path, "[GamepadMap]", line, 1);
+  LineWrite(path, "[GamepadMap]", "Controls", line, 1);
+  snprintf(fast, sizeof fast, "Turbo = %s", g_fasttok);
+  LineWrite(path, "[GamepadMap]", "Turbo", fast, 1);
   /* The launcher puts a controller's saved profile back at the next start, so the profile changes too. */
   if (snesrecomp_pad_guid(guid, sizeof guid)) {
     snprintf(sect, sizeof sect, "[Controller.%s]", guid);
-    PadWrite(path, sect, line, 0);
+    LineWrite(path, sect, "Controls", line, 0);
   }
   ConfigReloadGamepadMap(path);
 }
 
+/* One value out of config.ini; 0: there is no such line. */
+static int LineRead(const char *section, const char *key, char *out, size_t cap) {
+  char *s = ReadAll(snesrecomp_desktop_config_path());
+  long ls = -1, le, he;
+  if (s) FindLine(s, section, key, &ls, &le, &he);
+  if (ls >= 0) {
+    const char *v = strchr(s + ls, '=') + 1, *e = s + le;
+    while (v < e && (*v == ' ' || *v == '\t')) v++;
+    while (e > v && (e[-1] == ' ' || e[-1] == '\t')) e--;
+    snprintf(out, cap, "%.*s", (int)(e - v), v);
+  }
+  free(s);
+  return ls >= 0;
+}
+static void FastRead(void) {
+  char v[64];
+  if (!LineRead("[GamepadMap]", "Turbo", g_fasttok, sizeof g_fasttok)) g_fasttok[0] = 0;
+  g_fastsc = SDL_SCANCODE_TAB;
+  if (LineRead("[KeyMap]", "Turbo", v, sizeof v)) g_fastsc = v[0] ? SDL_GetScancodeFromName(v) : SDL_SCANCODE_UNKNOWN;
+}
+/* The first start with it: R2, unless the player has given R2 something to do. */
+static void FastLoad(void) {
+  char v[32];
+  if (!snesrecomp_desktop_config_path()) return;
+  PadLoad();
+  if (!LineRead("[GamepadMap]", "Turbo", v, sizeof v)) {
+    int used = 0;
+    for (int i = 0; i < NB; i++) used |= !strcasecmp(g_tok[i], "R2");
+    snprintf(g_fasttok, sizeof g_fasttok, "%s", used ? "" : "R2");
+    PadSave();
+  }
+  FastRead();
+}
+static void FastKeySave(void) {
+  char line[80];
+  snprintf(line, sizeof line, "Turbo = %s", SDL_GetScancodeName(g_fastsc));
+  LineWrite(snesrecomp_desktop_config_path(), "[KeyMap]", "Turbo", line, 1);
+  ConfigReloadKeyMap(snesrecomp_desktop_config_path());
+}
+
+/* Is it on? It never comes on by itself, and goes off at a restart, a reset and when a state is loaded or the game rewound. */
+#ifdef __ANDROID__
+int Qm_AndroidFast(int *presses);          /* quintet_android.c: is the button on the screen down, and how often was it pressed */
+#endif
+static int g_fast, g_fastheld;
+static uint64_t g_fastgen;
+void Qm_FastKey(int pressed) {
+  pressed = pressed != 0;
+  if (pressed == g_fastheld) return;          /* a held key repeats itself */
+  g_fastheld = pressed;
+  if (Qm_IsOpen()) return;
+  if (g_fasthold) g_fast = pressed; else if (pressed) g_fast = !g_fast;
+  g_fastgen = RtlStateGeneration();
+}
+int Qm_Fast(void) {
+#ifdef __ANDROID__
+  static int seen, down;
+  int presses = 0; const int d = Qm_AndroidFast(&presses);
+  if (presses != seen) { seen = presses; Qm_FastKey(false); Qm_FastKey(true); if (!d) Qm_FastKey(false); }
+  else if (down && !d) Qm_FastKey(false);
+  down = d;
+#endif
+  static const int speed[4] = { 2, 3, 4, 99 };
+  if (g_fast && g_fastgen != RtlStateGeneration()) g_fast = 0;
+  return g_fast ? speed[g_fastspeed] : 0;
+}
+
 /* ── Menu state ──────────────────────────────────────────────────────────── */
 
-enum { SCR_MAIN, SCR_PICTURE, SCR_CRT, SCR_WIDE, SCR_CONTROLS, SCR_GAME, SCR_KEYS, SCR_PADS, SCR_ACCESS, SCR_STATES, SCR_N };
+enum { SCR_MAIN, SCR_PICTURE, SCR_WIDE, SCR_CONTROLS, SCR_GAME, SCR_KEYS, SCR_PADS, SCR_ACCESS, SCR_STATES, SCR_N };
 
 static struct {
   int open, scr, sel[SCR_N], top;   /* top: first visible row of GAME OPTIONS */
@@ -351,9 +465,9 @@ static bool Mine(int src) {
 }
 
 enum { MAIN_PICTURE, MAIN_WIDE, MAIN_ACCESS, MAIN_VOLUME, MAIN_CONTROLS, MAIN_GAME, MAIN_STATES, MAIN_RESET, MAIN_RESUME, MAIN_QUIT, MAIN_N };
-enum { PIC_DISPLAY, PIC_SIZE, PIC_SMOOTH, PIC_VSYNC, PIC_BLEND, PIC_SPRITES, PIC_FPS, PIC_CRT, PIC_START, PIC_BACK, PIC_N };
+enum { PIC_DISPLAY, PIC_SIZE, PIC_SMOOTH, PIC_VSYNC, PIC_BLEND, PIC_SPRITES, PIC_FPS, PIC_GROUND, PIC_RENDERER, PIC_START, PIC_BACK, PIC_N };
 enum { STA_SLOT, STA_SAVE, STA_LOAD, STA_BACK, STA_N };
-enum { CTL_KEYS, CTL_PAD, CTL_DEAD, CTL_OK, CTL_BACK, CTL_N };
+enum { CTL_KEYS, CTL_PAD, CTL_DEAD, CTL_OK, CTL_AHEAD, CTL_FAST, CTL_SPEED, CTL_BUTTON, CTL_BACK, CTL_N };
 
 /* Rows of the first page and of PICTURE that this game has, in order. */
 static int MainHas(int id) {
@@ -368,7 +482,10 @@ static int PicHas(int id) {
 #ifdef __ANDROID__
   if (id == PIC_SIZE) return 0;              /* a phone has no windows */
 #endif
-  return id == PIC_CRT ? G->crt : id == PIC_START ? G->start_screen : 1;
+#ifdef __ANDROID__
+  if (id == PIC_RENDERER) return 0;          /* there is one way */
+#endif
+  return id == PIC_GROUND ? snesrecomp_hd_ground(0) >= 0 : id == PIC_START ? G->start_screen : 1;
 }
 static int PicCount(void) { int n = 0; for (int id = 0; id < PIC_N; id++) n += PicHas(id) != 0; return n; }
 static int PicId(int row) {
@@ -386,16 +503,16 @@ static int RowCount(void) {
   switch (M.scr) {
   case SCR_MAIN: return MainCount();
   case SCR_PICTURE: return PicCount();
-  case SCR_CRT: return 8;
   case SCR_WIDE: return G->n_wide_items + 2;
   case SCR_CONTROLS: return CTL_N;
   case SCR_STATES: return STA_N;
   case SCR_GAME: return G->n_items + 1;
   case SCR_ACCESS: return G->n_access_items + 1;
-  default: return NB + 2;   /* buttons, reset, back */
+  default: return NB + 3;   /* buttons, fast forward, reset, back */
   }
 }
 static int Selectable(int row) {
+  if (M.scr == SCR_CONTROLS && row == CTL_BUTTON) return HasTouch();
   const QmItem *it = ItemAt(row);
   return !it || (it->kind != kQm_Header && it->kind != kQm_Info);
 }
@@ -417,6 +534,7 @@ void Qm_Open(void) {
   M.open = 1;
   M.open_t = SDL_GetTicks();
   M.capture = -1;
+  g_fastheld = 0; if (g_fasthold) g_fast = 0;          /* its release would be lost in the menu */
   PadLoad();
 }
 int Qm_IsOpen(void) { return M.open; }
@@ -427,7 +545,6 @@ static void Back(void) {
   if (M.capture >= 0) { M.capture = -1; return; }
   if (M.scr == SCR_MAIN) Close();
   else if (M.scr == SCR_KEYS || M.scr == SCR_PADS) M.scr = SCR_CONTROLS;
-  else if (M.scr == SCR_CRT) M.scr = SCR_PICTURE;
   else M.scr = SCR_MAIN;
 }
 
@@ -484,6 +601,10 @@ static void Adjust(int d) {
       Qm_Save();
     }
     else if (r == CTL_OK) { UiButtons_Set(snes_ovl_accept_right); snes_ovl_accept_right = !UiButtons_LowerAccepts(); }
+    else if (r == CTL_AHEAD) snesrecomp_set_run_ahead((snesrecomp_get_run_ahead() + d + 4) % 4);
+    else if (r == CTL_FAST) { g_fasthold = !g_fasthold; g_fast = 0; Qm_Save(); }
+    else if (r == CTL_SPEED) { g_fastspeed = (g_fastspeed + d + 4) % 4; Qm_Save(); }
+    else if (r == CTL_BUTTON) { g_button = !g_button; g_peek_until = 0; Qm_Save(); }
     break;
   case SCR_STATES: if (r == STA_SLOT) { g_slot = (g_slot + d + kSlots) % kSlots; g_note = NULL; } break;
   case SCR_PICTURE:
@@ -497,16 +618,10 @@ static void Adjust(int d) {
     case PIC_BLEND: snesrecomp_set_frame_blend(!snesrecomp_get_frame_blend()); break;
     case PIC_SPRITES: g_limit = snesrecomp_get_no_sprite_limits(); snesrecomp_set_no_sprite_limits(!g_limit); Qm_Save(); break;
     case PIC_FPS: g_fps = !snes_osd_fps_visible(); snes_osd_set_fps_visible(g_fps); Qm_Save(); break;
-    case PIC_CRT: CrtToggle(); break;
+    case PIC_GROUND: snesrecomp_hd_ground(1); M.restart_note = 1; break;
+    case PIC_RENDERER: snesrecomp_renderer(d); M.restart_note = 1; break;
     case PIC_START: UiButtons_SetSkipStart(!UiButtons_SkipStart()); break;
     default: break;
-    }
-    break;
-  case SCR_CRT:
-    if (r == 0) CrtToggle();
-    else if (r <= 5) {
-      g_crt[r - 1] = Clampi(g_crt[r - 1] + (d < 0 ? -5 : 5), r == 5 ? 70 : 0, r == 5 ? 150 : 100);
-      CrtApply(); Qm_Save();
     }
     break;
   case SCR_WIDE:
@@ -520,8 +635,7 @@ static void Adjust(int d) {
 static int OnScale(void) {
   const int row = M.sel[M.scr];
   if (ItemAt(row)) return 0;
-  return (M.scr == SCR_MAIN && MainId(row) == MAIN_VOLUME) || (M.scr == SCR_CONTROLS && row == CTL_DEAD) ||
-         (M.scr == SCR_CRT && row >= 1 && row <= 5);
+  return (M.scr == SCR_MAIN && MainId(row) == MAIN_VOLUME) || (M.scr == SCR_CONTROLS && row == CTL_DEAD);
 }
 
 static int Confirmed(void) { if (M.armed) return 1; M.armed = 1; return 0; }
@@ -573,11 +687,7 @@ static void Activate(void) {
     default: break;
     }
     break;
-  case SCR_PICTURE: if (r == PIC_CRT) Enter(SCR_CRT); else Adjust(1); break;
-  case SCR_CRT:
-    if (r == 6) { memcpy(g_crt, kCrtDefault, sizeof g_crt); CrtApply(); Qm_Save(); }
-    else if (r == 0) CrtToggle();
-    break;
+  case SCR_PICTURE: Adjust(1); break;
   case SCR_WIDE: Adjust(1); break;
   case SCR_STATES: StatesActivate(r); break;
   case SCR_CONTROLS:
@@ -587,10 +697,11 @@ static void Activate(void) {
     break;
   case SCR_KEYS:
   case SCR_PADS:
-    if (r < NB) { M.capture = r; M.capture_t = SDL_GetTicks(); }
-    else if (M.scr == SCR_KEYS) { keybinds_reset_player(1); keybinds_save(); }
+    if (r <= NB) { M.capture = r; M.capture_t = SDL_GetTicks(); }
+    else if (M.scr == SCR_KEYS) { keybinds_reset_player(1); keybinds_save(); g_fastsc = SDL_SCANCODE_TAB; FastKeySave(); }
     else {
       for (int i = 0; i < NB; i++) snprintf(g_tok[i], sizeof g_tok[i], "%s", kDefTok[i]);
+      strcpy(g_fasttok, "R2");
       PadSave();
     }
     break;
@@ -609,23 +720,40 @@ static void Move(int dx, int dy) {
   if (dx) Adjust(dx);
 }
 
+/* Fast forward takes part in the exchange on both pages: what loses its button gets the other's. */
+static void BindFast(SDL_Scancode sc, int btn) {
+  if (M.scr == SCR_KEYS) {
+    for (int r = 0; r < NB; r++) if (keybinds_get_button(1, kKbIdx[r]) == sc) { keybinds_set_button(1, kKbIdx[r], g_fastsc); keybinds_save(); }
+    g_fastsc = sc; FastKeySave();
+  } else {
+    const char *tok = TokForButton(btn);
+    if (!tok) return;
+    for (int r = 0; r < NB; r++) if (!strcasecmp(PadLabel(g_tok[r]), PadLabel(tok))) { if (!g_fasttok[0]) { M.capture = -1; return; } snprintf(g_tok[r], sizeof g_tok[r], "%s", g_fasttok); }
+    snprintf(g_fasttok, sizeof g_fasttok, "%s", tok); PadSave();
+  }
+  M.capture = -1;
+}
 static void BindKey(SDL_Scancode sc) {
   if (sc == SDL_SCANCODE_UNKNOWN) return;   /* a touch button, not a key */
+  if (M.capture == NB) { BindFast(sc, 0); return; }
   const int idx = kKbIdx[M.capture];
   const SDL_Scancode old = keybinds_get_button(1, idx);
   for (int r = 0; r < NB; r++)           /* swap on conflict */
     if (r != M.capture && keybinds_get_button(1, kKbIdx[r]) == sc) keybinds_set_button(1, kKbIdx[r], old);
+  if (sc == g_fastsc) { g_fastsc = old; FastKeySave(); }
   keybinds_set_button(1, idx, sc);
   keybinds_save();
   M.capture = -1;
 }
 static void BindPad(int btn) {
+  if (M.capture == NB) { BindFast(0, btn); return; }
   const char *tok = TokForButton(btn);
   char old[16];
   if (!tok) return;
   snprintf(old, sizeof old, "%s", g_tok[M.capture]);
   for (int r = 0; r < NB; r++)
     if (r != M.capture && !strcasecmp(PadLabel(g_tok[r]), PadLabel(tok))) snprintf(g_tok[r], sizeof g_tok[r], "%s", old);
+  if (!strcasecmp(PadLabel(g_fasttok), PadLabel(tok))) snprintf(g_fasttok, sizeof g_fasttok, "%s", old);
   snprintf(g_tok[M.capture], sizeof g_tok[0], "%s", tok);
   PadSave();
   M.capture = -1;
@@ -692,10 +820,72 @@ static void Tap(int x, int y) {
   }
   const QmItem *it = ItemAt(at);
   const int slot = M.scr == SCR_STATES && at == STA_SLOT, pic = M.scr == SCR_PICTURE ? PicId(at) : -1;
-  const int steps = slot || OnScale() || (it && it->kind == kQm_Choice) || pic == PIC_SIZE || pic == PIC_VSYNC || (M.scr == SCR_WIDE && at == 0);
+  const int steps = slot || OnScale() || (it && it->kind == kQm_Choice) || pic == PIC_SIZE || pic == PIC_VSYNC || pic == PIC_RENDERER || (M.scr == SCR_WIDE && at == 0);
   if (steps && (slot ? x < 88 : x < 204)) {
     if (x >= (slot ? 60 : 130)) Adjust(-1);           /* on the row's name: only choose it */
   } else Activate();
+}
+
+/* The round MENU button for a window of w by h dots: as the Android app's (PadLayout.java: its size and place sideways). */
+enum { kButtonMost = 256 };
+static int ButtonPlace(int w, int h, double *r, double *mid) {
+  const double u = h < w ? h : w;
+  *r = .056 * u;
+  if (*r > kButtonMost / 2 - 2) *r = kButtonMost / 2 - 2;
+  *mid = .01 * u + *r;
+  return *r >= 8;
+}
+const uint32_t *Qm_Button(int w, int h, int *x, int *y, int *size) {
+#ifndef __ANDROID__
+  static uint32_t dot[kButtonMost * kButtonMost], word[34 * 10];
+  static double drawn;
+  double r, mid;
+  if (!G || !HasTouch() || !Qm_ButtonState() || !ButtonPlace(w, h, &r, &mid)) return NULL;
+  const int n = (int)(2 * r + 4);
+  *size = n;
+  *x = *y = (int)(mid - n / 2.0 + .5); if (*x < 0) *x = *y = 0;
+  if (r == drawn) return dot;
+  drawn = r;
+  const double line = r * .035 > .75 ? r * .035 : .75;       /* half the ring's width */
+  for (int j = 0; j < n; j++)
+    for (int i = 0; i < n; i++) {
+      const double away = hypot(i + .5 - n / 2.0, j + .5 - n / 2.0);
+      double disc = r - away + .5, ring = line + .5 - fabs(away - (r - line));
+      disc = disc < 0 ? 0 : disc > 1 ? 1 : disc; ring = ring < 0 ? 0 : ring > 1 ? 1 : ring;
+      dot[j * n + i] = (uint32_t)(0x28 * disc * (1 - ring) + 0x90 * ring) << 24 | 0xFFFFFF;
+    }
+  memset(word, 0, sizeof word);
+  snes_ovl_draw_text(word, 34, 10, 1, 1, "MENU", 0xFFFFFFFF, 1);
+  int s = (int)(1.4 * r / 32 + .5); if (s < 1) s = 1;
+  for (int pass = 0; pass < 2; pass++)                       /* a dark edge first: it must be seen on a bright sky too */
+    for (int j = 0; j < 10 * s; j++)
+      for (int i = 0; i < 34 * s; i++) {
+        const int px = (n - 34 * s) / 2 + i + (pass ? 0 : (s + 1) / 2), py = (n - 10 * s) / 2 + j + (pass ? 0 : (s + 1) / 2);
+        if (word[j / s * 34 + i / s] && px >= 0 && py >= 0 && px < n && py < n) dot[py * n + px] = pass ? 0xE0FFFFFF : 0x90000000;
+      }
+  return dot;
+#else
+  (void)w; (void)h; (void)x; (void)y; (void)size;
+  return NULL;
+#endif
+}
+/* A click or a finger at a dot of the window: 0 not on the button; 1 it was, nothing else to do; 2 open the menu. */
+int Qm_ButtonPress(int x, int y, int w, int h) {
+#ifndef __ANDROID__
+  static uint32_t last;
+  const uint32_t now = SDL_GetTicks();
+  double r, mid;
+  if (!G || !HasTouch() || !ButtonPlace(w, h, &r, &mid) || hypot(x - mid, y - mid) > 1.2 * r) return 0;
+  if (last && (int32_t)(now - last) < 250) return 1;                    /* a Steam Deck may send one touch twice */
+  last = now | 1;
+  if (!Qm_ButtonState()) { Qm_ButtonPeek(); return 1; }
+  if (!M.open) return 2;
+  Close();
+#else
+  (void)x; (void)y; (void)w; (void)h;
+  return 0;
+#endif
+  return 1;
 }
 
 void Qm_Event(const SDL_Event *ev, int pad_button) {
@@ -842,11 +1032,7 @@ static void Footer(const char *help) {
 }
 static void More(int y) { TextR(y, ">>", C_BLUE); }
 
-static const char *CrtText(uint32_t *c) {
-  const int on = CrtWanted();
-  *c = on ? C_GREEN : C_MID;
-  return on ? "ON" : "OFF";
-}
+/* (the CRT filter is gone in all games: the user, 2026-12-31) */
 
 static void DrawItem(const QmItem *it, int row, int y) {
   const int sel = M.sel[M.scr] == row;
@@ -891,16 +1077,17 @@ static int WholeScreen(void) {
 }
 static void DrawPicture(void) {
   static const char *const kVsync[3] = { "OFF", "ON", "ADAPTIVE" };
-  static const char *const name[PIC_N] = { "DISPLAY", "WINDOW SIZE", "SMOOTHING", "VSYNC", "FRAME BLEND", "SPRITE LIMIT", "FPS COUNTER", "CRT FILTER", "START SCREEN", "BACK" };
+  static const char *const name[PIC_N] = { "DISPLAY", "WINDOW SIZE", "SMOOTHING", "VSYNC", "FRAME BLEND", "SPRITE LIMIT", "FPS COUNTER", "HD MODE 7", "RENDERER", "START SCREEN", "BACK" };
   static const char *const help[PIC_N] = { "WINDOW OR FULL SCREEN", "ONLY COUNTS IN A WINDOW", "SOFT PIXELS INSTEAD OF SHARP",
-    "NO TORN PICTURES", "MIXES PICTURES, LESS FLICKER", "REMOVED: NO SPRITE FLICKER", "SHOW PICTURES PER SECOND", "OK OPENS ITS OPTIONS", "WITH THE ROM, PLAY AND EXIT", "" };
+    "NO TORN PICTURES", "MIXES PICTURES, LESS FLICKER", "REMOVED: NO SPRITE FLICKER", "SHOW PICTURES PER SECOND",
+    "SHARPER MAPS AND FLYING SCENES", "COUNTS FROM THE NEXT START ON", "WITH THE ROM, PLAY AND EXIT", "" };
   const int s = PicId(M.sel[SCR_PICTURE]), full = WholeScreen();
   int ww = 0, wh = 0;
   char b[48];
-  uint32_t c;
   TextC(14, "PICTURE", C_GOLD);
+  const int many = RowCount() > 10;
   for (int r = 0; r < RowCount(); r++) {
-    const int y = 33 + 15 * r, i = PicId(r);
+    const int y = many ? 30 + 13 * r : 33 + 14 * r, i = PicId(r);
     RowAt(r, y, name[i], C_LIGHT);
     switch (i) {
     case PIC_DISPLAY: Choice(y, full ? "FULL SCREEN" : "WINDOW", s == i, C_BLUE); break;
@@ -913,32 +1100,13 @@ static void DrawPicture(void) {
     case PIC_BLEND: Toggle(y, snesrecomp_get_frame_blend(), s == i); break;
     case PIC_SPRITES: Choice(y, snesrecomp_get_no_sprite_limits() ? "REMOVED" : "ORIGINAL", s == i, C_BLUE); break;
     case PIC_FPS: Toggle(y, snes_osd_fps_visible(), s == i); break;
-    case PIC_CRT: { const char *t = CrtText(&c); Choice(y, t, s == i, c); break; }
+    case PIC_GROUND: Toggle(y, snesrecomp_hd_ground(0) > 0, s == i); break;
+    case PIC_RENDERER: { char n[24]; snprintf(n, sizeof n, "%.20s", snesrecomp_renderer(0)); for (char *p = n; *p; p++) *p = (char)toupper((unsigned char)*p); Choice(y, n, s == i, C_BLUE); break; }
     case PIC_START: Choice(y, UiButtons_SkipStart() ? "SKIPPED" : "SHOWN", s == i, C_BLUE); break;
     default: break;
     }
   }
-  Footer(help[s]);
-}
-
-static void DrawCrt(void) {
-  static const char *const name[8] = { "CRT FILTER", "SCANLINES", "BLUR", "GLOW", "PHOSPHOR MASK", "BRIGHTNESS", "STANDARD LOOK", "BACK" };
-  static const char *const help[8] = { "LOOKS LIKE AN OLD TELEVISION", "DARK GAPS BETWEEN LINES", "SOFTER FROM SIDE TO SIDE",
-    "SHINE AROUND BRIGHT PLACES", "FINE COLOUR STRIPES", "HOW BRIGHT IT ALL IS", "BACK TO THE FIRST VALUES", "" };
-  const int s = M.sel[SCR_CRT], on = CrtWanted();
-  char b[24];
-  uint32_t c;
-  TextC(14, "CRT FILTER", C_GOLD);
-  for (int i = 0; i < 8; i++) {
-    const int y = 34 + 16 * i;
-    RowAt(i, y, name[i], C_LIGHT);
-    if (i == 0) { const char *t = CrtText(&c); Choice(y, t, s == 0, c); }
-    else if (i <= 5) {
-      snprintf(b, sizeof b, "%d%%", g_crt[i - 1]);
-      Choice(y, b, s == i, on ? C_BLUE : C_MID);
-    }
-  }
-  Footer(help[s]);
+  Footer(s != PIC_GROUND ? help[s] : M.restart_note ? "COUNTS FROM THE NEXT START ON" : snesrecomp_hd_ground(0) == 2 ? "NOT SHOWN: OLD GRAPHICS DRIVER" : help[s]);
 }
 
 static void DrawWide(void) {
@@ -1009,46 +1177,56 @@ static void DrawStates(void) {
 }
 
 static void DrawControls(void) {
-  static const char *const help[CTL_N] = { "CHANGE THE KEYS", "CHANGE THE BUTTONS", "HOW FAR TO PUSH THE STICK", "ONLY IN MENUS, NOT IN THE GAME", "" };
-  const int s = M.sel[SCR_CONTROLS];
+  static const char *const help[CTL_N] = { "CHANGE THE KEYS", "CHANGE THE BUTTONS", "HOW FAR TO PUSH THE STICK", "ONLY IN MENUS, NOT IN THE GAME", "LESS DELAY, MORE WORK", "ITS BUTTON: ONCE, OR HELD", "HOW FAST IT RUNS THEN", "", "" };
+  static const char *const name[CTL_N] = { "KEYBOARD", "CONTROLLER", "STICK DEAD ZONE", "MENU ACCEPTS", "RUN-AHEAD", "FAST FORWARD", "FAST SPEED", "MENU BUTTON", "BACK" };
+  static const char *const speed[4] = { "2X", "3X", "4X", "MAXIMUM" };
+  const int s = M.sel[SCR_CONTROLS], ahead = snesrecomp_get_run_ahead(), step = HasTouch() ? 11 : 12;
   char b[16];
   TextC(14, "CONTROLS", C_GOLD);
-  RowAt(CTL_KEYS, 34, "KEYBOARD", C_LIGHT); More(34);
-  RowAt(CTL_PAD, 50, "CONTROLLER", C_LIGHT); More(50);
-  RowAt(CTL_DEAD, 66, "STICK DEAD ZONE", C_LIGHT);
-  snprintf(b, sizeof b, "%d%%", DeadzonePercent());
-  Choice(66, b, s == CTL_DEAD, C_BLUE);
-  RowAt(CTL_OK, 82, "MENU ACCEPTS", C_LIGHT);
-  Choice(82, snes_ovl_accept_right ? "B/CIRCLE" : "A/CROSS", s == CTL_OK, C_BLUE);
-  RowAt(CTL_BACK, 98, "BACK", C_LIGHT);
-  Text(24, 113, Tr("SHORTCUTS"), C_BLUE);
+  for (int i = 0, y = 31; i < CTL_N; i++) {
+    if (!Selectable(i)) continue;
+    RowAt(i, y, name[i], C_LIGHT);
+    switch (i) {
+    case CTL_KEYS: case CTL_PAD: More(y); break;
+    case CTL_DEAD: snprintf(b, sizeof b, "%d%%", DeadzonePercent()); Choice(y, b, s == i, C_BLUE); break;
+    case CTL_OK: Choice(y, snes_ovl_accept_right ? "B/CIRCLE" : "A/CROSS", s == i, C_BLUE); break;
+    case CTL_AHEAD: snprintf(b, sizeof b, ahead ? "%d" : "OFF", ahead); Choice(y, b, s == i, ahead ? C_GREEN : C_MID); break;
+    case CTL_FAST: Choice(y, g_fasthold ? "HOLD" : "TOGGLE", s == i, C_BLUE); break;
+    case CTL_SPEED: Choice(y, speed[g_fastspeed], s == i, C_BLUE); break;
+    case CTL_BUTTON: Choice(y, g_button ? "SHOWN" : "HIDDEN", s == i, g_button ? C_GREEN : C_MID); break;
+    default: break;
+    }
+    y += step;
+  }
+  const int at = step == 11 ? 130 : 127;
+  Text(24, at, Tr("SHORTCUTS"), C_BLUE);
   static const char *const cut[4][2] = { { "SAVE STATES", "SELECT + R" }, { "REWIND", "SELECT + R3" }, { "THIS MENU", "SELECT + L3" },
     { "OR HOLD 1 S", "SELECT + START" } };
-  for (int i = 0; i < 4; i++) { Text(24, 124 + 12 * i, Tr(cut[i][0]), C_DIM); TextR(124 + 12 * i, cut[i][1], C_DIM); }
-  Footer(help[s]);
+  for (int i = 0; i < 4; i++) { const int y = at + (step == 11 ? 9 : 10) + 9 * i - (step == 11 && i == 3); Text(24, y, Tr(cut[i][0]), C_DIM); TextR(y, cut[i][1], C_DIM); }
+  Footer(s != CTL_BUTTON ? help[s] : g_button ? "OPENS THIS MENU BY FINGER" : "TAP ITS PLACE TO SEE IT AGAIN");
 }
 
 static void DrawBinds(int keys) {
-  int y = 30;
+  int y = 29;
   char v[64];
   TextC(14, keys ? "KEYBOARD" : "CONTROLLER", C_GOLD);
-  for (int i = 0; i < NB; i++, y += 12) {
-    RowAt(i, y, kRowName[i], C_LIGHT);
-    snprintf(v, sizeof v, "%.60s", keys ? SDL_GetScancodeName(keybinds_get_button(1, kKbIdx[i])) : PadLabel(g_tok[i]));
+  for (int i = 0; i <= NB; i++, y += 11) {
+    RowAt(i, y, i == NB ? "FAST FORWARD" : kRowName[i], C_LIGHT);
+    snprintf(v, sizeof v, "%.60s", i == NB ? (keys ? SDL_GetScancodeName(g_fastsc) : PadLabel(g_fasttok)) : keys ? SDL_GetScancodeName(keybinds_get_button(1, kKbIdx[i])) : PadLabel(g_tok[i]));
     if (!v[0]) snprintf(v, sizeof v, "%s", Tr("NONE"));
     for (char *p = v; *p; p++) *p = (char)toupper((unsigned char)*p);
     v[16] = 0;
     TextR(y, v, M.capture == i ? C_RED : C_BLUE);
   }
-  RowAt(NB, y, "STANDARD BUTTONS", C_LIGHT);
-  RowAt(NB + 1, y + 12, "BACK", C_LIGHT);
+  RowAt(NB + 1, y, "STANDARD BUTTONS", C_LIGHT);
+  RowAt(NB + 2, y + 11, "BACK", C_LIGHT);
   TextC(201, snes_ovl_accept_right ? "B/CIRCLE CHANGE  A/CROSS BACK" : "A/CROSS CHANGE  B/CIRCLE BACK", C_DIM);
   if (M.capture >= 0) {
     Fill(16, 78, 224, 60, C_BG);
     Box(16, 78, 224, 60, C_GOLD);
     Box(18, 80, 220, 56, C_MID);
     TextC(88, keys ? "PRESS A KEY FOR" : "PRESS A BUTTON FOR", C_LIGHT);
-    TextC(102, kRowName[M.capture], C_GOLD);
+    TextC(102, M.capture == NB ? "FAST FORWARD" : kRowName[M.capture], C_GOLD);
     TextC(118, keys ? "ESC CANCELS" : "WAIT TO CANCEL", C_DIM);
   }
 }
@@ -1100,7 +1278,6 @@ const uint32_t *Qm_Panel(int *w, int *h) {
   switch (M.scr) {
   case SCR_MAIN: DrawMain(); break;
   case SCR_PICTURE: DrawPicture(); break;
-  case SCR_CRT: DrawCrt(); break;
   case SCR_WIDE: DrawWide(); break;
   case SCR_CONTROLS: DrawControls(); break;
   case SCR_GAME: DrawGame(); break;

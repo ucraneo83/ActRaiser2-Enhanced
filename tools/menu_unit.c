@@ -80,7 +80,7 @@ static void Taps(void) {
   int n;
   M.scr = SCR_MAIN;
   Finger(60, RowOf(MAIN_PICTURE)); Check("a tap on PICTURE opens it", M.scr == SCR_PICTURE, M.scr);
-  const int start = PIC_START - 1;          /* no CRT filter: one line less */
+  const int start = PIC_START;
   Check("START SCREEN is the line before BACK", PicId(start) == PIC_START && PicId(start + 1) == PIC_BACK && start == RowCount() - 2, PicId(start));
   Finger(60, start); n = UiButtons_SkipStart(); UiButtons_Load(); Check("a tap skips the start screen, remembered", n == 1 && UiButtons_SkipStart() == 1, n);
   Finger(60, start); UiButtons_Load(); Check("and shows it again", UiButtons_SkipStart() == 0, 0);

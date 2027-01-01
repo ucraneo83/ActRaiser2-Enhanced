@@ -39,7 +39,8 @@ Stormrook: no large change of the picture.
 
 The whole game by script, from the first stage to the best players, bosses and stage ends included (2026-12-31, `tools/flashes_whole.py`: every
 picture of 14 stages through the build's own filter): one real flash. **The last enemy (room 87) turns white at every hit**, a large white shape three times a
-second as long as he is struck: 6 changes of brightness in a second, the most WCAG 2.3.1 allows. With the option 1 to 4 changes, at MAXIMUM 2. The
+second as long as he is struck: 6 changes of brightness in a second, the most WCAG 2.3.1 allows. With the option 1 to 4 changes, at MAXIMUM 2. At fast forward (build 19) the same
+hits come 8 to 9 changes a second without the option, more than WCAG allows, and at most 4 with it (`EVERY=2 FIGHT=367600 tools/flashes_whole.py`). The
 other busy moments were looked at (ten sheets, the ones with most changes): the map coming closer before a stage (Stormrook: 9 changes in its last half second, not
 softened by the option, because the picture as a whole stays as bright) and scrolling past bright floors and ice.
 

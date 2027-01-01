@@ -26,11 +26,12 @@ public class PadLayoutTest {
     static void check(int w, int h, float dp) {
         PadLayout p = new PadLayout(w, h, false);
         int n = PadLayout.BITS.length;
-        float under = p.upright ? PadLayout.TOP * h + PadLayout.SHAPE * w : 0;
+        float under = p.upright ? PadLayout.strip(w, h) + PadLayout.SHAPE * w : 0;
+        if (p.y[8] - p.r[8] < 0 || p.y[8] + p.r[8] > (p.upright ? PadLayout.strip(w, h) : .25f * h) || p.x[8] > .25f * w) no(w, h, "MENU is not at the top left, clear of the picture");
         for (int i = 0; i < n; i++) {
             String a = PadLayout.NAMES[i];
             if (p.x[i] - p.r[i] < 0 || p.x[i] + p.r[i] > w || p.y[i] - p.r[i] < 0 || p.y[i] + p.r[i] > h) no(w, h, a + " is not wholly on the screen");
-            if (h - under > .2f * h && p.y[i] - p.r[i] < under) no(w, h, a + " covers the picture");
+            if (i != 8 && h - under > .2f * h && p.y[i] - p.r[i] < under) no(w, h, a + " covers the picture");
             if (p.at(p.x[i], p.y[i]) != PadLayout.BITS[i]) no(w, h, a + " pressed gives " + p.at(p.x[i], p.y[i]));
             if (Math.hypot(p.x[i] - p.padX, p.y[i] - p.padY) < p.r[i] + p.padR) no(w, h, a + " lies on the cross");
             for (int j = i + 1; j < n; j++)
@@ -66,7 +67,7 @@ public class PadLayoutTest {
         Graphics2D g = m.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g.setColor(new Color(40, 70, 60));
-        if (p.upright) g.fillRect(0, (int) (PadLayout.TOP * h), w, (int) (PadLayout.SHAPE * w));
+        if (p.upright) g.fillRect(0, (int) PadLayout.strip(w, h), w, (int) (PadLayout.SHAPE * w));
         else {
             int pw = Math.min(w, (int) (h / PadLayout.SHAPE)), ph = (int) (pw * PadLayout.SHAPE);
             g.fillRect((w - pw) / 2, (h - ph) / 2, pw, ph);

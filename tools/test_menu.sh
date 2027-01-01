@@ -9,6 +9,6 @@ O=(-O1 -w -DSDL_MAIN_HANDLED -DSNESRECOMP_SDL3=0 -DSNESRECOMP_INTERPRETER_ONLY=1
    -I"$R/snes" -I"$I" -I"$P/snesrecomp/third_party" $(sdl2-config --cflags))
 n=0; for f in "$D/tools/menu_unit.c" "$R/desktop/config.c" "$R/util.c" "$R/keybinds.c" "$R/snes_overlay_draw.c"; do
   gcc "${O[@]}" -c "$f" -o "$W/$((n += 1)).o"; done
-gcc "$W"/*.o -o "$W/x" $(sdl2-config --libs) 2>&1 | grep -oE "undefined reference to \`[A-Za-z_0-9]+" | sed 's/.*`//' | sort -u \
+gcc "$W"/*.o -o "$W/x" $(sdl2-config --libs) -lm 2>&1 | grep -oE "undefined reference to \`[A-Za-z_0-9]+" | sed 's/.*`//' | sort -u \
   | awk '{print "long " $1 "(void){return 0;}"}' > "$W/rest.c" || true
-gcc -w -c "$W/rest.c" -o "$W/rest.o"; gcc "$W"/*.o -o "$W/x" $(sdl2-config --libs); cd "$W"; ./x 2>/dev/null
+gcc -w -c "$W/rest.c" -o "$W/rest.o"; gcc "$W"/*.o -o "$W/x" $(sdl2-config --libs) -lm; cd "$W"; ./x 2>/dev/null

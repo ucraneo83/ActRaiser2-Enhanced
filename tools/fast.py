@@ -23,7 +23,13 @@ def names(m):
 class Fast:
     def __init__(self, rom=None):
         rom = rom or rom_for_test()
-        self.lib = C.CDLL(os.environ.get('FASTCORE', HOME + '/fast/fastcore.so'))
+        lib = os.environ.get('FASTCORE')
+        if not lib:                                          # built from our God mode: an older one would test an older God mode
+            lib, here = HOME + '/fast/fastcore.so', os.path.dirname(os.path.abspath(__file__))
+            newer = [f for f in (here + '/fastcore.c', here + '/../port/src/god_mode.c') if os.path.getmtime(f) > os.path.getmtime(lib)]
+            if newer and not os.environ.get('FASTCORE_OLD'):
+                raise RuntimeError(f'{lib} is older than {newer}: build it again (second line of tools/fastcore.c); FASTCORE_OLD=1 takes it all the same')
+        self.lib = C.CDLL(lib)
         self.data = open(rom, 'rb').read()
         if not self.lib.fc_open(CORE.encode(), rom.encode(), self.data, C.c_size_t(len(self.data))):
             raise RuntimeError('the core refused the ROM')

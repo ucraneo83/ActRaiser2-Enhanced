@@ -3,7 +3,7 @@
 Rule (user, 2026-12-29): recomps and ports also ship an Android APK, without the ROM or any game data.
 **Practical for this project.** Written on 2026-12-29, last changed on 2026-12-31. The maintainer has played it on a real
 Android phone: build 9 on 2026-12-30 (good speed, controller works) and again on 2026-12-31 (build not noted, no faults
-mentioned). Builds 12 to 17 were also run in the Android 14 emulator (`tools/test_android.sh`). In builds up to 8, God mode can make the game crash. Builds 1 to 7 lack the licence texts of the launcher's fonts and of Dear ImGui.
+mentioned). Builds 12 to 18 and v0.19.4 were also run in the Android 14 emulator (`tools/test_android.sh`). In builds up to 8, God mode can make the game crash. Builds 1 to 7 lack the licence texts of the launcher's fonts and of Dear ImGui.
 Since build 16, held sideways on 16:9 and tablet shapes: the settings menu is drawn at 2/3 between the buttons; tapping its lines works. On a tablet (4:3) the cross still lies over the
 lower left corner of the menu, over the word BACK on the PICTURE page: a finger beside the cross on that line works (seen with build 17), and B leads back.
 Build 3 is withdrawn: see "Controllers".
@@ -16,8 +16,8 @@ Build 3 is withdrawn: see "Controllers".
 - `src/main.c` already names its entry point the way SDL's Android activity expects.
 - On this PC (WSL): Android SDK 34, NDK 27.3, build tools, JDK, Gradle 8.7 with the Android plugin in its cache, and
   the SDL2 2.32.10 source (`~/android/src`, shared: `build_android.sh` works on a copy).
-- The Android emulator (Android 14, x86_64), shared by all projects: `tools/emulator.sh`. The APK holds the program for phones
-  (arm64) and for the emulator (x86_64), so that the file handed out can be the file that is tested.
+- The Android emulator (Android 14, x86_64), shared by all projects: `tools/emulator.sh`. The emulator gets a second APK, built
+  from the same source for x86_64; the one handed out holds the program for phones (arm64) only and is checked by file.
 - Our program runs the ROM through the interpreter, so no recompiled game code exists that could end up in the APK.
 
 ## What we wrote

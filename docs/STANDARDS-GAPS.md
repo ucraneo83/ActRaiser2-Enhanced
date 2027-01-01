@@ -1,31 +1,30 @@
 # ActRaiser 2 against the project standards
 
-Checked 2026-12-29 against `D:\ClaudeCode\WSL-DIRECTOR\STANDARDS.md`, class B (recomp, Windows + Steam Deck).
-Checked again the same evening for build 2. Both packages have only been run by script, without a window, so nothing here
-is met as a release yet.
-"In snesrecomp" means the framework's source or documents show it; it has not been tried in ActRaiser 2.
+Brought up to date 2027-01-01 for build 19, after the final audit, against the standards for native ports (Windows, Steam Deck, Android).
+"Script": tested without a person. The maintainer plays the game on a phone and a Steam Deck (earlier builds).
 
 ## Essential
 
 | Requirement | State | What is left |
 |---|---|---|
-| Windows and Steam Deck packages, Quintet's method | build 9 packed; both programs run by script (build 8: from the start to the title menu, 30 pictures and the sound the same); Windows and Linux give the same pictures | speed on the Deck |
-| Default controller map, playable at once | in snesrecomp (`[GamepadMap]`) | try with a real gamepad; default for A/B jump, X/Y attack |
-| Controller remapping | in the settings menu and the start window; tested with a simulated controller, kept after a new start | try with a real gamepad |
-| Controller database, stick dead zone | dead zone in snesrecomp; the launcher (recomp-ui) reads a `gamecontrollerdb.txt` but ships none | decide whether to include one; try a real gamepad |
-| Correct aspect, 1280x800 | aspect choices in snesrecomp | look at it on the Deck |
-| Portable installation | config, saves and settings beside the program | - |
-| Save anywhere, save states | in the settings menu; a loaded state goes on exactly as without the break in two stages (`STAGES.md`) | by script: the menu's own slots, rewind, build 1's states in later builds; the game itself only has passwords |
-| Text legible at 1280x800 | not checked | look at it on the Deck |
-| **Reduced flashing option** | in build 1, off by default; ordinary play on the tested routes looks normal; whole game measured 2026-12-31: one real flash, the last enemy white at each hit, 6 changes a second, with the option 1 to 4 (`STAGES.md`) | the map coming closer before a stage is not softened |
-| **Testing mode with God mode** | in the settings menu (GAME OPTIONS), off by default, reachable with the pad; tested by script 2026-12-29, see below; a crash after a rescue found and corrected in build 9 (`tools/test_god_rescue.py`) | try it on the Deck; bosses |
-| Documentation statement, licence | in the README | done: README, `licenses/` in the packages |
-| Windows build stated as not run on real Windows hardware | done: the package README says that it was run by script on one Windows 11 PC | - |
-| Suspend / resume (Deck) | by script on the PC: stopped for 20 s, then on at 60 pictures a second, sound without a hole (`tools/test_sleep.py`, 2026-12-30) | on the Deck itself |
-
-### Android APK
-
-New Essential (user, 2026-12-29). Built, signed and checked by file (build 9); not run on any device; see `ANDROID.md`.
+| Windows, Steam Deck and Android packages, Quintet's method | made and checked by file; Windows started on one Windows 11 PC; Android in the Android 14 emulator | each new build again |
+| Default controller map, playable at once | script: all 12 buttons (`test_controller.py`) | - |
+| Remapping of controller and keyboard | in the menu, kept after a new start; the touch buttons on a phone cannot be changed | - |
+| Dead zone, sticks, two controllers | script; a trembling thumb no longer changes the direction | to be felt on a real stick |
+| One push moves one line in the menu | script (`test_menu.sh`) | on the Deck |
+| Picture's shape and even pixels, 1280x800 | script (`test_shapes.py`, `test_even.py`); full screen by itself in the Deck's Gaming Mode since build 19 | to be seen on the Deck |
+| Original picture to be had | with HD MODE 7 off and SHAPE 4:3; HD MODE 7 is on at first by the user's choice of 2027-01-01 (finer turning map, Windows and Deck) | - |
+| Settings and saves kept, safely written | script, also with a full disk | - |
+| Save states, export and import | script; states go on the same between Linux, Windows and Android | - |
+| Rewind | script since build 19 (`test_rewind.py`) | - |
+| Widescreen | all stages by script, see `WIDESCREEN.md`; seen by the maintainer on a phone | on the Deck |
+| Reduced flashing | off by default; whole game measured (`STAGES.md`) | no guarantee of safety |
+| God mode for testing | off by default; whole game played with it by script | - |
+| Fast forward, MENU on touch screens | script; see `PLAN.md` 9z, 9zc | a finger on a real Deck; the speed of a real phone |
+| ROM from a zip, drawn cartridge, start screen | script (`test_rom_zip.sh`, `test_start_screen.sh`) | - |
+| Text legible at 1280x800 | pictures of every page looked at | on the Deck |
+| Suspend and resume | script on a PC: stopped for 20 s, goes on (`test_sleep.py`, to be read by a person) | on the Deck |
+| Documentation, licence, credits | in the README and every package | - |
 
 ### God mode
 
@@ -38,7 +37,8 @@ put back as it was on the last firm ground, up to eight places back if that grou
 Tested: prototype in Snes9x on all 14 stages, 75 seconds each, no life lost, 12 rescues. In our build Modero (three lives
 lost without it), Death Heim, Altheria, ice Palace, Gratis, Almetha, and a loaded state in Death Field: 3 lives and full
 health at every sample. Off: pictures the same as build 1 (Death Heim 133 of 133, ice Palace 173 of 173). Switched on through the menu by script; the
-choice is kept in `menu.ini`. Not tested: bosses, moving platforms by eye, rewind while it is on.
+choice is kept in `menu.ini`. Since then the whole game, bosses too, was played with it by script, and two falls in a row (`test_god_fall.py`); rewind while it is on: `test_rewind.py`.
+With RUN-AHEAD on, a rescue can show for one picture as it was before the rescue; the game itself is not touched.
 
 ### Reduced flashing
 
@@ -67,16 +67,7 @@ next, tells a strobe from a scene cut, leaves calm frames unchanged and touches 
   that the switch reduces flashing but is no guarantee. Never call it safe.
 - We add no flashing of our own.
 
-## Desirable
+## Desirable and optional
 
-Game speed, turbo and hold-instead-of-mash, colour-blind modes, GPU renderer, frame cap for the battery: none started.
-Text speed: the game has little text (briefings); not looked at.
-
-## Optional
-
-Assist mode: this is our planned difficulty mode (`DESIGN.md`). Achievements and the like: not planned.
-
-## Options menu
-
-Use the shared SETTINGS layout with the added Accessibility screen, in the title screen's colours (`DESIGN.md`, 4). Quintet's menu code is PolyForm Noncommercial, as is
-snesrecomp, so it can be used here with the credit to Quintet Recomp and to NineKain (Soul Blazer's `sb_menu.c`).
+Run-ahead, renderer choice, FPS counter, frame blend: in the menu. Colour-blind modes: not begun. Text speed: the game has little text. An easier
+difficulty is an idea (`DESIGN.md`), not begun. Achievements: not planned.

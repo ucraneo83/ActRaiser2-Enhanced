@@ -154,7 +154,7 @@ def main():
         h = int(p.split('_')[-1][:-4])
         if host.get(h + 1, host.get(h)) != host.get(h):
             want[host[h]] = p
-    ram, pics = [], []
+    ram, pics, lost = [], [], 0
 
     def seen(n, frame):
         if n in save:
@@ -169,7 +169,7 @@ def main():
             open(f'{out}/ref/wram_{n:06d}.bin', 'wb').write(a.tobytes())
             d = np.where(a != b)[0]
             d = d[(d >= 0x10) & ~((d >= 0x1f00) & (d < 0x2000))]
-            ram.append((n, len(d), [hex(i) for i in d[:6]], a[0x94d], b[0x94d]))
+            ram.append((n, len(d), [hex(i) for i in d[:6]], a[0x94d], b[0x94d], int(((d < 0x100) | (d >= 0x200)).sum())))
             if os.environ.get('ONLY'):
                 d = d[(d < 0x148) | (d > 0x1cd)]    # not the leftovers on the stack
                 print(n, 'frames', took[-1], ours.get(n), 'differ', ' '.join(f'{i:x}:{a[i]:02x}/{b[i]:02x}' for i in d[:24]))
@@ -182,6 +182,7 @@ def main():
 
     took = []
     play(g, held, end, seen, took, base)
+    lost = sum(base < m <= end and not os.path.exists(f'{out}/our/wram_{m:06d}.bin') for m in marks)
     print(name, 'exit', r.returncode, 'game frames', base, 'to', end, 'frames: Snes9x', sum(took), 'ours', len(host))
     print('extra frames (loading, slowdown) per 500 game frames, Snes9x/ours:',
           ' '.join(f'{sum(took[i:i + 500]) - len(took[i:i + 500])}/'
@@ -190,7 +191,13 @@ def main():
     for x in [x for x in ram if x[3] != x[4]][:3]:
         print('  timer differs', x)
     print('pictures, % of dots that differ:', ' '.join(f'{n}:{d:.1f}' for n, d in pics))
+    # What counts: ours went on to the end, every mark was there, and nothing but the stack differs. At each change of room our counters are set to those of Snes9x
+    # (SNESRECOMP_INPUT_SYNC), so a drift of the counters alone is not seen here; "extra frames" above shows it. Pictures: a person looks at those over 0.5 %.
+    wrong = [x[0] for x in ram if x[5]]
+    fault = bool(r.returncode or lost or not ram or wrong)
+    print('memory the same at', len(ram) - len(wrong), 'of', len(ram), 'places' + (f', {lost} missing' if lost else '') + (f', not at {wrong[:8]}' if wrong else '') + f"; pictures over 0.5 %: {sum(d > .5 for _, d in pics)} of {len(pics)}:", 'NOT THE SAME' if fault else 'the same game')
+    return fault
 
 
 if __name__ == '__main__':
-    main()
+    sys.exit(main())

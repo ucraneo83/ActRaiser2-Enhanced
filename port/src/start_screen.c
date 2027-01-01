@@ -16,16 +16,18 @@
 #include "save_files.h"
 #include "sharp_scale.h"
 #include "snes_overlay_draw.h"
+#include "end_guard.h"
 #include "start_screen.h"
 #include "ui_buttons.h"
 
 #ifdef __ANDROID__
 void StartScreen_AndroidPick(void);                    /* quintet_android.c */
 int StartScreen_AndroidPicked(const char **path, const char **name);
-void StartScreen_AndroidGive(const char *file, const char *name);          /* the player says where it goes; the answer comes as above: name is empty, "-" (called off) or what went wrong */
+void StartScreen_AndroidGive(const char *file, const char *name);          /* the player says where it goes; the answer comes as above: name is "+" and the name it got, "-" (called off) or what went wrong */
 #endif
 enum { kMaxW = 600, kMaxH = 640, kNames = 2000, kPath = 1024 };
-typedef struct { char name[256]; int dir; } Entry;
+typedef struct { char name[256]; int dir; } Entry;          /* dir: 0 a file, 1 a folder, kUp and kDrives the two lines above them */
+enum { kUp = 2, kDrives = 3, kPlaces = 24 };
 enum { P_START, P_FILES, P_SAVES, P_CHOOSE, P_GAME, P_USE, P_SLOT, P_ASK, P_DONE };          /* the lines, a list of files; saves: what to do, which ones, the questions of an import, how it went */
 static uint32_t C[kMaxW * kMaxH];
 static struct {
@@ -169,19 +171,20 @@ static void DrawFiles(void) {
   const QmPalette *p = S.g->palette;
   const int lines = Lines(), chars = S.w / 8 - 4, pitch = Pitch();
   Mid(8, Tr(S.saves ? "IMPORT SAVES" : "CHOOSE ROM"), Col(p->title), 1);
-  Mid(20, Fit(S.dir[0] ? S.dir : Tr("DRIVES"), S.w / 8 - 2, 1), Col(p->dim), 1);
+  Mid(20, Fit(S.dir[0] ? S.dir : Tr("DRIVES AND PLACES"), S.w / 8 - 2, 1), Col(p->dim), 1);
   if (S.at < S.top) S.top = S.at;
   if (S.at >= S.top + lines) S.top = S.at - lines + 1;
   S.rows = 0; S.row_h = pitch;
   for (int i = S.top; i < S.n && i < S.top + lines; i++) {
     const int y = 34 + (pitch - 8) / 2 + (i - S.top) * pitch, sel = i == S.at;
     if (sel) Fill(8, y - (pitch - 8) / 2, S.w - 16, pitch, Col(p->row));
-    Text(16, y, Fit(S.e[i].name, chars - 2, 0), Col(sel ? p->sel : S.e[i].dir ? p->value : p->text), 1);
-    if (S.e[i].dir) Text(S.w - 24, y, ">", Col(sel ? p->sel : p->value), 1);
+    Text(16, y, Fit(S.e[i].name, chars - 2, 0), Col(sel ? p->sel : S.e[i].dir >= kUp ? p->value : p->text), 1);
+    if (S.e[i].dir) Text(S.w - 24, y, ">", Col(sel ? p->sel : S.e[i].dir >= kUp ? p->value : p->mid), 1);
+    if (S.e[i].dir >= kUp && (i + 1 == S.n || S.e[i + 1].dir < kUp)) Fill(8, y - (pitch - 8) / 2 + pitch - 1, S.w - 16, 1, Col(p->mid));          /* the two ways elsewhere, then what is here */
     S.row_y[S.rows++] = y;
     if (S.rows == 40) break;
   }
-  if (!S.n) Mid(60, Tr("NOTHING HERE"), Col(p->dim), 1);
+  if (!S.n || S.e[S.n - 1].dir >= kUp) Mid(S.rows ? S.row_y[S.rows - 1] + pitch + 12 : 60, Tr("NOTHING HERE"), Col(p->dim), 1);
   for (int k = 0; k < 4; k++) {
     if (S.top > 0) Fill(S.w / 2 - k, 30 + k, 2 * k + 1, 1, Col(p->title));
     if (S.top + lines < S.n) Fill(S.w / 2 - k, S.h - 31 - k, 2 * k + 1, 1, Col(p->title));
@@ -407,41 +410,86 @@ static void Add(const char *n, int dir) {
   if (S.n >= kNames || strlen(n) >= sizeof S.e[0].name) return;
   snprintf(S.e[S.n].name, sizeof S.e[0].name, "%s", n); S.e[S.n++].dir = dir;
 }
+/* Above the folders: to the other drives, and one folder up. The mark begins below them. */
+static void Above(void) {
+  const int top = kSlash == '/' ? strlen(S.dir) <= 1 : strlen(S.dir) <= 3;
+  Add(Tr("OTHER DRIVES"), kDrives);
+  if (!top) Add(Tr("UP ONE FOLDER"), kUp);
+}
+static void Sorted(void) {
+  qsort(S.e, (size_t)S.n, sizeof *S.e, Before);
+  while (S.at < S.n && S.e[S.at].dir >= kUp) S.at++;
+  if (S.at == S.n) S.at = 0;
+}
 #ifdef _WIN32
 static void List(void) {
   S.n = S.at = S.top = 0;
   if (!S.dir[0]) { char d[4] = "A:\\"; const DWORD m = GetLogicalDrives(); for (int i = 0; i < 26; i++) if (m >> i & 1) { d[0] = (char)('A' + i); Add(d, 1); } return; }
+  Above();
   wchar_t w[kPath]; char u[kPath + 4], n[780];
   WIN32_FIND_DATAW f;
   snprintf(u, sizeof u, "%s%s*", S.dir, S.dir[strlen(S.dir) - 1] == '\\' ? "" : "\\");
-  MultiByteToWideChar(CP_UTF8, 0, u, -1, w, kPath);
+  if (!MultiByteToWideChar(CP_UTF8, 0, u, -1, w, kPath)) return;
   HANDLE h = FindFirstFileW(w, &f);
   if (h != INVALID_HANDLE_VALUE) do {
     if (f.dwFileAttributes & (FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM) || f.cFileName[0] == '.') continue;
-    WideCharToMultiByte(CP_UTF8, 0, f.cFileName, -1, n, sizeof n, NULL, NULL);
+    if (!WideCharToMultiByte(CP_UTF8, 0, f.cFileName, -1, n, sizeof n, NULL, NULL)) continue;      /* a name longer than any we keep */
     const int dir = (f.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
     if (dir || IsRom(n)) Add(n, dir);
   } while (FindNextFileW(h, &f));
   if (h != INVALID_HANDLE_VALUE) FindClose(h);
-  qsort(S.e, (size_t)S.n, sizeof *S.e, Before);
+  Sorted();
 }
-static FILE *Open(const char *p) { wchar_t w[kPath]; MultiByteToWideChar(CP_UTF8, 0, p, -1, w, kPath); return _wfopen(w, L"rb"); }
+static FILE *Open(const char *p) { wchar_t w[kPath]; return MultiByteToWideChar(CP_UTF8, 0, p, -1, w, kPath) ? _wfopen(w, L"rb") : NULL; }
 #else
+static char s_place[kPlaces][kPath];          /* where the lines of DRIVES AND PLACES lead */
+static void Place(const char *name, const char *path) {
+  DIR *d = S.n < kPlaces ? opendir(path) : NULL;
+  if (!d) return;
+  closedir(d);
+  for (int i = 0; i < S.n; i++) if (!strcmp(s_place[i], path)) return;
+  snprintf(s_place[S.n], kPath, "%s", path); Add(name, 1);
+}
+/* Memory cards, sticks and other disks, where a Linux puts them (the Steam Deck: /run/media). Only what a file could be kept on. */
+static void Mounted(const char *list) {
+  FILE *f = fopen(list, "r");
+  char l[2 * kPath], path[kPath], type[64];
+  while (f && fgets(l, sizeof l, f)) {
+    if (sscanf(l, "%*s %1023s %63s", path, type) != 2 || !strcmp(type, "tmpfs") || !strcmp(type, "overlay")) continue;
+    if (strncmp(path, "/run/media/", 11) && strncmp(path, "/media/", 7) && strncmp(path, "/mnt/", 5)) continue;
+    char *to = path;
+    for (const char *s = path; *s; to++) {          /* a space in the name is written \\040 */
+      if (s[0] == '\\' && s[1] >= '0' && s[1] <= '3' && s[2] && s[3]) { *to = (char)((s[1] - '0') << 6 | (s[2] - '0') << 3 | (s[3] - '0')); s += 4; }
+      else *to = *s++;
+    }
+    *to = 0;
+    Place(Base(path), path);
+  }
+  if (f) fclose(f);
+}
 static void List(void) {
   S.n = S.at = S.top = 0;
-  DIR *d = opendir(S.dir[0] ? S.dir : "/");
+  if (!S.dir[0]) {
+    const char *home = getenv("HOME");
+    if (home && home[0]) Place(Tr("HOME FOLDER"), home);
+    Mounted("/proc/mounts");
+    Place(Tr("WHOLE COMPUTER"), "/");
+    return;
+  }
+  Above();
+  DIR *d = opendir(S.dir);
   struct dirent *e;
   if (d) {
     while ((e = readdir(d)) != NULL) {
       char p[kPath + 300]; struct stat st;
       if (e->d_name[0] == '.') continue;
-      snprintf(p, sizeof p, "%s/%s", S.dir, e->d_name);
+      snprintf(p, sizeof p, "%s/%s", S.dir[1] ? S.dir : "", e->d_name);
       if (stat(p, &st) != 0) continue;
       if (S_ISDIR(st.st_mode) || (S_ISREG(st.st_mode) && IsRom(e->d_name))) Add(e->d_name, S_ISDIR(st.st_mode) != 0);
     }
     closedir(d);
   }
-  qsort(S.e, (size_t)S.n, sizeof *S.e, Before);
+  Sorted();
 }
 static FILE *Open(const char *p) { return fopen(p, "rb"); }
 #endif
@@ -488,7 +536,7 @@ static void Picked(void) {
   if (!StartScreen_AndroidPicked(&path, &name)) return;
   if (S.saves == 2) {          /* the phone has stored the export, or not */
     remove(S.zip); S.saves = 1;
-    if (!strcmp(name, "-")) S.page = P_SAVES; else Done(name[0] != 0, Tr(name[0] ? name : "THE ZIP IS STORED"), "", "");
+    if (!strcmp(name, "-")) S.page = P_SAVES; else if (name[0] == '+') Done(0, Tr("THE ZIP IS STORED"), name + 1, ""); else Done(1, Tr(name), "", "");
     return;
   }
   if (S.saves) {
@@ -506,8 +554,8 @@ static void Picked(void) {
 static void Up(void) {
   char was[256];
   const size_t n = strlen(S.dir);
-  if (kSlash == '\\' ? !S.dir[0] : n <= 1) { if (S.saves) SavesPage(); else S.page = P_START; return; }
-  if (kSlash == '\\' && n <= 3) { snprintf(was, sizeof was, "%s", S.dir); S.dir[0] = 0; }
+  if (!S.dir[0]) { if (S.saves) SavesPage(); else S.page = P_START; return; }
+  if (n <= (kSlash == '\\' ? 3 : 1)) { snprintf(was, sizeof was, "%s", S.dir); S.dir[0] = 0; }
   else {
     snprintf(was, sizeof was, "%s", Base(S.dir));
     char *b = (char *)Base(S.dir); b[b > S.dir + 1 && !(kSlash == '\\' && b == S.dir + 3) ? -1 : 0] = 0;
@@ -523,6 +571,11 @@ static void Accept(void) {
   if (S.page) {
     char p[kPath + 300];
     if (S.at >= S.n) return;
+    if (S.e[S.at].dir == kDrives) { S.dir[0] = 0; List(); return; }
+    if (S.e[S.at].dir == kUp) { Up(); return; }
+#ifndef _WIN32
+    if (!S.dir[0]) { snprintf(S.dir, sizeof S.dir, "%s", s_place[S.at]); List(); return; }
+#endif
     const size_t n = strlen(S.dir);
     snprintf(p, sizeof p, "%s%s%s", S.dir, n && S.dir[n - 1] != kSlash ? (char[2]){ kSlash, 0 } : "", S.e[S.at].name);
     if (strlen(p) >= kPath) return;
@@ -669,6 +722,7 @@ int StartScreen_Run(const StartGame *g, const char *first, char *rom, size_t cap
   S.touch = getenv("START_TOUCH") != NULL;
 #endif
   if (SDL_InitSubSystem(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER) != 0) return kStart_NoWindow;
+  EndGuard_Signals();
   S.e = malloc(sizeof *S.e * kNames);
 #ifdef _WIN32
   if (!SDL_GetHint(SDL_HINT_RENDER_DRIVER)) SDL_SetHint(SDL_HINT_RENDER_DRIVER, "direct3d11");      /* others stay black on some PCs */
@@ -681,7 +735,8 @@ int StartScreen_Run(const StartGame *g, const char *first, char *rom, size_t cap
 #ifdef __ANDROID__
   const Uint32 whole = SDL_WINDOW_FULLSCREEN;          /* without the phone's status bar, and beside its camera too, as the game */
 #else
-  const Uint32 whole = 0;
+  const char *desk = getenv("XDG_CURRENT_DESKTOP");   /* a Steam Deck in Gaming Mode stretches a window to its screen */
+  const Uint32 whole = desk && !strcmp(desk, "gamescope") ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0;
 #endif
   SDL_Window *w = S.e ? SDL_CreateWindow(g->title, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, ww, wh, SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI | whole) : NULL;
   SDL_Renderer *r = w ? SDL_CreateRenderer(w, -1, SDL_RENDERER_PRESENTVSYNC) : NULL;

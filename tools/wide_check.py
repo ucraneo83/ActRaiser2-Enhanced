@@ -51,29 +51,37 @@ def main():
                                 '--capture-out', out + '/cap', '--capture-size', f'{W}x224', '--capture-every', '60',
                                 '--exit-at-frame', str(end * 2 + 4000), '--unpaced'], env=env, stdout=log, stderr=log)
         print('exit', r.returncode)
+        if r.returncode:
+            return 1
     a, b = (open(d + '/clock.txt').read().split('\n') for d in (old, out))
     first = next((i for i, (x, y) in enumerate(zip(a, b)) if x != y), None)
     print('clock the same for', len(b) if first in (None, len(b) - 1) else first, 'of', len(b), 'frames')
-    bad = []
+    bad, lost = [], 0
     for n in marks:
         p = [f'{d}/our/wram_{n:06d}.bin' for d in (old, out)]
-        if os.path.exists(p[1]):
+        if os.path.exists(p[0]) != os.path.exists(p[1]):       # one of the two did not get so far
+            lost += 1
+        elif os.path.exists(p[1]):
             d = np.where(np.fromfile(p[0], 'u1') != np.fromfile(p[1], 'u1'))[0]
             if len(d):
                 bad.append((n, len(d), [hex(x) for x in d[:4]]))
-    print('memory compared at', len(marks), 'places, different at', len(bad), bad[:5])
-    pics, diff, sides = sorted(glob.glob(out + '/cap/*.png')), [], 0
+    print('memory compared at', len(marks), 'places, different at', len(bad), bad[:5], 'kept by one only:', lost)
+    pics, diff, sides, narrow, compared = sorted(glob.glob(out + '/cap/*.png')), [], 0, 0, 0
     for p in pics:
         q = old + '/cap/' + os.path.basename(p)
         x = np.asarray(Image.open(p).convert('RGB')).astype(int)
+        if x.shape[1] != W:                                     # a picture that is not wide proves nothing
+            narrow += 1
+            continue
         sides += x[:, :SIDE].any() or x[:, W - SIDE:].any()
-        if os.path.exists(q) and x.shape[1] == W:
+        if os.path.exists(q):
+            compared += 1
             y = np.asarray(Image.open(q).convert('RGB')).astype(int)
             e = (np.abs(x[:, SIDE:SIDE + 256] - y).max(2) > 0).mean() * 100
             if e:
                 diff.append((os.path.basename(p)[-10:-4], round(e, 2)))
-    print(len(pics), 'pictures of size', Image.open(pics[0]).size, 'with something at the sides', sides, '; middle different in', len(diff), diff[:12])
-    fault = first not in (None, len(b) - 1) or bad or diff or not sides
+    print(len(pics), 'pictures of size', Image.open(pics[0]).size, 'with something at the sides', sides, '; not wide:', narrow, '; middle compared in', compared, 'different in', len(diff), diff[:12])
+    fault = first not in (None, len(b) - 1) or bad or diff or not sides or narrow or not compared or lost
     for i in range(0, len(pics), 30):
         m = Image.new('RGB', (6 * 262, 5 * 186))
         for k, p in enumerate(pics[i:i + 30]):

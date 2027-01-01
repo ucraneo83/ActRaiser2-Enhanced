@@ -2,7 +2,8 @@
  * ActRaiser2 — desktop host shim.
  *
  * Identity and hooks, nothing else. The host itself is the framework's
- * (snesrecomp/runner/src/desktop/host_main.h): the pre-boot launcher, ROM
+ * (snesrecomp/runner/src/desktop/host_main.h), with the start screen and the
+ * settings menu shared with Quintet Enhanced Recomp in place of its launcher: ROM
  * resolution and digest checks, config.ini and keybinds.ini, the window and
  * the SDL / OpenGL presenters, audio, gamepads, the in-game save-state
  * browser and rewind filmstrip, the OSD, the pacing clock, crash handlers and
@@ -15,7 +16,7 @@
  * same game, a week apart, had different hosts.
  *
  * Nothing here ever ships a ROM. The player supplies one; the host makes
- * that easy (launcher, then positional argument, then a copy beside the
+ * that easy (the start screen, then positional argument, then a copy beside the
  * executable, then the rom.cfg cache, then a file picker) and checks what it
  * is handed against the digests in rom_identity.txt.
  *
@@ -29,6 +30,7 @@
 #include "build_number.h"
 #include "god_mode.h"
 #include "smooth_crouch.h"
+#include "fine_map.h"
 #include "quintet_menu.h"
 #include "start_screen.h"
 #include "widescreen.h"
@@ -77,10 +79,12 @@ static void Steady(void) {
 void snesrecomp_open_game_menu(void);
 void snesrecomp_window_shot(const char *path);
 static void MenuHold(void) {
-    static int held;
+    static Uint32 since;          /* real time, not pictures: these come faster at fast forward and slower on a slow device */
+    static int done;
     const uint32_t both = SNES_PAD_SELECT | SNES_PAD_START;
-    if ((RtlGetPadState(0) & both) != both) held = 0;
-    else if (++held == 60) snesrecomp_open_game_menu();
+    if ((RtlGetPadState(0) & both) != both) { since = 0; done = 0; return; }
+    if (!since) since = SDL_GetTicks() | 1;
+    if (!done && (int32_t)(SDL_GetTicks() - since) >= 1000)          /* signed: since may be one ahead of the clock */ { done = 1; snesrecomp_open_game_menu(); }
 }
 
 /* With a controller nothing on the screen tells how to open the settings (the user looked for them in build 9), so every
@@ -98,9 +102,9 @@ static void MenuHint(void) {
     int pad = 0;
     for (int i = 0; i < SDL_NumJoysticks() && !pad; i++) pad = SDL_IsGameController(i);
 #ifdef __ANDROID__
-    snes_osd_push(pad ? "Menu: hold Select + Start" : "Menu: the MENU button", 6000);
+    snes_osd_push(pad ? "Menu: hold Select + Start" : Qm_ButtonState() ? "Menu: the MENU button" : "Menu: the Back button", 6000);
 #else
-    snes_osd_push(pad ? "Menu: hold Select + Start" : "Menu: Esc", 6000);
+    snes_osd_push(pad ? "Menu: hold Select + Start" : Qm_TouchScreen() && Qm_ButtonState() ? "Menu: the MENU button" : "Menu: Esc", 6000);
 #endif
 }
 
@@ -120,9 +124,10 @@ static void Seats(struct SDL_Window *window) {
 }
 
 #ifdef __ANDROID__
-/* A phone held upright: the picture at the top, the buttons below it. The numbers are those of PadLayout.java. */
+/* A phone held upright: MENU at the top left, then the picture, the other buttons below it. The numbers are those of PadLayout.java, strip(). */
 static void PictureTop(int frame_w, int frame_h, int screen_w, int screen_h, SnesDisplayViewport *viewport) {
-    const int top = (int)(.05f * (float)screen_h);
+    const float by_height = .05f * (float)screen_h, by_width = .14f * (float)screen_w;
+    const int top = (int)(by_height > by_width ? by_height : by_width);
     (void)frame_w; (void)frame_h;
     if ((float)screen_w < (float)screen_h * 1.15f && viewport->y > top) viewport->y = top;
 }
@@ -155,7 +160,7 @@ static void MenuFrame(const SnesDesktopHostFrameStats *stats) {
 }
 /* Our own start screen, shared with Quintet Enhanced Recomp, in place of recomp-ui's launcher. */
 static const StartGame *Start(void) {
-    static StartGame g = { .title = "ACTRAISER 2", .version = "BUILD " AR2_BUILD, .rom_name = "ActRaiser 2 (USA)",
+    static StartGame g = { .title = "ACTRAISER 2", .version = AR2_VERSION, .rom_name = "ActRaiser 2 (USA)",
                            .rom_crc = ROM_ZIP_WANTED_CRC, .label = 0x420084, .stripe = 0xAD0000 };      /* no save file: the game has passwords */
     g.palette = kMenuGame.palette;
     (void)Qm_AcceptRight();                 /* takes over what an older build kept elsewhere */
@@ -185,21 +190,28 @@ SnesDesktopHostGame g_game_host = {
     .expected_sha256_hex = SNESRECOMP_ROM_EXPECTED_SHA256,
     .expected_crc32_hex  = SNESRECOMP_ROM_EXPECTED_CRC32,
     .game_id             = SNESRECOMP_ROM_GAME_ID,
-    .build_version       = SNES_GAME_VERSION ", build " AR2_BUILD,
+    .build_version       = AR2_VERSION,
     .game_info           = &kGameInfo,
     .num_players         = 1,
     /* No sram_path: the game keeps no battery save, only passwords. */
     .on_reset            = Forget,
+    .after_config        = FineMap_Config,
+    .opengl_not_shown    = FineMap_Unseen,
 #ifdef AR2_WIDESCREEN
     .widescreen_supported = 1,
     .native_widescreen   = 1,
     .prepare_frame       = Widescreen_PrepareFrame,
     .window_base_width   = Widescreen_WindowBaseWidth,
     .begin_sim_frame     = Widescreen_BeginSimFrame,
+    .finish_frame        = Widescreen_FinishFrame,
 #endif
     /* The settings menu: Select + L3, Select + Start held, Escape or Insert. */
     .after_run_frame     = MenuFrame,
     .menu_hotkey         = SDLK_INSERT,
+    .menu_button         = Qm_Button,
+    .menu_button_press   = Qm_ButtonPress,
+    .fast_forward        = Qm_Fast,
+    .fast_key            = Qm_FastKey,
     .attach_window       = Seats,
     .menu_open           = Qm_Open,
     .menu_open_states    = Qm_OpenStates,

@@ -10,7 +10,10 @@ def counting(c):
     return any(len({(y - x) % (256 if k == 0 else 65536) for x, y in zip(w, w[1:])}) == 1 for k, w in enumerate(v))
 
 
-rom = open(D + '/roms/ActRaiser 2 (USA).sfc', 'rb').read()
+ROM = D + '/roms/ActRaiser 2 (USA).sfc'
+if not os.path.exists(ROM):                    # a second working copy has no roms folder
+    ROM = os.path.expanduser('~/ar2-recomp/ActRaiser2.sfc')
+rom = open(ROM, 'rb').read()
 chunks = {rom[i:i + 32] for i in range(0, len(rom) - 31, 32)}
 chunks = {c for c in chunks if len(set(c)) > 12 and not counting(c)}
 

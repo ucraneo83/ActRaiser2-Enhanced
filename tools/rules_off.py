@@ -123,6 +123,8 @@ def main():
     g, t0, wrong, total = Ref(god=False), time.time(), 0, [0, 0]
     held = json.load(open(g.path('whole_walk.s9x.json')))
     bases = [int(x) for x in sys.argv[2:]] or sorted(int(x[:-6]) for x in os.listdir(g.path('bases')) if re.fullmatch(r'\d+\.frame', x))
+    if not bases:
+        sys.exit('no starts: nothing was compared (gf_compare.py with SAVE=auto makes them)')
     for base in bases:
         rc, marks, missing, bad, hits, lost, was, played, seen, stack = stage(g, held, base, length, g.path(f'rules_off/{base:06d}'))
         wrong += bool(bad or rc or missing or not marks)

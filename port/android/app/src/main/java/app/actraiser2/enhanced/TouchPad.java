@@ -17,7 +17,7 @@ import org.libsdl.app.SDLActivity;
 @SuppressLint("ViewConstructor")
 final class TouchPad extends View {
     private static final int B = PadLayout.B, START = PadLayout.START, UP = PadLayout.UP, DOWN = PadLayout.DOWN,
-            LEFT = PadLayout.LEFT, RIGHT = PadLayout.RIGHT, A = PadLayout.A, MENU = PadLayout.MENU;
+            LEFT = PadLayout.LEFT, RIGHT = PadLayout.RIGHT, A = PadLayout.A, MENU = PadLayout.MENU, FAST = PadLayout.FAST;
     static final int BACK = 8;                                // of nativeMenu()
 
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), line = new Paint(Paint.ANTI_ALIAS_FLAG),
@@ -25,7 +25,7 @@ final class TouchPad extends View {
     private final Runnable watch = this::watch;
     private PadLayout place = new PadLayout(1, 1, false);
     private int held, spent, mode;
-    private boolean wanted, small, tapping;                   // small: only MENU
+    private boolean wanted, small, hidden, tapping;           // small: only MENU; hidden: all but MENU, which the player has hidden
 
     TouchPad(Context context) {
         super(context);
@@ -61,6 +61,7 @@ final class TouchPad extends View {
     private void watch() {
         int now = ActRaiser2Activity.nativeMode();
         boolean show = now != 0, pad = show && controller();
+        if (show) hide(!ActRaiser2Activity.nativeMenuShown());
         if (now != mode || show != wanted || pad != small) {
             release();
             mode = now;
@@ -72,6 +73,12 @@ final class TouchPad extends View {
         }
         removeCallbacks(watch);
         postDelayed(watch, 250);
+    }
+
+    private void hide(boolean on) {
+        if (on == hidden) return;
+        hidden = on;
+        invalidate();
     }
 
     private static boolean controller() {
@@ -96,6 +103,13 @@ final class TouchPad extends View {
     public boolean onTouchEvent(MotionEvent e) {
         if (!wanted) return false;                            // the program gets the touch itself
         int action = e.getActionMasked(), now = 0;
+        if (hidden && action == MotionEvent.ACTION_DOWN && (place.at(e.getX(), e.getY()) == MENU
+                || Math.max(e.getX(), e.getY()) < .13f * Math.min(getWidth(), getHeight()))) {
+            ActRaiser2Activity.nativeMenuPeek();              // this touch only shows it
+            hide(false);
+            spent = MENU;
+            return true;
+        }
         // Beside MENU the whole touch goes to the program, as without these buttons.
         if (small && action == MotionEvent.ACTION_DOWN && (place.at(e.getX(), e.getY()) & MENU) == 0) return false;
         boolean end = action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL;
@@ -113,15 +127,17 @@ final class TouchPad extends View {
         if (!end)
             for (int i = 0; i < e.getPointerCount(); i++)
                 if (action != MotionEvent.ACTION_POINTER_UP || i != e.getActionIndex()) now |= place.at(e.getX(i), e.getY(i)) & (small ? MENU : -1);
+        if (hidden) now &= ~MENU;
         spent = action == MotionEvent.ACTION_DOWN ? 0 : spent & now;
         hold(now & ~spent);
         return true;
     }
 
     private void hold(int now) {
-        int pressed = now & ~held;
-        if (now == held) return;
+        int pressed = now & ~held, changed = now ^ held;
+        if (changed == 0) return;
         held = now;
+        if ((changed & FAST) != 0) ActRaiser2Activity.nativeFast((now & FAST) != 0);
         if (mode == 2) {
             ActRaiser2Activity.nativeButtons(0);
             int[][] moves = {{UP, 0}, {DOWN, 1}, {LEFT, 2}, {RIGHT, 3}, {A, 4}, {B, 5}, {MENU, 6}, {START, 7}};
@@ -146,7 +162,7 @@ final class TouchPad extends View {
                         p.padY + p.padR * .62f * (float) Math.sin(i * Math.PI / 2), p.padR * .30f, (held & way[i]) != 0);
         }
         for (int i = 0; i < PadLayout.BITS.length; i++) {
-            if (p.r[i] == 0 || small && PadLayout.BITS[i] != MENU) continue;
+            if (p.r[i] == 0 || small && PadLayout.BITS[i] != MENU || hidden && PadLayout.BITS[i] == MENU) continue;
             String name = PadLayout.NAMES[i];
             disc(c, p.x[i], p.y[i], p.r[i], (held & PadLayout.BITS[i]) != 0);
             text.setTextSize(p.r[i] * (name.length() > 1 ? .46f : .75f));

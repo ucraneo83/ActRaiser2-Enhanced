@@ -43,6 +43,9 @@ public class ActRaiser2Activity extends SDLActivity {
     static native void nativeOpenMenu();
     static native void nativeMenu(int what);
     static native void nativeTouch(boolean shown);
+    static native boolean nativeMenuShown();                  // MENU, which the player can hide
+    static native void nativeMenuPeek();                      // shown again for a few seconds
+    static native void nativeFast(boolean down);              // fast forward's button on the screen
     static native void nativePicked(String path, String name);          // "" as path: nothing was chosen
 
     private TouchPad touchPad;
@@ -192,7 +195,7 @@ public class ActRaiser2Activity extends SDLActivity {
     private File given;
 
     /** An export of the start screen, called on the game's thread: the player says where the zip goes (a folder, a cloud drive), then it is
-     *  copied there. nativePicked: "" and "" when it is stored, "-" when called off, else what went wrong. (After Quintet Enhanced Recomp.) */
+     *  copied there. nativePicked: "" and "+" with its name when it is stored, "-" when called off, else what went wrong. (After Quintet Enhanced Recomp.) */
     @SuppressWarnings("unused")
     public void give(String file, String name) {
         runOnUiThread(() -> {
@@ -225,7 +228,7 @@ public class ActRaiser2Activity extends SDLActivity {
             nativePicked("", "THE FILE COULD NOT BE WRITTEN");
             return;
         }
-        nativePicked("", "");
+        nativePicked("", "+" + nameOf(uri));                  // the phone may have given it another name
     }
 
     @Override
