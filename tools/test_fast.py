@@ -37,8 +37,8 @@ for k, (n, x) in enumerate((("2x", 2), ("3x", 3), ("4x", 4), ("max", 6))): R[n] 
 R["twice"] = run("twice", 420, "", "2000 101 1\n2100 101 0\n4000 101 1\n4100 101 0\n")
 R["hold"] = run("hold", 480, "fasthold=1\nfastspeed=0\n", "2000 101 1\n4000 101 0\n")
 with cf.ThreadPoolExecutor(2) as ex:                       # these only for what they show
-    job = {"state": ex.submit(run, "state", 420, "", "1000 101 1\n1100 101 0\n", None, "..DDDDDDA..DA...", 130),
-           "pages": ex.submit(run, "pages", 300, "", "0 0 0\n", None, "..DDDDA..sDDDDDD..sUUUUUA..sBUA..s", 60, True),
+    job = {"state": ex.submit(run, "state", 420, "", "1000 101 1\n1100 101 0\n", None, "..DDDDDDDA..DA...", 130),
+           "pages": ex.submit(run, "pages", 300, "", "0 0 0\n", None, "..DDDDDA..sDDDDDD..sUUUUUA..sBUA..s", 60, True),
            "sign": ex.submit(run, "sign", 420, "fastspeed=0\n", shown=True), "signmax": ex.submit(run, "signmax", 420, "fastspeed=3\n", shown=True), "signoff": ex.submit(run, "signoff", 420, "", "0 0 0\n", shown=True)}
     R.update({k: j.result() for k, j in job.items()})
 check("without it", abs(R["off"][0] / R["off"][2] / HZ - 1) < .08, f"{R['off'][0] / R['off'][2]:.1f} a second")

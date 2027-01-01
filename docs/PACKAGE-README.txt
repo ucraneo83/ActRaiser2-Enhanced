@@ -3,6 +3,20 @@ ACTRAISER 2 - PC AND STEAM DECK PORT
 
 Builds (CRC32 of the program)
   @VERSION@, @DATE@: Windows @WIN@, Steam Deck @DECK@
+    No more slowdown: where the console could not finish its work in time, the
+    game stood still for moments (the intro, Industen, Death Field). PICTURE >
+    SLOWDOWN: ORIGINAL brings that back.
+    CONTINUE on the start screen goes on exactly where you left off. The place is
+    kept when you leave, and about once a minute while you play. It fits only the same
+    version: after an update use a save state. SAVE STATES > CONTINUE switches it off.
+    CLEARER SOUND, off at first: less muffled than the original.
+    CHECK FOR UPDATE on the start screen asks GitHub for the latest version, only
+    when you press it, shows what is new, and after UPDATE NOW downloads it, checks
+    it and goes on as the new version. Saves, settings and the ROM stay.
+    Steam Deck: an installer puts the game into your Games folder and into Steam
+    (see STEAM DECK below). The start screen names the MENU button there.
+    The choice which button means OK is now only in CONTROLS > MENU ACCEPTS.
+  v0.19.4, 2027-01-01: Windows 0099AC6F, Steam Deck 6D9C9CA4
     FAST FORWARD: the button R2 (CONTROLS > CONTROLLER chooses another; on the
     keyboard Tab) switches it on and off, or works while held. CONTROLS > FAST
     SPEED: 2X, 3X, 4X or MAXIMUM, as far as the device can go. A small sign shows
@@ -111,12 +125,15 @@ WHAT YOU NEED
   Any other version is refused. No part of the game is in this package.
 
 STEAM DECK
-  1. In Desktop Mode, unpack ActRaiser2-SteamDeck.tar.gz into your home folder.
-  2. Put the ROM in the same folder.
-  3. Start Actraiser2SNESRecomp once and choose the ROM on the start screen.
-  4. In Steam: Games > Add a Non-Steam Game > Browse, and choose the program.
-     Do not turn on Proton: this is a Linux program.
-  5. Play it from Gaming Mode.
+  1. In Desktop Mode, unpack ActRaiser2-SteamDeck.tar.gz.
+  2. Put the ROM into the unpacked folder (or choose it later on the start screen).
+  3. Open "Install on Steam Deck" there. It copies the game to Games/ActRaiser2 in
+     your home folder and adds it to Steam, under Non-Steam. If there are saves in an
+     older copy that Steam knows, it asks whether to take them along.
+  4. Play it from Gaming Mode. Do not turn on Proton: this is a Linux program.
+  Later versions: CHECK FOR UPDATE on the start screen, or the installer again.
+  Without the installer: start Actraiser2SNESRecomp, and in Steam use Games > Add a
+  Non-Steam Game.
 
 WINDOWS
   Unpack the zip, start Actraiser2SNESRecomp.exe and choose the ROM. Windows may
@@ -137,6 +154,7 @@ CONTROLS
 SAVING
   The game itself only gives passwords. Use save states to save anywhere. They are
   kept in the program's folder; keep that folder when you change to a new build.
+  CONTINUE keeps one place more, by itself, in files of its own (saves/continue_*).
 
 GOD MODE (FOR TEST RUNS)
   Settings menu > GAME OPTIONS. Off by default; the choice is kept until you
@@ -152,7 +170,7 @@ REDUCED FLASHING
 
 CHECKED (by script, without a window, not on a Steam Deck)
   The whole game from power-on to the credits, all 14 stages in one go, with God
-  mode on and the console's sprite limit: the same as in the Snes9x emulator in
+  mode on, the console's sprite limit and its slowdown: the same as in the Snes9x emulator in
   6,564 of 6,628 compared pictures; the others differ for a moment, most of them
   on the flight over the map. No life lost. Without God mode, against Snes9x on
   the same buttons: a minute of each stage and 48 stretches of the fights with
@@ -181,7 +199,14 @@ CHECKED (by script, without a window, not on a Steam Deck)
   game goes on with its sound. Both packed programs, from the start to the title
   menu: the same pictures and sound on Windows and Linux.
 
+  SLOWDOWN: the same buttons with ORIGINAL and REMOVED from the start of all 14
+  stages: with REMOVED no picture stood still (before: up to one in five), and
+  the game's memory was the same but for a few working bytes. Updates were tried
+  against a pretend GitHub: broken off, damaged, disk full: nothing was changed.
+
 KNOWN
+  SLOWDOWN REMOVED gives the processor more to do in busy moments. On a weak
+  device that could not keep up there, choose ORIGINAL.
   OpenGL stays black with some old graphics drivers on Windows; the program then
   shows the picture through Direct3D 11, about a second later. From the next
   start on it takes Direct3D 11 at once; HD MODE 7 is not to be had there.

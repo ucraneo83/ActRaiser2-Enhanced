@@ -8,7 +8,7 @@ ActRaiser 2 has **no official PC release** — *ActRaiser Renaissance* (2021) re
 first game — and (as of 2026-12-28) **no community recompilation or decompilation exists**.
 This project is a genuine, non-redundant native route for the sequel.
 
-> **Status: test builds (2027-01-01).** v0.19.4 for Windows, Steam Deck and Android. The ROM is taken as it is or inside a
+> **Status: test builds (2027-01-01).** v0.20.0 for Windows, Steam Deck and Android. The ROM is taken as it is or inside a
 > zip. Earlier builds have been played by the maintainer, on a phone (up to v0.18.0) and on a Steam Deck. The Windows program opens on Windows 11. All
 > 14 stages and the ending have been played through by script, with God mode on, and are the same as in an emulator
 > (`docs/PLAYTHROUGH.md`); what is still open is in `docs/PLAN.md`.
@@ -30,6 +30,8 @@ code; that is what the trial build does for part of the game. Such builds are no
 
 All of it is our own code or shared code of our other projects, and can be switched off or left alone:
 
+- **No slowdown**: where the console fell behind, the game stays at full speed (can be switched back).
+- **CONTINUE** where you left off, **CHECK FOR UPDATE** on the start screen, clearer sound, an installer for the Steam Deck.
 - **Widescreen** in the stages up to the shape of your screen, or the original 4:3 (`docs/WIDESCREEN.md`).
 - **Save states** with pictures, rewind, export and import of them. The game itself has only passwords.
 - **Fast forward** (2x, 3x, 4x or as fast as it goes) and **run-ahead** (a button shows its effect sooner).
@@ -49,7 +51,12 @@ This project is built **on top of snesrecomp**, which is licensed **PolyForm Non
 this project inherits that licence. Credit: the snesrecomp framework and its authors
 (RetroPortingToolKit / mstan).
 The flash filter and parts of the host are **recomp-ui**'s (MIT, Matthew Stanley); the start screen is shared with **Quintet Recomp**. The build option that leaves out all code made from
-the ROM follows **Quintet Recomp**'s method.
+the ROM is from **babel-recomp** by mrOt4 (PolyForm Noncommercial 1.0.0), through Quintet Recomp.
+
+Not ours, and under their authors' own terms in this repository too: `patches/recomp-ui-sdl2-build.patch` changes recomp-ui and stays **MIT** like it ([text](patches/licenses/recomp-ui-MIT.txt)); `patches/snesrecomp-host.patch`, in which lines of the console core by snesrev and elzo_d stay
+**MIT** ([text](patches/licenses/snesrecomp-THIRD_PARTY_ATTRIBUTION.md)); the unpacking in `port/src/rom_zip.h`, which follows puff.c by Mark Adler (**zlib** licence, in the file).
+`patches/snesrecomp-host.patch`, and
+`port/CMakeLists.txt`, `port/rom_identity.txt`, `port/src/main.c` and `port/src/game_rtl.c`, which grew out of snesrecomp's project scaffold, are snesrecomp's **PolyForm Noncommercial 1.0.0**.
 
 What **this project adds** — the additions listed above and the project tooling — was built
 with **Claude (Anthropic)** under the maintainer's supervision. All third-party licences and

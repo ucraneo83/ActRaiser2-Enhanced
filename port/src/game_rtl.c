@@ -67,6 +67,17 @@ static void GameStateLoaded(uint32_t version)
     snes_beam_frame_driver_state_loaded(version);
 }
 
+/* Does somebody play? The room is $0A on the world map and $14 or more in the stages, where the hero has his slot and a full health. The title (1), its demo (8),
+ * stories and high scores (2, 3, 4) have no full health, or that of the last game; $518 asks for another room. Measured over 16,000 pictures of a title left
+ * alone, and on the map and in the stages, 2027-01-01. Not at zero health: nobody wants to go on there. */
+int GameRtl_Playing(void)
+{
+    const unsigned room = g_ram[0x51a] | g_ram[0x51b] << 8, change = g_ram[0x518] | g_ram[0x519] << 8;
+    const unsigned full = g_ram[0x91f] | g_ram[0x920] << 8, hero = g_ram[0x649] | g_ram[0x64a] << 8;
+    if (change) return 0;
+    return room == 0x0a || (room >= 0x14 && room < 0x100 && hero == 0x1030 && full > 0 && full < 100 && (g_ram[0x91d] | g_ram[0x91e]));
+}
+
 const RtlGameInfo kGameInfo = {
     .title = "actraiser2",
     .initialize = NULL,

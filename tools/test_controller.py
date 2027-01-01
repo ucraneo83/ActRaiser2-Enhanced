@@ -60,6 +60,8 @@ def run(name, s):
                        env=env, stdout=log, stderr=log, timeout=s.t / 1000 + 25)
     words = []
     for f in sorted(x for x in os.listdir(d + '/ram') if x.startswith('wram')):     # numbered by the game's own frames
+        if int(f[5:11]) >= 355:                                 # from 360 on the demo presses RIGHT by itself (looked at with nobody pressing anything)
+            break
         m = open(f'{d}/ram/{f}', 'rb').read()
         words.append(m[0x601] | m[0x602] << 8)
     return words
@@ -234,7 +236,7 @@ def stick(check, ini):
         return re.findall(r'reduced flashing\] active, limit (\d+)', open(f'{OUT}/{name}/log.txt').read())
     s = Script(FILM)
     s.hold('menu', 1400, BACK, START, wait=600)
-    for _ in range(MENU_ROW - 2):
+    for _ in range(2):
         s.hold('', 80, DOWN, wait=120)
     s.hold('', 80, A, wait=300)                                 # ACCESSIBILITY
     s.hold('', 1500, RIGHT, wait=300)                           # the switch, held
@@ -271,7 +273,7 @@ int main(void) { char t[64]; FILE *f = SafeFile_Open("full.ini", "w", t, sizeof 
           and open(OUT + '/good.ini').read() == 'after', str(code))
 
 
-MENU_ROW = int(os.environ.get('MENU_ROW', 4))                   # CONTROLS on the first page of the settings
+MENU_ROW = int(os.environ.get('MENU_ROW', 5))                   # CONTROLS on the first page of the settings
 
 if __name__ == '__main__':
     if len(sys.argv) > 1:

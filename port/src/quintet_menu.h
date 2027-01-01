@@ -55,6 +55,7 @@ typedef struct QmGame {
   const QmPalette *palette;
   const QmItem *access_items; int n_access_items;   /* ACCESSIBILITY */
   int start_screen;                  /* the program has our start screen (start_screen.h): a row to show or skip it */
+  int (*playing)(void);              /* does somebody play, not the title, a demo or a file menu? For CONTINUE (keep_place.h); NULL: no such line */
   const char *(*translate)(const char *english);   /* NULL result: keep the English text */
 } QmGame;
 
@@ -63,6 +64,9 @@ void Qm_Frame(void);                 /* once per simulated frame */
 int  Qm_IniValue(const char *key, int none);   /* one line of that file, before the menu has read it (after_config); none: there is no such line */
 /* The game provides it: the finer turning ground (HD Mode 7), 1 on, 2 on but not to be had on this PC, 0 off, -1 not in this program; toggle: change it first. Counts from the next start. */
 int  snesrecomp_hd_ground(int toggle);
+/* The game provides it: the console's slowdown, 1 as it was, 0 removed, -1 no such line; toggle: change it first. */
+int  snesrecomp_slowdown(int toggle);
+void Qm_Leave(void);                 /* the program ends, the machine still stands: keeps the place for CONTINUE */
 void Qm_Save(void);                  /* after the game changed one of its own settings */
 
 int    Qm_Shape(void);               /* the shape in effect; 4x3 while the picture is not wide */

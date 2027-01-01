@@ -17,7 +17,7 @@ run() { # FOLDER NAME HOME SCRIPT ARGS...      an empty SCRIPT: nobody presses a
     SNESRECOMP_SCREENSHOT_FRAME=640 timeout 100 nice -n 15 ./Actraiser2SNESRecomp "$@" --exit-at-frame 641 > "../$m.log" 2>&1) && c=0 || c=$?
   echo "$m: exit $c, $(grep -oh 'start screen: .*' "$m.log" "$n"/logs/*.log 2>/dev/null | tail -1)"; }
 new bare; run bare bare "$O" "" --no-launcher --rom "$R" & new a "ActRaiser 2 (USA).zip"; run a a "$O" "..wA" & wait
-new b; run b b "$O/good" "..AAwDDDDAUUUUA" & new c; run c c "$O" "" --no-launcher --rom "$O/z/zip others first.zip" & wait
+new b; run b b "$O/good" "..AAwDDDDDAUUUUUA" & new c; run c c "$O" "" --no-launcher --rom "$O/z/zip others first.zip" & wait
 run b b2 "$O" ".." & new d; run d d "$O/without" "..AAw" & wait
 new e; rm e/config.ini; mkdir e/shots
 e() { (cd e && env SNESRECOMP_HEADLESS_PRESENT=1 SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy SDL_RENDER_DRIVER=software SNESRECOMP_DUMP_DIR="$O/e/shots" QM_OPEN=60 QM_SCRIPT="$2" \

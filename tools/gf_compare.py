@@ -122,7 +122,7 @@ def main():
     if os.environ.get('ONLY'):                      # ONLY=FROM-TO: memory at each of these game frames, and stop there
         a, end = map(int, os.environ['ONLY'].split('-'))
         marks = range(a, end)
-    open(out + '/data/menu.ini', 'w').write(f'aspect=1\ngodmode={int(god)}\nlimitsprites=1\n')          # 4:3, and the console's limit, as in Snes9x
+    open(out + '/data/menu.ini', 'w').write(f'aspect=1\ngodmode={int(god)}\nlimitsprites=1\nslowdown=1\n')          # 4:3, and the console's limit, as in Snes9x
     open(out + '/data/config.ini', 'w').write('[Graphics]\nOutputMethod = SDL-Software\nIgnoreAspectRatio = 1\n')
     env = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy', SNESRECOMP_INPUT_CLOCK='ram:30',
                AR2_TEST_STEADY=os.environ.get('STEADY', '0'),

@@ -93,7 +93,7 @@ if os.environ.get('STAGES'):
     sys.exit(bad > 0)
 
 with cf.ThreadPoolExecutor(2) as ex:
-    J = dict(first=ex.submit(go, 'first', '', own=0), off=ex.submit(go, 'off', 'hdmode7=0\n'), soft=ex.submit(go, 'soft', '', '..DD..A..R...B..B..'), pick=ex.submit(go, 'pick', '', '..A..DDDDDDD..sR..s.B..B..'))
+    J = dict(first=ex.submit(go, 'first', '', own=0), off=ex.submit(go, 'off', 'hdmode7=0\n'), soft=ex.submit(go, 'soft', '', '..DD..A..R...B..B..'), pick=ex.submit(go, 'pick', '', '..A..DDDDDDDD..sR..s.B..B..'))
     R = {k: j.result() for k, j in J.items()}
 said = {k: f"{r['columns']} places, {r['shots']} pictures, drawn by {r['drawn']}" for k, r in R.items()}
 ok("nothing chosen, the framework's line says off: finer all the same, through OpenGL", R['first']['columns'] > 800 and R['first']['drawn'] == 'opengl', said['first'])

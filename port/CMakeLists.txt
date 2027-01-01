@@ -62,6 +62,9 @@ target_sources(Actraiser2SNESRecomp PRIVATE
     src/god_mode.c
     src/smooth_crouch.c
     src/fine_map.c
+    src/pace.c
+    src/keep_place.c
+    src/update.c
     src/quintet_menu.c
     src/start_screen.c
     src/save_files.c
@@ -69,6 +72,7 @@ target_sources(Actraiser2SNESRecomp PRIVATE
 )
 # Windows: the version in the details of the program file.
 if(WIN32)
+    target_link_libraries(Actraiser2SNESRecomp PRIVATE winhttp)          # CHECK FOR UPDATE: the system's own
     enable_language(RC)
     file(STRINGS src/build_number.h _ar2_build REGEX "define AR2_BUILD ")
     string(REGEX REPLACE "[^0-9]*2[^0-9]*([0-9]+).*" "\\1" _ar2_build "${_ar2_build}")

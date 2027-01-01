@@ -1,3 +1,13 @@
+Scope: this licence covers only what this project adds. The work of others keeps its own licence and notices: snesrecomp and what grew out of its
+project scaffold, and the settings menu grown out of NineKain's (also PolyForm Noncommercial 1.0.0, from their own authors), recomp-ui with every line
+of it in patches/recomp-ui-sdl2-build.patch (MIT), the console core of snesrev and elzo_d in snesrecomp and in patches/snesrecomp-host.patch (MIT),
+SDL 2 and puff.c (zlib), the fonts. See docs/CREDITS.md and patches/licenses.
+
+Required Notice: Copyright (c) 2026 mr0ta (Babel Recomp, the Illusion of Gaia port)
+Required Notice: Copyright (c) 2026 Matthew Stanley (project scaffold and the snesrecomp framework)
+
+----------------------------------------------------------------------------------------------------------------------
+
 # PolyForm Noncommercial License 1.0.0
 
 <https://polyformproject.org/licenses/noncommercial/1.0.0>

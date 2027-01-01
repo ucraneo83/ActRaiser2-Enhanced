@@ -18,7 +18,7 @@ mkdir -p "$out/cap" "$out/data"
 [ -z "${DATA_FROM:-}" ] || cp -r "$DATA_FROM"/. "$out/data/"          # settings of an earlier run
 printf '[Graphics]\nOutputMethod = SDL-Software\n' > "$out/data/config.ini"
 [ -z "${AR2_ASPECT:-}" ] || printf 'IgnoreAspectRatio = 1\nWidescreen = 1\n' >> "$out/data/config.ini"      # 2 = 16:9, 3 = 16:10, in a build with the wide picture
-[ -e "$out/data/menu.ini" ] || echo limitsprites=1 > "$out/data/menu.ini"          # as on the console, for comparisons with Snes9x
+[ -e "$out/data/menu.ini" ] || printf 'limitsprites=1\nslowdown=1\n' > "$out/data/menu.ini"          # as on the console, for comparisons with Snes9x
 grep -q ^aspect= "$out/data/menu.ini" || echo "aspect=${AR2_ASPECT:-1}" >> "$out/data/menu.ini"      # 1 = 4:3
 rc=0
 SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy nice -n 19 "$exe" --rom "$rom" --no-launcher \

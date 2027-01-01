@@ -13,12 +13,12 @@ with zipfile.ZipFile(path) as z:
         data = z.read(n)
         assert not n.lower().endswith(('.sfc', '.smc', '.srm', '.sav', '.cfg', '.state')), n
         # The certificate is the user's own; it is reported, not refused.
-        if user in data.lower():
+        if user in data.lower().replace(b'ucraneo83/actraiser2', b''):          # the public address of CHECK FOR UPDATE
             assert n.startswith('META-INF/'), f'user name in {n}'
             print('user name in the signature file', n)
         hit = rom_bytes(data)
         assert not hit, (n, len(hit), hit[0].hex())
-assert user not in open(path, 'rb').read().lower(), 'user name in the signature block'
+assert user not in open(path, 'rb').read().lower().replace(b'ucraneo83/actraiser2', b''), 'user name in the signature block'
 abis = sorted({n.split('/')[1] for n in names if n.startswith('lib/')})
 for need in ['classes.dex', 'assets/content/assets/fonts/LatoLatin-Regular.ttf', 'assets/content/assets/img/pad.tga',
              'assets/content/mods/preloaded/packages/actraiser2.accessibility/1.0.0/manifest.toml',

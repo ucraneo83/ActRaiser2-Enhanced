@@ -31,6 +31,8 @@
 #include "god_mode.h"
 #include "smooth_crouch.h"
 #include "fine_map.h"
+#include "pace.h"
+#include "keep_place.h"
 #include "quintet_menu.h"
 #include "start_screen.h"
 #include "widescreen.h"
@@ -146,6 +148,7 @@ static int MenuRoom(int w, int h) {
     return (int)(w - 2 * column + .5);
 }
 
+static const char kNumber[] = AR2_NUMBER_ALONE;
 static void MenuFrame(const SnesDesktopHostFrameStats *stats) {
     (void)stats;
     Steady();
@@ -156,12 +159,15 @@ static void MenuFrame(const SnesDesktopHostFrameStats *stats) {
     Seats(NULL);
 #ifdef __ANDROID__
     AndroidGlue_Frame();
+    static int known;          /* going on after Android closed the app passes by the start screen */
+    if (!known++) KeepPlace_Game(ROM_ZIP_WANTED_CRC, kNumber + 1);
 #endif
 }
 /* Our own start screen, shared with Quintet Enhanced Recomp, in place of recomp-ui's launcher. */
 static const StartGame *Start(void) {
-    static StartGame g = { .title = "ACTRAISER 2", .version = AR2_VERSION, .rom_name = "ActRaiser 2 (USA)",
-                           .rom_crc = ROM_ZIP_WANTED_CRC, .label = 0x420084, .stripe = 0xAD0000 };      /* no save file: the game has passwords */
+    static StartGame g = { .title = "ACTRAISER 2", .version = kNumber + 1, .rom_name = "ActRaiser 2 (USA)",
+                           .rom_crc = ROM_ZIP_WANTED_CRC, .label = 0x420084, .stripe = 0xAD0000,
+                           .repo = "ucraneo83/ActRaiser2", .package = "ActRaiser2" };      /* no save file: the game has passwords */
     g.palette = kMenuGame.palette;
     (void)Qm_AcceptRight();                 /* takes over what an older build kept elsewhere */
     return &g;
@@ -172,6 +178,8 @@ static int StartShow(const char *known, char *rom, size_t cap) {
     (void)Qm_AcceptRight();
     return act;
 }
+
+static void Settings(void) { FineMap_Config(); Pace_Config(); }
 
 static void Forget(void) {
     ReducedFlashingForget();
@@ -195,7 +203,8 @@ SnesDesktopHostGame g_game_host = {
     .num_players         = 1,
     /* No sram_path: the game keeps no battery save, only passwords. */
     .on_reset            = Forget,
-    .after_config        = FineMap_Config,
+    .after_config        = Settings,
+    .on_shutdown         = Qm_Leave,          /* the machine still stands: the place for CONTINUE */
     .opengl_not_shown    = FineMap_Unseen,
 #ifdef AR2_WIDESCREEN
     .widescreen_supported = 1,

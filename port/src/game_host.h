@@ -4,4 +4,5 @@
 /* The title's host description (main.c). Options attach their hooks to it. */
 extern SnesDesktopHostGame g_game_host;
 void ReducedFlashingForget(void);
+int GameRtl_Playing(void);        /* somebody plays: a stage or the world map, not the title or its demo (for CONTINUE) */
 #endif

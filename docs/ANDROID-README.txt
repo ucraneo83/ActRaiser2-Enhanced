@@ -5,7 +5,14 @@ Played on a real Android device by the maintainer (earlier builds: speed, contro
 
 (Versions were called builds before: build 18 is v0.18.0.)
 
-New in this version: FAST FORWARD, the button >> on the screen or R2 on a controller (can be changed under CONTROLS): a press switches it on and off, or it works while held;
+New in this version: no more slowdown where the console could not finish its work in time (the intro, Industen, Death Field); PICTURE > SLOWDOWN: ORIGINAL brings it back. It gives the phone more
+to do in busy moments: if the game stutters there, choose ORIGINAL.
+CONTINUE on the start screen goes on exactly where you left off; the place is kept when you leave and about once a minute while you play. It fits only the same version: after an update use a save state.
+CLEARER SOUND, off at first: less muffled than the original.
+CHECK FOR UPDATE on the start screen asks GitHub for the latest version, only when you press it, and shows what is new; after UPDATE NOW it downloads it and the phone asks you whether to install it. For this the
+app now has two permissions: internet, and asking for an installation (Android wants your permission for that once). Nothing about you is sent, and nothing goes to the internet before you press that line.
+The choice which button means OK is now only in CONTROLS > MENU ACCEPTS.
+New in v0.19.4: FAST FORWARD, the button >> on the screen or R2 on a controller (can be changed under CONTROLS): a press switches it on and off, or it works while held;
 2X, 3X, 4X or MAXIMUM, as far as the phone can go. Flashes come faster then: REDUCED FLASHING works at every speed.
 MENU is at the top left of the screen with the phone upright too, above the picture. CONTROLS > MENU BUTTON hides it; a tap in that corner shows it again for some seconds, and
 the phone's Back button always opens the settings. CONTROLS > RUN-AHEAD, off at first: a button shows its effect sooner, for more work of the phone. After an export the name of the zip is shown.
@@ -58,7 +65,7 @@ What you need
 Install and start
   1. Open ActRaiser2-Android.apk on the phone and allow the installation when Android asks.
   2. Touch CHOOSE ROM and choose your ROM file or the zip it is in. The app keeps its own copy, so this is needed only once.
-  3. Touch PLAY. The app asks for no permissions and does not use the internet.
+  3. Touch PLAY. The app uses the internet only for CHECK FOR UPDATE, when you press it.
 
 Controls
   - A controller works at once. Select + L3, or Select and Start held for a second, opens the

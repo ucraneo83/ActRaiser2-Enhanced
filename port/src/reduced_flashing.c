@@ -19,6 +19,7 @@
 #include "god_mode.h"
 #include "smooth_crouch.h"
 #include "fine_map.h"
+#include "pace.h"
 
 extern int snes_frame_counter;
 
@@ -122,11 +123,11 @@ static const QmItem kItems[] = {
 };
 /* GAME OPTIONS */
 static const QmItem kGameItems[] = {
-    { .kind = kQm_Toggle, .label = "GOD MODE", .help = "TESTING: NO DAMAGE OR DEATH", .get = GodMode_Get, .set = GodMode_Set },
+    { .kind = kQm_Toggle, .label = "GOD MODE", .help = "NO DAMAGE AND NO DEATH", .get = GodMode_Get, .set = GodMode_Set },
     { .kind = kQm_Toggle, .label = "SMOOTH CROUCH SLASH", .help = "HE STAYS DOWN AFTER A SLASH", .get = SmoothCrouch_Get, .set = SmoothCrouch_Set },
 };
-static int ini_key(const char *key, int value) { return GodMode_IniKey(key, value) || SmoothCrouch_IniKey(key, value) || FineMap_IniKey(key, value); }
-static void ini_write(FILE *f) { GodMode_IniWrite(f); SmoothCrouch_IniWrite(f); FineMap_IniWrite(f); }
+static int ini_key(const char *key, int value) { return GodMode_IniKey(key, value) || SmoothCrouch_IniKey(key, value) || FineMap_IniKey(key, value) || Pace_IniKey(key, value); }
+static void ini_write(FILE *f) { GodMode_IniWrite(f); SmoothCrouch_IniWrite(f); FineMap_IniWrite(f); Pace_IniWrite(f); }
 /* Colours of the game's title screen (docs/DESIGN.md, 4); the stripes and the warning colour are not from it. */
 static const QmPalette kTitleScreen = {
     .bg = 0xFF000000u, .stripe = 0xFF0D0C14u, .row = 0xFF420084u, .frame = 0xFFAD0000u, .text = 0xFFFFFFFFu,
@@ -138,7 +139,7 @@ const QmGame kMenuGame = { .ini = "menu.ini",
                            .shapes = kQmShape_21x9,   /* all before it: AUTO, 4:3, 16:9, 16:10 */
                            .shape_rules = 1,          /* AUTO until the player chooses (the user, 2026-12-31: "Auto for all of them"), also after build 16 */
 #endif
-                           .palette = &kTitleScreen, .start_screen = 1, .access_items = kItems, .n_access_items = 2,
+                           .palette = &kTitleScreen, .start_screen = 1, .playing = GameRtl_Playing, .access_items = kItems, .n_access_items = 2,
                            .items = kGameItems, .n_items = (int)(sizeof kGameItems / sizeof kGameItems[0]), .ini_key = ini_key, .ini_write = ini_write };
 
 SNES_MOD_CONSTRUCTOR(register_reduced_flashing) {

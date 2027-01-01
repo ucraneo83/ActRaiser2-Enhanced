@@ -82,7 +82,7 @@ def ours(g, w, out, where='bases', god=0, save=(), pictures=0, extra=()):
         os.makedirs(f'{out}/{d}')
     base, end, ref = w['base'], w['end'], w['ref']
     open(out + '/script.txt', 'w').writelines(f"{m} {'+'.join(x.upper() for x in b) or '-'}\n" for m, b in w['script'])
-    open(out + '/data/menu.ini', 'w').write(f'aspect=1\ngodmode={god}\nlimitsprites=1\n')
+    open(out + '/data/menu.ini', 'w').write(f'aspect=1\ngodmode={god}\nlimitsprites=1\nslowdown=1\n')
     open(out + '/data/config.ini', 'w').write('[Graphics]\nOutputMethod = SDL-Software\nIgnoreAspectRatio = 1\n')
     marks = sorted(m for m in ref if m < end - 5)
     env = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy', SNESRECOMP_INPUT_CLOCK='ram:30', AR2_TEST_STEADY='1',

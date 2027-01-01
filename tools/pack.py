@@ -44,6 +44,16 @@ for plat, build, exe in (('Windows', 'build-win', EXE + '.exe'), ('SteamDeck', '
         top = max(tuple(map(int, v.split('.'))) for v in re.findall(r'GLIBC_([0-9.]+)', asked))
         assert top <= (2, 35), f'asks for glibc {top}'
         print('highest glibc:', top)
+        # The installer (Quintet Recomp's): a folder with the script, the game's names and the cartridge as its icon, and the file to open.
+        os.makedirs(d + '/install')
+        shutil.copy(D + '/steamdeck/install.sh', d + '/install/')
+        start = d + '/Install on Steam Deck.desktop'
+        shutil.copy(D + '/steamdeck/Install on Steam Deck.desktop', start)
+        for f in (start, d + '/install/install.sh'):
+            assert b'\r' not in open(f, 'rb').read(), f
+            os.chmod(f, 0o755)
+        open(d + '/install/game.conf', 'w', newline='').write(f"TITLE='ActRaiser 2'\nNAME={NAME}\nEXE={EXE}\nVERSION={VERSION}\nOLDEXE=\n")
+        subprocess.run(['python3', D + '/tools/cart_icon.py', d + '/install/icon.png', '420084', 'AD0000'], check=True)
     else:
         subprocess.run([H + '/quintet/tools/win/llvm-mingw/bin/llvm-strip', q], check=True)
         # The SDL project's own library (release 2.32.10, SDL2-2.32.10-win32-x64.zip from github.com/libsdl-org/SDL), not the one built here for linking: Windows
@@ -65,6 +75,7 @@ for plat, build, exe in (('Windows', 'build-win', EXE + '.exe'), ('SteamDeck', '
     assert open(d + '/licenses/CREDITS.txt', encoding='utf-8').read() == open(D + '/docs/CREDITS.md', encoding='utf-8').read(), 'CREDITS.txt is not the one in docs'
     data = open(q, 'rb').read()
     assert f'{VERSION}\0'.encode() in data, f'{q} is another build'
+    assert f'\0{VERSION[1:]}\0'.encode() in data, f'{q} lacks its number alone: CHECK FOR UPDATE of an older version would refuse it'
     assert plat != 'Windows' or VERSION.encode('utf-16-le') in data, 'the version is not in the details of the program file'
     progs[plat] = crc(q)
 
@@ -85,7 +96,8 @@ for plat in progs:
             p = os.path.join(r, f)
             data = open(p, 'rb').read()
             assert not f.lower().endswith(('.sfc', '.smc', '.srm', '.sav', '.cfg', '.ini.bak')), p
-            assert user not in data.lower() and pc not in data.lower(), f'the name of the user or of this PC in {p}'
+            plain = data.lower().replace(b'ucraneo83/actraiser2', b'')          # the public address CHECK FOR UPDATE asks; nothing else with that name
+            assert user not in plain and pc not in plain, f'the name of the user or of this PC in {p}'
             hit = rom_bytes(data)
             assert not hit, (p, len(hit), hit[0].hex())
 

@@ -10,7 +10,7 @@ import tempfile
 from PIL import Image
 
 NAMES = 'settings picture widescreen accessibility controls controller gameoptions savestates savestates2'.split()
-SCRIPT = '..s A..s B D A..s B D A..s B DD A..s D A..s B B D A..s B D A..s A...s'       # letters: see ScriptStep in quintet_menu.c
+SCRIPT = '..s A..s B D A..s B D A..s B DDD A..s D A..s B B D A..s B D A..s A...s'       # letters: see ScriptStep in quintet_menu.c
 
 
 def collect(folder, out, prefix):

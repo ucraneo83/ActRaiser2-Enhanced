@@ -88,6 +88,44 @@ JNIEXPORT void JNICALL Java_app_actraiser2_enhanced_ActRaiser2Activity_nativePic
   atomic_store(&g_picked, 1);
 }
 
+/* The update (update.c, Update.java). The class is looked for through the activity: this thread is not one of Java's own. */
+int Update_AndroidStopped(void);
+void Update_AndroidGot(long got);
+static jclass UpdateClass(JNIEnv *env, jobject game) {
+  jclass cls = (*env)->GetObjectClass(env, game), loader = (*env)->FindClass(env, "java/lang/ClassLoader");
+  jobject l = (*env)->CallObjectMethod(env, game, (*env)->GetMethodID(env, cls, "getClassLoader", "()Ljava/lang/ClassLoader;"));
+  jstring n = (*env)->NewStringUTF(env, "app.actraiser2.enhanced.Update");
+  jclass u = (jclass)(*env)->CallObjectMethod(env, l, (*env)->GetMethodID(env, loader, "loadClass", "(Ljava/lang/String;)Ljava/lang/Class;"), n);
+  if ((*env)->ExceptionCheck(env)) { (*env)->ExceptionClear(env); u = NULL; }
+  return u;
+}
+int Update_AndroidFetch(const char *url, const char *to, long max, int ask) {
+  JNIEnv *env = (JNIEnv *)SDL_AndroidGetJNIEnv();
+  int r = 0;
+  if ((*env)->PushLocalFrame(env, 16)) return 0;
+  jclass u = UpdateClass(env, (jobject)SDL_AndroidGetActivity());
+  if (u) r = (*env)->CallStaticIntMethod(env, u, (*env)->GetStaticMethodID(env, u, "fetch", "(Ljava/lang/String;Ljava/lang/String;JZ)I"), (*env)->NewStringUTF(env, url), (*env)->NewStringUTF(env, to), (jlong)max, (jboolean)(ask != 0));
+  if ((*env)->ExceptionCheck(env)) { (*env)->ExceptionClear(env); r = 0; }
+  (*env)->PopLocalFrame(env, NULL);
+  return r;
+}
+int Update_AndroidInstall(const char *apk) {
+  JNIEnv *env = (JNIEnv *)SDL_AndroidGetJNIEnv();
+  int r = 0;
+  if ((*env)->PushLocalFrame(env, 16)) return 0;
+  jobject game = (jobject)SDL_AndroidGetActivity();
+  jclass u = UpdateClass(env, game);
+  if (u) r = (*env)->CallStaticBooleanMethod(env, u, (*env)->GetStaticMethodID(env, u, "install", "(Landroid/content/Context;Ljava/lang/String;)Z"), game, (*env)->NewStringUTF(env, apk));
+  if ((*env)->ExceptionCheck(env)) { (*env)->ExceptionClear(env); r = 0; }
+  (*env)->PopLocalFrame(env, NULL);
+  return r;
+}
+JNIEXPORT jboolean JNICALL Java_app_actraiser2_enhanced_Update_nativeGot(JNIEnv *env, jclass cls, jlong got) {
+  (void)env; (void)cls;
+  Update_AndroidGot((long)got);
+  return Update_AndroidStopped() != 0;
+}
+
 void AndroidGlue_Install(void) {
   /* SDL lists the phone's motion sensor as a joystick, first of all: it would take the player's seat from a real
    * controller, and tilting would move the hero. In the environment, because SDL_Quit clears SDL's hints. */

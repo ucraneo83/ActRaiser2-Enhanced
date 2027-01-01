@@ -30,7 +30,7 @@ def run(exe, out, base, end, aspect, width):
     shutil.rmtree(out, ignore_errors=True)
     for d in ('our', 'cap', 'data'):
         os.makedirs(f'{out}/{d}')
-    open(out + '/data/menu.ini', 'w').write(f'aspect={aspect or 1}\n' + 'godmode=1\nlimitsprites=1\n')
+    open(out + '/data/menu.ini', 'w').write(f'aspect={aspect or 1}\n' + 'godmode=1\nlimitsprites=1\nslowdown=1\n')
     open(out + '/data/config.ini', 'w').write('[Graphics]\nOutputMethod = SDL-Software\nIgnoreAspectRatio = 1\n' + ('Widescreen = 1\n' if aspect > 1 else ''))
     sync = [f'{[v for v, n, _ in rooms if int(n) <= base][-1]}@{base}'] + [x for _, n, x in rooms if base < int(n) <= end]
     env = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy', SNESRECOMP_INPUT_CLOCK='ram:30', AR2_TEST_STEADY='1', AR2_WIDE_LOG='1',

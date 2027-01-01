@@ -20,7 +20,7 @@ if 'SHEETS_ONLY' not in os.environ:
     shutil.rmtree(OUT, ignore_errors=True)
     for d in ('cap', 'data'):
         os.makedirs(f'{OUT}/{d}')
-    open(OUT + '/data/menu.ini', 'w').write(f'aspect={aspect}\ngodmode=1\nlimitsprites=1\n')
+    open(OUT + '/data/menu.ini', 'w').write(f'aspect={aspect}\ngodmode=1\nlimitsprites=1\nslowdown=1\n')
     open(OUT + '/data/config.ini', 'w').write('[Graphics]\nOutputMethod = SDL-Software\nIgnoreAspectRatio = 1\nWidescreen = 1\n')
     env = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy', SNESRECOMP_INPUT_CLOCK='ram:30', AR2_TEST_STEADY='1', SNESRECOMP_INPUT_SYNC=sync,
                SNESRECOMP_INPUT_CLOCK_LOG=OUT + '/clock.txt', SNESRECOMP_EXIT_AFTER_GAME_FRAME=str(end))

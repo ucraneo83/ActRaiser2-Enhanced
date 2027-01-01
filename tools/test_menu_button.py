@@ -67,7 +67,7 @@ at = lambda P, t: min(P, key=lambda p: abs(p[0] - t))[1]
 with cf.ThreadPoolExecutor(2) as ex:
     J = dict(twice=ex.submit(go, 'twice', 10, ' '.join(f'{t}:{B} {t}:{B}' for t in range(2000, 9000, 700))),
              play=ex.submit(go, 'play', 8, f'2500:{B} 2600:{B} 4500:{B} 5500:700:400'), hidden=ex.submit(go, 'hidden', 11, f'2000:{B} 3000:{B} 4000:{B}', 'menubutton=0\n'),
-             none=ex.submit(go, 'none', 6, f'2500:{B}', touch='0'), line=ex.submit(go, 'line', 9, script='.' * 4 + 'DDDD..A' + W + 'D' * 7 + W * 3 + 'R' + W * 3 + '.' * 100),
+             none=ex.submit(go, 'none', 6, f'2500:{B}', touch='0'), line=ex.submit(go, 'line', 9, script='.' * 4 + 'DDDDD..A' + W + 'D' * 7 + W * 3 + 'R' + W * 3 + '.' * 100),
              fast=ex.submit(go, 'fast', 8, f'4500:{B} 5500:{B}', 'fastspeed=1\n', pad='2000 101 1\n2100 101 0\n'),          # R2: fast forward at 3x, controller there
              original=ex.submit(go, 'original', 5, ini='aspect=1\n'), tv=ex.submit(go, 'tv', 5, size=(1920, 1080)))
     R = {k: j.result() for k, j in J.items()}

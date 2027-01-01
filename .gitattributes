@@ -2,6 +2,7 @@
 *.py text eol=lf
 *.patch text eol=lf
 port/** text eol=lf
+steamdeck/** text eol=lf
 patches/*.h text eol=lf
 docs/PACKAGE-README.txt text eol=lf
 docs/CREDITS.md text eol=lf

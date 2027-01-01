@@ -1,3 +1,4 @@
+/* Grown out of Soul Blazer's sb_menu.c by NineKain (github.com/NineKain/soulblazerecomp). PolyForm Noncommercial 1.0.0. */
 /*
  * The settings menu shared by Soul Blazer, Illusion of Gaia and Terranigma. See quintet_menu.h.
  *
@@ -23,6 +24,7 @@
 #include "desktop/config.h"
 #include "host_api.h"
 #include "host_main.h"
+#include "keep_place.h"
 #include "keybinds.h"
 #include "safe_file.h"
 #include "ui_buttons.h"
@@ -83,6 +85,7 @@ static void DeadzoneSet(int percent) {
 }
 static int DeadzonePercent(void) { return (ConfigPlayerDeadzone(0) * 100 + 16383) / 32767; }
 
+static int g_goon = 1, g_clear;             /* CONTINUE (keep_place.h); CLEARER SOUND */
 static int g_fasthold, g_fastspeed;          /* fast forward: 0 a press switches it, 1 only while held; 2X, 3X, 4X, MAXIMUM */
 static void FastLoad(void);
 
@@ -146,7 +149,7 @@ void Qm_Save(void) {
   IniPath(path, sizeof path);
   FILE *f = path[0] ? SafeFile_Open(path, "w", temp, sizeof temp) : NULL;
   if (!f) return;
-  fprintf(f, "aspect=%d\nfps=%d\nlimitsprites=%d\ndeadzone=%d\ndzbase=%d\nfasthold=%d\nfastspeed=%d\nmenubutton=%d\n", g_shape, g_fps, g_limit, g_deadzone, g_dzbase, g_fasthold, g_fastspeed, g_button);
+  fprintf(f, "aspect=%d\nfps=%d\nlimitsprites=%d\ndeadzone=%d\ndzbase=%d\nfasthold=%d\nfastspeed=%d\nmenubutton=%d\ncontinue=%d\nclearsound=%d\n", g_shape, g_fps, g_limit, g_deadzone, g_dzbase, g_fasthold, g_fastspeed, g_button, g_goon, g_clear);
   if (G->ini_write) G->ini_write(f);
   (void)SafeFile_Commit(f, temp, path);
 }
@@ -176,6 +179,8 @@ static void Load(void) {
     else if (!strcmp(k, "fasthold")) g_fasthold = v == 1;
     else if (!strcmp(k, "fastspeed")) g_fastspeed = Clampi(v, 0, 3);
     else if (!strcmp(k, "menubutton")) g_button = v != 0;
+    else if (!strcmp(k, "continue")) g_goon = v != 0;
+    else if (!strcmp(k, "clearsound")) g_clear = v == 1;
     else if (!strcmp(k, "dzbase")) g_dzbase = Clampi(v, 0, 100);
     else if (G->ini_key && G->ini_key(k, v)) { }
   }
@@ -187,12 +192,15 @@ static void Load(void) {
   if (G->shape_rules) WideSet(g_shape != kQmShape_4x3);
   if (g_fps) snes_osd_set_fps_visible(1);
   if (snesrecomp_get_no_sprite_limits() == g_limit) snesrecomp_set_no_sprite_limits(!g_limit);
+  KeepPlace_Switch(g_goon);
   FastLoad();
 }
 
 void Qm_Install(const QmGame *game) { G = game; }
 /* ui.ini, shared with the start screen; the framework's own panels ask snes_ovl_accept_right. */
 int Qm_AcceptRight(void) { Load(); UiButtons_Load(); return snes_ovl_accept_right = !UiButtons_LowerAccepts(); }
+
+void Qm_Leave(void) { if (G && G->playing) KeepPlace_Leave(G->playing()); }
 
 static void States_Frame(void);
 void Qm_Frame(void) {
@@ -201,6 +209,9 @@ void Qm_Frame(void) {
   if (open_at == -2) { const char *e = getenv("QM_OPEN"); open_at = e ? atoi(e) : -1; }
   if (open_at >= 0 && open_at-- == 0) snesrecomp_open_game_menu();
   Load();
+  if (G && G->playing) KeepPlace_Frame(G->playing());
+  static int clear;                  /* (the settings are read before the machine is there) */
+  if (clear != g_clear) { clear = g_clear; snesrecomp_clear_sound(clear); }
   /* Two places set the stick: the launcher and this menu. The later choice counts. */
   if (g_loaded && ConfigPlayerDeadzone(0) != g_dzset) {
     g_dzlauncher = DeadzonePercent();
@@ -464,9 +475,9 @@ static bool Mine(int src) {
   return true;
 }
 
-enum { MAIN_PICTURE, MAIN_WIDE, MAIN_ACCESS, MAIN_VOLUME, MAIN_CONTROLS, MAIN_GAME, MAIN_STATES, MAIN_RESET, MAIN_RESUME, MAIN_QUIT, MAIN_N };
-enum { PIC_DISPLAY, PIC_SIZE, PIC_SMOOTH, PIC_VSYNC, PIC_BLEND, PIC_SPRITES, PIC_FPS, PIC_GROUND, PIC_RENDERER, PIC_START, PIC_BACK, PIC_N };
-enum { STA_SLOT, STA_SAVE, STA_LOAD, STA_BACK, STA_N };
+enum { MAIN_PICTURE, MAIN_WIDE, MAIN_ACCESS, MAIN_VOLUME, MAIN_CLEAR, MAIN_CONTROLS, MAIN_GAME, MAIN_STATES, MAIN_RESET, MAIN_RESUME, MAIN_QUIT, MAIN_N };
+enum { PIC_DISPLAY, PIC_SIZE, PIC_SMOOTH, PIC_VSYNC, PIC_BLEND, PIC_SPRITES, PIC_SLOW, PIC_FPS, PIC_GROUND, PIC_RENDERER, PIC_START, PIC_BACK, PIC_N };
+enum { STA_SLOT, STA_SAVE, STA_LOAD, STA_KEEP, STA_BACK, STA_N };
 enum { CTL_KEYS, CTL_PAD, CTL_DEAD, CTL_OK, CTL_AHEAD, CTL_FAST, CTL_SPEED, CTL_BUTTON, CTL_BACK, CTL_N };
 
 /* Rows of the first page and of PICTURE that this game has, in order. */
@@ -485,7 +496,7 @@ static int PicHas(int id) {
 #ifdef __ANDROID__
   if (id == PIC_RENDERER) return 0;          /* there is one way */
 #endif
-  return id == PIC_GROUND ? snesrecomp_hd_ground(0) >= 0 : id == PIC_START ? G->start_screen : 1;
+  return id == PIC_GROUND ? snesrecomp_hd_ground(0) >= 0 : id == PIC_SLOW ? snesrecomp_slowdown(0) >= 0 : id == PIC_START ? G->start_screen : 1;
 }
 static int PicCount(void) { int n = 0; for (int id = 0; id < PIC_N; id++) n += PicHas(id) != 0; return n; }
 static int PicId(int row) {
@@ -591,6 +602,7 @@ static void Adjust(int d) {
   switch (M.scr) {
   case SCR_MAIN:
     if (r == MAIN_VOLUME) snesrecomp_set_volume(Clampi(g_config.volume + d * 5, 0, 100));
+    else if (r == MAIN_CLEAR) { g_clear = !g_clear; Qm_Save(); }
     break;
   case SCR_CONTROLS:
     if (r == CTL_DEAD) {
@@ -606,7 +618,10 @@ static void Adjust(int d) {
     else if (r == CTL_SPEED) { g_fastspeed = (g_fastspeed + d + 4) % 4; Qm_Save(); }
     else if (r == CTL_BUTTON) { g_button = !g_button; g_peek_until = 0; Qm_Save(); }
     break;
-  case SCR_STATES: if (r == STA_SLOT) { g_slot = (g_slot + d + kSlots) % kSlots; g_note = NULL; } break;
+  case SCR_STATES:
+    if (r == STA_SLOT) { g_slot = (g_slot + d + kSlots) % kSlots; g_note = NULL; }
+    else if (r == STA_KEEP) { g_goon = !g_goon; KeepPlace_Switch(g_goon); g_note = NULL; Qm_Save(); }
+    break;
   case SCR_PICTURE:
     switch (r) {
 #ifndef __ANDROID__          /* a phone always shows the whole screen */
@@ -617,6 +632,7 @@ static void Adjust(int d) {
     case PIC_VSYNC: { const int n = snesrecomp_vsync_modes(); snesrecomp_set_vsync((snesrecomp_get_vsync() + d + n) % n); break; }
     case PIC_BLEND: snesrecomp_set_frame_blend(!snesrecomp_get_frame_blend()); break;
     case PIC_SPRITES: g_limit = snesrecomp_get_no_sprite_limits(); snesrecomp_set_no_sprite_limits(!g_limit); Qm_Save(); break;
+    case PIC_SLOW: snesrecomp_slowdown(1); break;
     case PIC_FPS: g_fps = !snes_osd_fps_visible(); snes_osd_set_fps_visible(g_fps); Qm_Save(); break;
     case PIC_GROUND: snesrecomp_hd_ground(1); M.restart_note = 1; break;
     case PIC_RENDERER: snesrecomp_renderer(d); M.restart_note = 1; break;
@@ -652,7 +668,7 @@ static void States_Frame(void) {
 }
 static void StatesActivate(int row) {
   SlotRead();
-  if (row == STA_SLOT) Adjust(1);
+  if (row == STA_SLOT || row == STA_KEEP) Adjust(1);
   else if (row == STA_SAVE) {
     if (g_st.there && !Confirmed()) return;          /* it replaces the one that is there */
     M.armed = 0;
@@ -678,6 +694,7 @@ static void Activate(void) {
     case MAIN_PICTURE: Enter(SCR_PICTURE); break;
     case MAIN_WIDE: Enter(SCR_WIDE); break;
     case MAIN_ACCESS: Enter(SCR_ACCESS); break;
+    case MAIN_CLEAR: Adjust(1); break;
     case MAIN_CONTROLS: Enter(SCR_CONTROLS); break;
     case MAIN_GAME: Enter(SCR_GAME); break;
     case MAIN_STATES: StatesOpen(); break;
@@ -1054,15 +1071,16 @@ static void DrawItem(const QmItem *it, int row, int y) {
 }
 
 static void DrawMain(void) {
-  static const char *const name[MAIN_N] = { "PICTURE", "WIDESCREEN", "ACCESSIBILITY", "VOLUME", "CONTROLS", "GAME OPTIONS", "SAVE STATES", "RESET GAME", "RESUME", "QUIT GAME" };
-  static const char *const help[MAIN_N] = { "SIZE, SMOOTHING, SPRITES", "THE SHAPE OF THE PICTURE", "SOFTER FLASHES", "MUSIC AND SOUND EFFECTS",
+  static const char *const name[MAIN_N] = { "PICTURE", "WIDESCREEN", "ACCESSIBILITY", "VOLUME", "CLEARER SOUND", "CONTROLS", "GAME OPTIONS", "SAVE STATES", "RESET GAME", "RESUME", "QUIT GAME" };
+  static const char *const help[MAIN_N] = { "SIZE, SMOOTHING, SPRITES", "THE SHAPE OF THE PICTURE", "SOFTER FLASHES", "MUSIC AND SOUND EFFECTS", "LESS MUFFLED THAN THE ORIGINAL",
     "BUTTONS, KEYS AND THE STICK", "EXTRAS OF THIS GAME", "SAVE OR LOAD ANYWHERE", "BACK TO THE TITLE SCREEN", "BACK TO THE GAME", "UNSAVED PROGRESS IS LOST" };
   const int s = M.sel[SCR_MAIN];
   TextC(14, "SETTINGS", C_GOLD);
   for (int r = 0; r < MainCount(); r++) {
-    const int y = 31 + 14 * r, i = MainId(r);          /* ten lines end above the help */
+    const int y = 30 + 13 * r, i = MainId(r);          /* eleven lines end above the help */
     RowAt(r, y, name[i], C_LIGHT);
     if (i == MAIN_VOLUME) Slider(y, g_config.volume, s == r);
+    else if (i == MAIN_CLEAR) Toggle(y, g_clear, s == r);
     else if (i == MAIN_PICTURE || i == MAIN_WIDE || i == MAIN_ACCESS || i == MAIN_CONTROLS || i == MAIN_GAME || i == MAIN_STATES) More(y);
   }
   Footer(help[MainId(s)]);
@@ -1077,17 +1095,17 @@ static int WholeScreen(void) {
 }
 static void DrawPicture(void) {
   static const char *const kVsync[3] = { "OFF", "ON", "ADAPTIVE" };
-  static const char *const name[PIC_N] = { "DISPLAY", "WINDOW SIZE", "SMOOTHING", "VSYNC", "FRAME BLEND", "SPRITE LIMIT", "FPS COUNTER", "HD MODE 7", "RENDERER", "START SCREEN", "BACK" };
+  static const char *const name[PIC_N] = { "DISPLAY", "WINDOW SIZE", "SMOOTHING", "VSYNC", "FRAME BLEND", "SPRITE LIMIT", "SLOWDOWN", "FPS COUNTER", "HD MODE 7", "RENDERER", "START SCREEN", "BACK" };
   static const char *const help[PIC_N] = { "WINDOW OR FULL SCREEN", "ONLY COUNTS IN A WINDOW", "SOFT PIXELS INSTEAD OF SHARP",
-    "NO TORN PICTURES", "MIXES PICTURES, LESS FLICKER", "REMOVED: NO SPRITE FLICKER", "SHOW PICTURES PER SECOND",
+    "NO TORN PICTURES", "MIXES PICTURES, LESS FLICKER", "REMOVED: NO SPRITE FLICKER", "REMOVED: NO LAG WHEN BUSY", "SHOW PICTURES PER SECOND",
     "SHARPER MAPS AND FLYING SCENES", "COUNTS FROM THE NEXT START ON", "WITH THE ROM, PLAY AND EXIT", "" };
   const int s = PicId(M.sel[SCR_PICTURE]), full = WholeScreen();
   int ww = 0, wh = 0;
   char b[48];
   TextC(14, "PICTURE", C_GOLD);
-  const int many = RowCount() > 10;
+  const int many = RowCount() > 11 ? 2 : RowCount() > 10;      /* UI Master: 12 rows, 11 apart */
   for (int r = 0; r < RowCount(); r++) {
-    const int y = many ? 30 + 13 * r : 33 + 14 * r, i = PicId(r);
+    const int y = many == 2 ? 30 + 11 * r : many ? 30 + 13 * r : 33 + 14 * r, i = PicId(r);
     RowAt(r, y, name[i], C_LIGHT);
     switch (i) {
     case PIC_DISPLAY: Choice(y, full ? "FULL SCREEN" : "WINDOW", s == i, C_BLUE); break;
@@ -1099,6 +1117,7 @@ static void DrawPicture(void) {
     case PIC_VSYNC: Choice(y, kVsync[Clampi(snesrecomp_get_vsync(), 0, 2)], s == i, C_BLUE); break;
     case PIC_BLEND: Toggle(y, snesrecomp_get_frame_blend(), s == i); break;
     case PIC_SPRITES: Choice(y, snesrecomp_get_no_sprite_limits() ? "REMOVED" : "ORIGINAL", s == i, C_BLUE); break;
+    case PIC_SLOW: Choice(y, snesrecomp_slowdown(0) ? "ORIGINAL" : "REMOVED", s == i, C_BLUE); break;
     case PIC_FPS: Toggle(y, snes_osd_fps_visible(), s == i); break;
     case PIC_GROUND: Toggle(y, snesrecomp_hd_ground(0) > 0, s == i); break;
     case PIC_RENDERER: { char n[24]; snprintf(n, sizeof n, "%.20s", snesrecomp_renderer(0)); for (char *p = n; *p; p++) *p = (char)toupper((unsigned char)*p); Choice(y, n, s == i, C_BLUE); break; }
@@ -1156,14 +1175,20 @@ static void DrawAccess(void) {
 }
 
 static void DrawStates(void) {
-  static const char *const help[STA_N] = { "TWELVE PLACES TO KEEP ONE", "KEEPS THIS VERY MOMENT", "BACK TO THE MOMENT KEPT", "" };
-  static const char *const name[STA_N] = { "SLOT", "SAVE", "LOAD", "BACK" };
+  static const char *const help[STA_N] = { "TWELVE PLACES TO KEEP ONE", "KEEPS THIS VERY MOMENT", "BACK TO THE MOMENT KEPT", "QUIT AND GO ON FROM THERE", "" };
+  static const char *const name[STA_N] = { "SLOT", "SAVE", "LOAD", "CONTINUE", "BACK" };
   enum { PX = 114, PY = 32 };
   const int s = M.sel[SCR_STATES];
   char b[16];
   SlotRead();
   TextC(14, "SAVE STATES", C_GOLD);
   for (int i = 0; i < STA_N; i++) RowAt(i, 38 + 20 * i, name[i], i == STA_LOAD && !g_st.there ? C_MID : C_LIGHT);
+  {          /* a box as on the start screen: ON or OFF does not fit beside the picture */
+    const int y = 38 + 20 * STA_KEEP, on = s == STA_KEEP;
+    const uint32_t c = on ? C_SEL : g_goon ? C_GREEN : C_MID;
+    Fill(95, y - 1, 9, 9, c); Fill(96, y, 7, 7, C_BG);
+    if (g_goon) Fill(97, y + 1, 5, 5, c);
+  }
   snprintf(b, sizeof b, s == STA_SLOT ? "<%d>" : " %d ", g_slot + 1);
   Text(72, 38, b, s == STA_SLOT ? C_SEL : C_BLUE);
   Fill(PX - 2, PY - 2, kThumbW + 4, kThumbH + 4, C_MID);

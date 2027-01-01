@@ -5,7 +5,7 @@ import os, shutil, sys
 
 DOCS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'docs')
 FILES = {                                        # name in the package: file in the project
-    'LICENSE.txt': 'LICENSE',
+    'LICENSE.txt': os.path.join(DOCS, '..', 'LICENSE'),          # ours, with its scope; the project folder holds the scaffold's
     'LICENSE-snesrecomp.txt': 'snesrecomp/LICENSE',
     'THIRD_PARTY_ATTRIBUTION.txt': 'snesrecomp/THIRD_PARTY_ATTRIBUTION.md',
     'LICENSE-recomp-ui.txt': 'recomp-ui/LICENSE',

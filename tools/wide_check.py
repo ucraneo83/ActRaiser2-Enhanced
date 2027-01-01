@@ -28,7 +28,7 @@ def main():
         for d in ('our', 'cap', 'data'):
             os.makedirs(f'{out}/{d}')
         god = 'godmode=1' in open(old + '/data/menu.ini').read()
-        open(out + '/data/menu.ini', 'w').write(f'aspect=2\ngodmode={int(god)}\nlimitsprites=1\n')          # 2: 16:9
+        open(out + '/data/menu.ini', 'w').write(f'aspect=2\ngodmode={int(god)}\nlimitsprites=1\nslowdown=1\n')          # 2: 16:9
         open(out + '/data/config.ini', 'w').write('[Graphics]\nOutputMethod = SDL-Software\nIgnoreAspectRatio = 1\nWidescreen = 1\n')
         if not os.path.exists(old + '/sync.txt'):                                           # a run from before 2026-12-30
             os.environ.setdefault('STEADY', '1')

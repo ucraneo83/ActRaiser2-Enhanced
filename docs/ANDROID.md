@@ -24,7 +24,7 @@ Build 3 is withdrawn: see "Controllers".
 
 - `port/android/`: the app. `ActRaiser2Activity.java` unpacks the program's files, copies the file the player chooses into
   the app's own folder, where the start screen checks it, and starts the program; `TouchPad.java` draws SNES buttons on the screen while no controller is
-  connected. The phone's Back button opens the settings menu. The app asks for no permissions.
+  connected. The phone's Back button opens the settings menu. Two permissions since v0.20.0, both only for CHECK FOR UPDATE: internet, and asking the phone's installer.
 - `port/src/android_glue.c`: file picker, buttons, and the state kept while the app is in the background
   (`background.state`, loaded once at the next start if Android closed the app). The program's messages go to
   `Android/data/app.actraiser2.enhanced/files/log.txt`.
