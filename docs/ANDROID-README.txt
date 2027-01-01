@@ -1,12 +1,18 @@
 ActRaiser 2 - Enhanced, for Android
 Build @BUILD@, @DATE@. File: ActRaiser2-Android.apk (CRC32 @APK@)
 
-Earlier builds ran well on a real Android device (speed, controller; tried by the maintainer). This build was checked on a PC only.
+Played on a real Android device by the maintainer (earlier builds: speed, controller). Each build is checked by script in an emulator. Save states were carried from a PC into the app and back: they go on the same.
 
-New in this build: WIDESCREEN, a page of the settings menu: a really wider view in the stages, not a stretched one. It is on
+New in this build: EXPORT / IMPORT SAVES on the start screen: all save states, or those you tick, go into one zip, to the place you choose,
+and come back from a zip or a single file; before a state is replaced the app asks. With the phone held upright the picture is now always 4:3
+and the shape you chose is back when you turn it sideways. The message how to open the menu goes when the menu opens.
+With a controller connected the MENU button stays on the screen; before, all buttons were hidden.
+Corrected: if you chose the ROM as a zip and Android closed the app in the background, the next start refused the ROM ("Archive, not a ROM") and your place was lost.
+Corrected: in the wide picture parts of an enemy (the hands of the goblins in the first stage) vanished for a moment as it came into the original picture.
+New in build 17: WIDESCREEN, a page of the settings menu: a really wider view in the stages, not a stretched one. It is on
 from the start: AUTO takes your screen's shape, 16:9 at most; 4:3 ORIGINAL, 16:9 or 16:10 can be chosen there and the choice is kept. At the end of a room the view stops there and shows more on the other side.
 The game plays the same in every shape: enemies at the sides stand still until they come into the original picture. The map, title, passwords, rooms one screen wide and four boss rooms keep the original shape.
-Held sideways, the buttons on the screen lie over the sides of a wide picture. With the phone upright a wide picture is less high.
+Held sideways, the buttons on the screen lie over the sides of a wide picture.
 New in build 16: God mode: after falling into a pit twice within two seconds the hero fell for ever (builds 2 to 15); corrected.
 Every start says when God mode is on. PICTURE > SPRITE LIMIT is REMOVED at first again: sprites do not flicker as they did on the
 console; if you chose ORIGINAL before, choose it once more, from now on it is kept. On less wide screens (16:9, tablets), held
@@ -63,7 +69,7 @@ Saving
 
 Leaving the app
   - When you switch to another app, the game is kept. If Android closes it meanwhile, it goes on from there next time.
-  - Removing the app deletes your saves and the copy of the ROM.
+  - Removing the app deletes your saves and the copy of the ROM: export the saves before (start screen, EXPORT / IMPORT SAVES).
 
 What to look at first
   - Does it start, and does choosing the ROM work?

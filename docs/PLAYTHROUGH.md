@@ -28,7 +28,7 @@ buttons by game frame and lost presses while the map loads. Not covered: play wi
 The test is mechanical (user's rule): God mode on, go through everything and look at the pictures. "The same": no compared
 picture (about one every 60 game frames) has a dot more than 12 of 255 apart, as in `STAGES.md`; in memory only leftovers on
 the stack differ. Both programs run with `STEADY=1`, see below. An older way through Industen without God mode, from a
-cloud session, does not hold in this PC's Snes9x and was replaced. Nobody has listened to the sound of these runs.
+cloud session, does not hold in this PC's Snes9x and was replaced. Their sound was not listened to.
 
 ## How it works
 

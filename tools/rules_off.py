@@ -27,55 +27,74 @@ def word(g, a):
     return g.ram(a) | g.ram(a + 1) << 8
 
 
-def stage(g, held, base, length, out):
-    shutil.rmtree(out, ignore_errors=True)
-    for d in ('our', 'data'):
-        os.makedirs(f'{out}/{d}')
-    g.load(f'bases/{base}.s9x')
-    n, skip, end = base, int(open(g.path(f'bases/{base}.frame')).read()), base + length
+def walk(g, held, base, length, where='bases', step=STEP, each=None, over=0):
+    """The route's buttons in Snes9x from the state kept at game frame `base`. each(n, emulator frame) after each game frame. over: that many
+    game frames more once the game is over, with B now and then."""
+    g.load(f'{where}/{base}.s9x')
+    f = skip = int(open(g.path(f'{where}/{base}.frame')).read())
+    n, end, ended = base, base + length, None
     room, last = word(g, ROOM), count(g)
     script, rooms, ref, seen = [], [f'{room:x}@{base}'], {}, []
     was, hits, lost = (word(g, HEALTH), word(g, LIVES)), 0, 0
-    for b, k in held:
+    for b, k in held + [[[], 10 ** 6]]:
         if skip >= k:
             skip -= k
             continue
         for _ in range(k - skip):
+            if ended:                            # all lives gone: no route any more
+                b = ['b'] if (n - ended) % 120 < 8 else []               # turns the angel's pages
             g.run(1, *b)
+            f += 1
             c = count(g)
             if c != last:
                 n += 1
                 if not script or script[-1][1] != b:
                     script.append((n, b))
-                if n % STEP == 0:
+                if n % step == 0:
                     ref[n] = np.frombuffer(g.r.wram(), dtype='u1').copy()
                 now = word(g, HEALTH), word(g, LIVES)
                 hits += now[0] < was[0] and now[1] == was[1]
                 lost += now[1] < was[1]
                 was = now
+                if each:
+                    each(n, f)
             last = c
             r = word(g, ROOM)
             if r != room:
                 rooms.append(f'{r:x}@{n}' + ''.join(f'+{a:x}={word(g, a):x}' for a in COUNTERS))
                 seen.append(r)
             room = r
-            if n >= end or room < 20:            # game over, or the map: not a stage any more
-                end = n
+            if n < end and not ended and room < 20:            # game over, or the map: not a stage any more
+                ended, end = n, n + over
+            if n >= end:
                 break
         skip = 0
         if n >= end:
             break
-    open(out + '/script.txt', 'w').writelines(f"{m} {'+'.join(x.upper() for x in b) or '-'}\n" for m, b in script)
-    open(out + '/data/menu.ini', 'w').write('aspect=1\ngodmode=0\nlimitsprites=1\n')
+    return dict(base=base, end=end, script=script, rooms=rooms, ref=ref, seen=seen, hits=hits, lost=lost, was=was, over=ended)
+
+
+def ours(g, w, out, where='bases', god=0, save=(), pictures=0, extra=()):
+    """The same buttons in our build, from its own state of that place, and the memory of both compared:
+    exit code, places, missing, [(game frame, bytes that differ, first of them)], places where leftovers on the stack differ."""
+    shutil.rmtree(out, ignore_errors=True)
+    for d in ('our', 'data', 'cap'):
+        os.makedirs(f'{out}/{d}')
+    base, end, ref = w['base'], w['end'], w['ref']
+    open(out + '/script.txt', 'w').writelines(f"{m} {'+'.join(x.upper() for x in b) or '-'}\n" for m, b in w['script'])
+    open(out + '/data/menu.ini', 'w').write(f'aspect=1\ngodmode={god}\nlimitsprites=1\n')
     open(out + '/data/config.ini', 'w').write('[Graphics]\nOutputMethod = SDL-Software\nIgnoreAspectRatio = 1\n')
     marks = sorted(m for m in ref if m < end - 5)
     env = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy', SNESRECOMP_INPUT_CLOCK='ram:30', AR2_TEST_STEADY='1',
-               SNESRECOMP_RAM_SAVE=f'{out}/our:' + ','.join(map(str, marks)), SNESRECOMP_INPUT_SYNC=f'{ROOM:x}:' + ','.join(rooms),
+               SNESRECOMP_RAM_SAVE=f'{out}/our:' + ','.join(map(str, marks)), SNESRECOMP_INPUT_SYNC=f'{ROOM:x}:' + ','.join(w['rooms']),
                SNESRECOMP_INPUT_CLOCK_LOG=out + '/clock.txt', SNESRECOMP_EXIT_AFTER_GAME_FRAME=str(end), SNESRECOMP_GAME_FRAME_START=str(base))
+    if save:
+        env['SNESRECOMP_STATE_SAVE'] = g.path(where) + ':' + ','.join(map(str, save))
     with open(out + '/run.log', 'w') as log:
         rc = subprocess.run(['nice', '-n', '19', EXE, '--rom', ROM, '--no-launcher', '--data-dir', out + '/data', '--config', out + '/data/config.ini',
-                             '--input-script', out + '/script.txt', '--exit-at-frame', str(length * 2 + 4000), '--unpaced',
-                             '--load-state', g.path(f'bases/state_{base:06d}.state')], env=env, stdout=log, stderr=log).returncode
+                             '--input-script', out + '/script.txt', '--exit-at-frame', str((end - base) * 2 + 4000), '--unpaced',
+                             *(['--capture-out', out + '/cap', '--capture-size', '256x224', '--capture-every', str(pictures)] if pictures else []),
+                             *extra, '--load-state', g.path(f"{w.get('from', where)}/state_{base:06d}.state")], env=env, stdout=log, stderr=log).returncode
     bad, missing, stack = [], 0, 0
     for m in marks:
         p = f'{out}/our/wram_{m:06d}.bin'
@@ -88,7 +107,14 @@ def stage(g, held, base, length, out):
         d = d[(d < 0x100) | (d >= 0x200)]                                # what an interrupt or a finished routine left below the stack's end
         if len(d):
             bad.append((m, len(d), [f'{i:x}' for i in d[:6]]))
-    return rc, len(marks), missing, bad, hits, lost, was, end - base, seen, stack
+        os.remove(p)
+    return rc, len(marks), missing, bad, stack
+
+
+def stage(g, held, base, length, out):
+    w = walk(g, held, base, length)
+    rc, marks, missing, bad, stack = ours(g, w, out)
+    return rc, marks, missing, bad, w['hits'], w['lost'], w['was'], w['end'] - base, w['seen'], stack
 
 
 def main():

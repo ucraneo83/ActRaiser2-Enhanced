@@ -2,14 +2,15 @@
      python3 tools/pack.py BUILD_NUMBER OUT_DIR
 Method of Quintet Recomp's tests/pack.py and U.N. Squadron's tools/pack.py. It stops when a package holds a ROM,
 a save, bytes of the ROM or this user's name, or when the Linux program asks for more than glibc 2.35."""
-import datetime, os, re, shutil, subprocess, sys, tarfile, zipfile, zlib
+import datetime, hashlib, os, re, shutil, subprocess, sys, tarfile, zipfile, zlib
 import licences
 from rom_check import chunks, rom_bytes
 
 H = os.path.expanduser('~')
 D = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 S = os.environ.get('PROJECT', H + '/ar2-recomp/projects/Actraiser2SNESRecomp')
-SDL2 = H + '/quintet/tools/win/sdl2'
+SDL2 = H + '/quintet/tools/win/sdl2'          # for its licence text
+DLL, DLL_SHA256 = H + '/ar2-recomp/sdl2-official/SDL2.dll', 'b37740a72a7a9706216df9f0134894bb7a850b356fd149398c67d874cbcfacb4'
 T = H + '/ar2-recomp/pkg'
 NAME, EXE = 'ActRaiser2', 'Actraiser2SNESRecomp'
 WINDOWS = {x + '.dll' for x in '''advapi32 bcrypt comctl32 comdlg32 d2d1 dbghelp dwmapi dwrite gdi32 imm32 iphlpapi kernel32 msvcrt
@@ -42,9 +43,15 @@ for plat, build, exe in (('Windows', 'build-win', EXE + '.exe'), ('SteamDeck', '
         print('highest glibc:', top)
     else:
         subprocess.run([H + '/quintet/tools/win/llvm-mingw/bin/llvm-strip', q], check=True)
-        # This SDL2.dll was built here and names source folders of this PC in its messages: same length, no name.
-        dll, home = open(SDL2 + '/bin/SDL2.dll', 'rb').read(), (H + '/').encode()
-        open(d + '/SDL2.dll', 'wb').write(dll.replace(home, b'/' + b'-' * (len(home) - 2) + b'/'))
+        # The SDL project's own library (release 2.32.10, SDL2-2.32.10-win32-x64.zip from github.com/libsdl-org/SDL), not the one built here for linking: Windows
+        # Defender took that one for a virus on 2026-12-31 (Bearfoos.B!ml, an automatic guess).
+        assert hashlib.sha256(open(DLL, 'rb').read()).hexdigest() == DLL_SHA256, 'another SDL2.dll'
+        shutil.copy(DLL, d + '/SDL2.dll')
+        given = set(re.findall(r'(?m)^\s+\d+\s+0x[0-9a-f]+\s+(\w+)', subprocess.run([H + '/quintet/tools/win/llvm-mingw/bin/llvm-objdump', '-p', DLL], check=True, capture_output=True, text=True).stdout))
+        wants = subprocess.run([H + '/quintet/tools/win/llvm-mingw/bin/llvm-objdump', '-p', q], check=True, capture_output=True, text=True).stdout.lower().split('dll name: sdl2.dll')[1].split('dll name:')[0]
+        wants = {x for x in re.findall(r'\bsdl_\w+', wants)}
+        assert wants and wants <= {x.lower() for x in given}, ('SDL2.dll lacks', wants - {x.lower() for x in given})
+        print(len(wants), 'functions of SDL2.dll asked for, all there')
         for f in (q, d + '/SDL2.dll'):
             text = subprocess.run([H + '/quintet/tools/win/llvm-mingw/bin/llvm-objdump', '-p', f], check=True,
                                   capture_output=True, text=True).stdout

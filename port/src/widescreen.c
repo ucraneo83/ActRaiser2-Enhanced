@@ -50,7 +50,7 @@ static int Clamp(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; 
 
 void Widescreen_PrepareFrame(int drawable_w, int drawable_h, int *frame_w, int *frame_h) {
     (void)frame_h;
-    if (!g_config.widescreen) return;
+    if (Qm_Upright(drawable_w, drawable_h) || !g_config.widescreen) { *frame_w = 256; return; }
     const int widest = SnesDisplayAspect_ComputeWideFrameWidth(256);
     *frame_w = widest;
     /* A screen narrower than 16:9 (the Steam Deck) gets a picture of its own shape, or the one chosen in the menu. */
@@ -114,7 +114,7 @@ static int Shown(unsigned address, unsigned scroll) {
  *
  * The game's loop at 80:9765 goes through its objects, marks those outside the 256 dots (bit 15 of +4) and puts the others
  * on a list; 80:9ECB makes the sprite table from the list and leaves out every piece with x + 16 >= $110. When it starts,
- * SidesHook makes the pieces it will leave out, the same way. They are shown when the table goes to the picture part
+ * SidesHook makes the pieces it will leave out and those that reach over an edge, the same way. They are shown when the table goes to the picture part
  * (80:C70D). The way of making them was compared with the game's own table: 265 of 265 pieces in 16 saved states.
  *
  * An object: +0 x, +2 y, +4 flags, +6 order, +8 tile word changes, +$0C bank, +$10/+$12 offset of its corner, +$2C next one;
@@ -123,9 +123,9 @@ static int Shown(unsigned address, unsigned scroll) {
 enum { kFirst = 0x087F, kHero = 0x0649, kSideX = 0x0540, kSideY = 0x0544, kTick = 0x0030,
        kBank7F = 0x10000, kLoose = 0x10300,   /* single sprites: y, x, tile word, size; ends with a negative word */
        kMaxPieces = 512, kMaxObjects = 256 };
-typedef struct Piece { int16_t x, y; uint16_t tile; uint8_t big; uint16_t order; } Piece;
+typedef struct Piece { int16_t x, y; uint16_t tile; uint8_t big; uint16_t order, object, number; } Piece;
 static Piece s_made[kMaxPieces], s_shown[kMaxPieces];
-static int s_made_n, s_shown_n;
+static int s_made_n, s_shown_n, s_object;         /* whose pieces are being made: its place in the game's list, 0 = loose sprites */
 static PpuExtraObject s_objects[kMaxPieces];
 static uint16_t s_pixels[kMaxPieces][16 * 16];
 
@@ -137,29 +137,35 @@ static uint8_t Read(unsigned bank, unsigned a) {
     return g_snes->cart->rom[((bank & 0x3F) << 16 | a) % g_snes->cart->romSize];
 }
 
-/* x and y as the game has them there: 16 and 17 dots too much. */
+/* x and y as the game has them there: 16 and 17 dots too much. A piece that reaches over an edge is the game's own and is made here as well: of a creature
+ * half inside, its body was the game's and its hands, just outside, ours and so behind the body: they were gone for two pictures when it woke
+ * (the user, 2026-12-31, stage 1). Now all that is outside the 256 columns is ours, in the game's order. */
 static void Make(int x, int y, unsigned tile, int big, int order) {
-    if (y < 0 || y >= 0xF0 || (x >= 0 && x < 0x110)) return;
+    if (y < 0 || y >= 0xF0 || (x >= 16 && x <= 0x100)) return;
     x -= 16;
     if (x <= -kPpuMaxFrameExtra - 16 || x >= 256 + kPpuMaxFrameExtra || s_made_n == kMaxPieces) return;
-    s_made[s_made_n++] = (Piece){ (int16_t)x, (int16_t)(y - 17), (uint16_t)tile, (uint8_t)big, (uint16_t)order };
+    s_made[s_made_n] = (Piece){ (int16_t)x, (int16_t)(y - 17), (uint16_t)tile, (uint8_t)big, (uint16_t)order, (uint16_t)s_object, (uint16_t)s_made_n };
+    s_made_n++;
 }
 
+/* Of two objects with the same order the later one in the game's list stands in front; of one object the first piece. Read from the game's table at $065D in
+ * 178 pictures of two stages, 38,787 pairs without an exception (tools/sprite_order.py). */
 static int ByOrder(const void *a, const void *b) {
     const Piece *p = a, *q = b;
-    return p->order != q->order ? (p->order < q->order ? -1 : 1) : p < q ? -1 : p > q;
+    return p->order != q->order ? (int)p->order - q->order : p->object != q->object ? (int)q->object - p->object : (int)p->number - q->number;
 }
 
 static void SidesHook(CpuState *cpu, uint32_t pc24) {
     const uint8_t *ram = g_snes ? g_snes->ram : NULL;
     (void)cpu; (void)pc24;
-    s_made_n = 0;
+    s_made_n = s_object = 0;
     if (!ram || !g_ppu || !g_ppu->extraLeftRight || !s_room[0].on) return;
     const int cx = (int)Word(kSideX) - 16, cy = (int)Word(kSideY) - 16;
     for (unsigned at = kLoose, n = 0; n < 128 && !(Word(at) & 0x8000); at += 8, n++)
         Make((int16_t)(Word(at + 2) - (unsigned)cx), (int16_t)(Word(at) - (unsigned)cy), Word(at + 4), Word(at + 6) & 1, 1);
     int objects = 0;
     for (unsigned o = Word(kFirst); o && o < 0x2000 && objects < kMaxObjects; o = Word(o + 0x2C), objects++) {
+        s_object = objects + 1;
         const unsigned flags = Word(o + 4), look = Word(o + 8), rank = Word(o + 6), bank = ram[o + 0x0C];
         const unsigned picture = Word(kBank7F + o + 0x12);
         if (flags & 0x4000 || !picture) continue;
@@ -175,9 +181,11 @@ static void SidesHook(CpuState *cpu, uint32_t pc24) {
             /* Of an object the game leaves out as a whole, every piece is ours; BeginSimFrame keeps it off the original
              * 256 columns. */
             if (flags & 0x8000 && px >= 0 && px < 0x110) {
-                if (py >= 0 && py < 0xF0 && s_made_n < kMaxPieces)
-                    s_made[s_made_n++] = (Piece){ (int16_t)(px - 16), (int16_t)(py - 17),
-                        (uint16_t)((Read(bank, p + 5) | Read(bank, p + 6) << 8) ^ look), Read(bank, p) & 1, (uint16_t)order };
+                if (py >= 0 && py < 0xF0 && s_made_n < kMaxPieces) {
+                    s_made[s_made_n] = (Piece){ (int16_t)(px - 16), (int16_t)(py - 17),
+                        (uint16_t)((Read(bank, p + 5) | Read(bank, p + 6) << 8) ^ look), Read(bank, p) & 1, (uint16_t)order, (uint16_t)s_object, (uint16_t)s_made_n };
+                    s_made_n++;
+                }
             } else Make(px, py, (Read(bank, p + 5) | Read(bank, p + 6) << 8) ^ look, Read(bank, p) & 1, order);
         }
     }
@@ -217,7 +225,7 @@ static int SideObjects(int left, int right) {
         if (!any) continue;
         s_objects[n] = (PpuExtraObject){ .x = p->x, .y = p->y, .width = (uint16_t)size, .height = (uint16_t)size,
             .stride = (uint16_t)size, .priority = (uint8_t)(p->tile >> 12 & 3), .math = (p->tile & 0x800) != 0,
-            .oamSlot = 127, .order = (uint32_t)i + 1, .pixels = out };   /* behind the game's own sprites */
+            .oamSlot = PPU_objPriority(g_ppu) ? (uint8_t)((g_ppu->oamaddl & 0xFE) >> 1) : 0, .order = (uint32_t)i + 1, .pixels = out };   /* before the game's own, whose ends out here are among these */
         n++;
     }
     return n;

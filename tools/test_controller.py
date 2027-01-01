@@ -90,6 +90,7 @@ def main(part):
     text, n = re.subn(r'(?m)^OutputMethod *=.*$', 'OutputMethod = SDL-Software', text)
     if not n:
         text = text.replace('[Graphics]\n', '[Graphics]\nOutputMethod = SDL-Software\n', 1)
+    text = re.sub(r'(?m)^Renderer *=.*$', 'Renderer = software', text)          # written at the first start since build 17; auto would take OpenGL
     open(ini, 'w').write(text)
     ok = True
 

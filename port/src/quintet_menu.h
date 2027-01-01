@@ -65,6 +65,8 @@ void Qm_Save(void);                  /* after the game changed one of its own se
 
 int    Qm_Shape(void);               /* the shape in effect; 4x3 while the picture is not wide */
 double Qm_ShapeAspect(void);         /* its width / height, 0 for Auto */
+int    Qm_Opened(void);              /* 1: the menu was open once since the start */
+int    Qm_Upright(int w, int h);      /* tell it the screen; 1: held upright, where the picture is always 4:3 (the user, 2026-12-31) */
 
 /* SnesDesktopHostGame.menu_* */
 void Qm_Open(void);

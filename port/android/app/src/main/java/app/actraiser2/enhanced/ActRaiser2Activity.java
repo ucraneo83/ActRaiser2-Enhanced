@@ -22,6 +22,7 @@ import android.view.ViewGroup;
 import org.libsdl.app.SDLActivity;
 
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -34,6 +35,7 @@ public class ActRaiser2Activity extends SDLActivity {
     private static final String TAG = "ActRaiser2";
     private static final String STATE = "background.state";   // also named in android_glue.c
     private static final int PICK = 0x4152;                   // request code of the file picker
+    private static final int GIVE = 0x4153;                   // and of the place for an export
     private static final long LARGEST_FILE = 64L << 20;
 
     static native int nativeMode();
@@ -187,8 +189,54 @@ public class ActRaiser2Activity extends SDLActivity {
         });
     }
 
+    private File given;
+
+    /** An export of the start screen, called on the game's thread: the player says where the zip goes (a folder, a cloud drive), then it is
+     *  copied there. nativePicked: "" and "" when it is stored, "-" when called off, else what went wrong. (After Quintet Enhanced Recomp.) */
+    @SuppressWarnings("unused")
+    public void give(String file, String name) {
+        runOnUiThread(() -> {
+            given = new File(getFilesDir(), file);
+            Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            intent.setType("application/zip");
+            intent.putExtra(Intent.EXTRA_TITLE, name);
+            try {
+                startActivityForResult(intent, GIVE);
+            } catch (android.content.ActivityNotFoundException e) {
+                nativePicked("", "NO FILE CHOOSER ON THIS DEVICE");
+            }
+        });
+    }
+
+    private void store(Uri uri, File from) {
+        try (InputStream in = new FileInputStream(from); OutputStream out = getContentResolver().openOutputStream(uri, "wt")) {
+            if (out == null) throw new IOException("no file");
+            byte[] block = new byte[65536];
+            for (int n; (n = in.read(block)) > 0; ) out.write(block, 0, n);
+            out.flush();
+        } catch (IOException | RuntimeException e) {
+            Log.e(TAG, "could not store the export", e);
+            try {
+                android.provider.DocumentsContract.deleteDocument(getContentResolver(), uri);
+            } catch (Exception half) {
+                Log.w(TAG, "half a file may be left there", half);
+            }
+            nativePicked("", "THE FILE COULD NOT BE WRITTEN");
+            return;
+        }
+        nativePicked("", "");
+    }
+
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
+        if (request == GIVE) {
+            Uri to = result == Activity.RESULT_OK && data != null ? data.getData() : null;
+            File from = given;
+            if (to == null || from == null) nativePicked("", "-");
+            else new Thread(() -> store(to, from)).start();
+            return;
+        }
         if (request != PICK) {
             super.onActivityResult(request, result, data);
             return;

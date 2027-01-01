@@ -35,7 +35,13 @@ What this does not show: only the first screens of each stage, few enemies, and 
 `tools/find_flashes.py` on the same 14 walks (Snes9x pictures): the changes it reports in Altheria (up to 6 in a second)
 and Tortoise Island were looked at and are scrolling past bright floors, not flashes. The others have at most 2 in a second and
 were not looked at one by one. Magic cast standing, crouching, running, jumping, flying, diving and looking up in
-Stormrook: no large change of the picture. Bosses and stage ends are not measured.
+Stormrook: no large change of the picture.
+
+The whole game by script, from the first stage to the best players, bosses and stage ends included (2026-12-31, `tools/flashes_whole.py`: every
+picture of 14 stages through the build's own filter): one real flash. **The last enemy (room 87) turns white at every hit**, a large white shape three times a
+second as long as he is struck: 6 changes of brightness in a second, the most WCAG 2.3.1 allows. With the option 1 to 4 changes, at MAXIMUM 2. The
+other busy moments were looked at (ten sheets, the ones with most changes): the map coming closer before a stage (Stormrook: 9 changes in its last half second, not
+softened by the option, because the picture as a whole stays as bright) and scrolling past bright floors and ice.
 
 ## Pictures
 
@@ -86,7 +92,7 @@ power-on (Stormrook, Death Heim, Tower of Souls, Demon's Cave, Almetha, ice Pala
 mostly within 0.3 dB and at most 1.1 dB apart, the spectra agree to 0.98 or better in all but one piece (Demon's Cave
 at 35 s, 0.93, a quiet passage), and the two stay within 6 frames of each other. The first sound (Enix logo) is 0.9 dB
 quieter in ours on every route. Where play has drifted apart the loudness curves agree less, as effects fall at other
-moments. Nobody has listened to it yet.
+moments. Measured by script.
 
 ## Save states
 
@@ -102,3 +108,20 @@ the same as in the unbroken run: Death Heim 600 of 600, Death Field 900 of 900. 
 - The password a public guide gives for Modero (Normal) is refused; its Easy one works.
 - The game slows down in the crowded forest of stage 1 in Snes9x and in our build. Pads are still read in those frames,
   so the framework's `joypad` clock does not keep the two in step; `tools/gf_compare.py` needs the clock `ram:30`.
+
+## Bosses with God mode off (2026-12-31)
+
+`STEADY=1 python3 tools/bosses_off.py states START` keeps a state of both programs before every fight, `check` plays the fights from there with God mode
+off, in Snes9x and in our build on the same buttons. All 48 stretches (every enemy with 8 health or more, all stage bosses, the six of the Tower, Death Heim):
+140,675 game frames, the hero hit 460 times, 66 lives lost, 5 times game over. Memory the same at 5,572 of 5,587 places; pictures (one in 30) the same in
+all 4,717 pairs (under 0.05 % of the dots off by more than the rounding of colours). That the comparison can fail was tried: against the picture before, 4,533 pairs differ.
+
+After the last life the angel says "You have been defeated." and waits for B. Followed for 2,600 game frames in Industen, Almetha and Stormrook: map, loading and
+the stage from its start with 3 lives are the same; in Almetha the turning map is a step apart while the stage loads (see `PLAYTHROUGH.md`), the stage itself is the same again.
+
+## Sound of all stage starts and fights (2026-12-31)
+
+`tools/sound_bosses.py`, God mode off, up to 2,400 game frames from each of the 14 stage starts and 48 fights, both programs on the same buttons: 474 pieces of 5 seconds.
+In 473 the loudness is within 0.5 dB and the 24 bands of the sound within 1.4 dB on average. The one left is no missing sound: in Death Heim a sound begins 0.05 seconds later in our
+recording and so falls behind the edge of the piece. Two stages (Demon's Cave, Death Field) were also recorded in one go with God mode on: both programs keep the same pace, ours mostly
+up to 0.1 seconds later, now and then more, because the music starts when the loading has ended. Measured by script.

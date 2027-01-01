@@ -44,7 +44,7 @@ Linux build in WSL at `~/ar2-recomp` (project `projects/Actraiser2SNESRecomp`).
 | New game, briefing, world map, password recorder | works |
 | First stage (Industen) | played by script for about 40 s: walk, jump, damage, score, timer |
 | Crashes / dispatch misses / interpreter step-cap stops | 0 / 0 / 0 |
-| Sound | not silent (peak -9 dB); **nobody has listened to it** |
+| Sound | not silent (peak -9 dB); measured by script |
 | Compiled share of S-CPU cycles | 68 % in the opening, 56 % in the run with stage 1; the rest is interpreted |
 
 Pictures were judged by eye on frames 1-2 s apart, **not compared with an emulator**. Not tested: real-time
@@ -113,7 +113,8 @@ python3 tools/pack.py BUILD_NUMBER release
 - `patches/snesrecomp-host.patch`: interpreter-only option (Quintet Recomp's method) and the menu hooks (Quintet Recomp's,
   as adapted by U.N. Squadron). `patches/recomp-ui-sdl2-build.patch`: one word; that SDL2 launcher does not compile
   without it. `patches/glibc_compat.h`: Quintet Recomp's, as extended by U.N. Squadron.
-- The shared `SDL2.dll` (`~/quintet/tools/win/sdl2`) names folders of this PC; `pack.py` blanks them in its copy.
+- `SDL2.dll` in the Windows package is the SDL project's own (release 2.32.10, `SDL2-2.32.10-win32-x64.zip`, SHA-256 of the DLL in `pack.py`), since build 18. The one built
+  here (`~/quintet/tools/win/sdl2`) is only for linking: Windows Defender took it for a virus on 2026-12-31 (`Bearfoos.B!ml`).
 
 ## Step 2: how to build
 

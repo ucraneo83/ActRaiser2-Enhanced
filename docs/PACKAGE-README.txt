@@ -3,6 +3,16 @@ ACTRAISER 2 ENHANCED - PC AND STEAM DECK PORT
 
 Builds (CRC32 of the program)
   Build @BUILD@, @DATE@: Windows @WIN@, Steam Deck @DECK@
+    EXPORT / IMPORT SAVES, a new line of the start screen: all save states, or
+    those you tick, go into one zip in your folder Downloads, and come back from
+    a zip or a single file. Before a state is replaced the program asks; the old
+    one stays beside it as .before. (The game has passwords and no battery save,
+    so there is no .srm.) The message how to open the menu goes when the menu opens.
+    Corrected: in the wide picture parts of an enemy (the hands of the goblins in
+    the first stage) vanished for a moment as it came into the original picture.
+    All bosses, the sound and the flashes were compared with an emulator by
+    script: no difference found. See CHECKED below.
+  Build 17, 2026-12-31: Windows CA812EF6, Steam Deck 011D92DF
     WIDESCREEN, a new page of the settings menu: a really wider view in the
     stages, not a stretched one. It is on from the start: AUTO takes your screen's
     shape, 16:9 at most. 4:3 ORIGINAL, 16:9 or 16:10 can be chosen there and the
@@ -81,8 +91,8 @@ STEAM DECK
 WINDOWS
   Unpack the zip, start Actraiser2SNESRecomp.exe and choose the ROM. Windows may
   warn about an unknown program.
-  The Windows build was run by script, without a
-  window, on one Windows 11 PC. The maintainer tests on a Steam Deck.
+  Each build is opened and run by script on a Windows 11 PC. The maintainer
+  plays on a Steam Deck and a phone.
 
 CONTROLS
   Settings menu: Select + L3, or hold Select + Start for a second, or Esc or
@@ -114,29 +124,36 @@ CHECKED (by script, without a window, not on a Steam Deck)
   The whole game from power-on to the credits, all 14 stages in one go, with God
   mode on and the console's sprite limit: the same as in the Snes9x emulator in
   6,564 of 6,628 compared pictures; the others differ for a moment, most of them
-  on the flight over the map. No life lost. Without God mode only the first
-  minute of each stage, against Snes9x on the same buttons: 136 hits taken and 16
-  lives lost; the game's memory was the same at 1,666 of 1,677 places compared,
-  at the others one to three working bytes differed for a moment.
+  on the flight over the map. No life lost. Without God mode, against Snes9x on
+  the same buttons: a minute of each stage and 48 stretches of the fights with
+  all bosses, 596 hits taken and 82 lives lost; the game's memory was the same
+  but for a few working bytes at 26 of 7,264 places, and all 4,717 pictures of
+  the fights matched. Most bosses were not beaten in these runs. Game over and
+  the return to the stage: the same in three stages.
   Widescreen: the whole game at 16:9 and at 16:10, with the same timing as in
   4:3; stretches of all stages at 16:9 with the same game memory and the same
   picture in the shared part; pictures of every room looked at. 4:3 gives the
-  same pictures as build 16. Sound compared on six stages, nobody has
-  listened to all of it. In Gratis, build 2 gave the same pictures on Windows
+  same pictures as build 16. Sound of all stage starts and boss fights measured
+  against Snes9x: the same loudness and tone. In Gratis, build 2 gave the same pictures on Windows
   and Linux. Build 1 on Windows and Linux: same pictures and
   sound in the opening and in part of the first stage. Settings menu: all pages,
   and the choices are kept for the next start. Start screen: finds the ROM, also
   in a zip, and refuses another file.
   Reduced flashing on these routes: at Standard, the only visible change is a cut
-  to black before the stage, which fades for about 0.2 seconds.
+  to black before the stage, which fades for about 0.2 seconds. In the whole
+  game one thing really flashes: the last enemy turns white at each hit, up to
+  6 changes of brightness a second, 1 to 4 with the setting. The map coming
+  closer before a stage is not softened.
+  Save states go on the same on the other systems: tried between Linux, Windows
+  and Android (in its emulator).
   Build 8, Steam Deck program: a simulated controller works the game and the
   menu, and changed buttons are kept; stopped for 20 seconds, as in sleep, the
   game goes on with its sound. Both packed programs, from the start to the title
   menu: the same pictures and sound on Windows and Linux.
 
-NOT CHECKED YET
-  A real screen, a real controller, how it sounds, speed and sleep on the Steam
-  Deck itself, widescreen on a real screen.
+NOT COVERED BY THE SCRIPTS
+  How it feels and sounds on a real screen, speed and sleep on the Steam Deck
+  itself. That is what play notes are for (TESTING.md).
 
 AI DISCLOSURE
   What this project adds was written with Claude, an AI model from Anthropic,

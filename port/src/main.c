@@ -94,7 +94,7 @@ static void MenuHint(void) {
     if (shot && frame == kShot) snesrecomp_window_shot(shot);
     if (!shot && driver && !strcmp(driver, "dummy")) return;
     if (frame == kGod && GodMode_Get(NULL)) snes_osd_push("GOD MODE is on (Game options)", 5000);      /* it is kept from one start to the next */
-    if (frame != kHint) return;
+    if (frame != kHint || Qm_Opened()) return;
     int pad = 0;
     for (int i = 0; i < SDL_NumJoysticks() && !pad; i++) pad = SDL_IsGameController(i);
 #ifdef __ANDROID__

@@ -20,7 +20,7 @@ for A in $ABIS; do
     -DAR2_SDL2_SOURCE="$SDL" -DSNESRECOMP_SDL_BACKEND=SDL2 -DRECOMP_UI_SDL3=OFF -DSNESRECOMP_SDL3_FETCH=OFF \
     -DSNESRECOMP_INTERPRETER_ONLY=ON "-DCMAKE_C_FLAGS=$M" "-DCMAKE_CXX_FLAGS=$M" > "$L/cfg-$A.log" 2>&1 \
     || { tail -30 "$L/cfg-$A.log"; exit 1; }
-  nice -n 15 ninja -C "$B" -j2 Actraiser2SNESRecomp > "$L/bld-$A.log" 2>&1 \
+  nice -n 15 ninja -C "$B" -j${JOBS:-2} Actraiser2SNESRecomp > "$L/bld-$A.log" 2>&1 \
     || { grep -m20 -A3 -E "error:|undefined symbol|FAILED" "$L/bld-$A.log"; exit 1; }
   mkdir -p "$J/jniLibs/$A"
   "$BIN/llvm-strip" --strip-unneeded -o "$J/jniLibs/$A/libmain.so" "$(find "$B" -name libmain.so -type f | head -1)"

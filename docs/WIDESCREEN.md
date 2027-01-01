@@ -22,6 +22,7 @@ Seen there and put right:
 | Death Heim, scene texts | words appeared twice | rows with words stay in the middle, mist and water go on |
 | Benefic, the pond | a piece of water missing at the sides | the same rule by map, not by content |
 | The opening scene | the mist stopped at the old edges in the top 48 lines | only the map with the numbers is held back there; seen |
+| Every stage, an enemy of several pieces crossing the old edge (the user, 2026-12-31: "When mobs activate on stage 1 goblins their hands flash") | hands, legs, flames gone for some pictures: the body was the game's sprite, the rest ours and always behind it | all pieces beyond the old edge are ours, in the game's order: by height, then the later object, then the first piece; build 18 |
 | Last fight of the Palace (rooms 69 and 70), Death Heim (86, 87) | the Earth and the last enemy's body are one picture of 256 dots, cut off at the old edge | the original shape in these four rooms; seen |
 
 **The ends of a room** (user, 2026-12-31: "with anchoring on the left and right side"): the view stops against the room's edge and the
@@ -29,6 +30,9 @@ whole extra width goes to the other side, so no side is black there. The numbers
 they are one drawn piece around the clock. Only the view slides; the game's own camera, and so the game, is the same. For tests,
 `AR2_WIDE_CENTRE=1` keeps the original 256 columns in the middle. Checked in the last rooms of the Palace and in Death Heim (669 pictures,
 60 at a left end, 58 at a right end): timing, memory and the shared part of the picture the same.
+
+**Held upright, a phone always shows 4:3** (the user, 2026-12-31: it "shouldn't allow widescreen"), whatever shape is chosen: a wide picture
+would only be less high there. Turned sideways, the chosen shape is back. From the build after 17. Tested on this PC with `test_shapes.py`, every shape, in play and with the menu open; not yet on Android.
 
 What stays as it is: rooms one screen wide keep both sides black (the bosses of Industen and others). World map, title, password page and
 texts keep the original shape.

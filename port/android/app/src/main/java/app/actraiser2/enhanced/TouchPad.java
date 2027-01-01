@@ -11,7 +11,8 @@ import android.view.View;
 
 import org.libsdl.app.SDLActivity;
 
-/** SNES buttons on the screen, for playing without a controller. Hidden in the start screen and while one is connected.
+/** SNES buttons on the screen, for playing without a controller. Hidden in the start screen. While one
+ *  is connected only MENU stays, as in Quintet Enhanced Recomp: many small controllers have no handy way to open the settings.
  *  In the settings menu a touch beside the buttons goes on to the menu, whose lines can be tapped (after Quintet Recomp). */
 @SuppressLint("ViewConstructor")
 final class TouchPad extends View {
@@ -24,7 +25,7 @@ final class TouchPad extends View {
     private final Runnable watch = this::watch;
     private PadLayout place = new PadLayout(1, 1, false);
     private int held, spent, mode;
-    private boolean wanted, tapping;
+    private boolean wanted, small, tapping;                   // small: only MENU
 
     TouchPad(Context context) {
         super(context);
@@ -59,12 +60,13 @@ final class TouchPad extends View {
     /** Four times a second: where the program is, and whether a controller is there. */
     private void watch() {
         int now = ActRaiser2Activity.nativeMode();
-        boolean show = now != 0 && !controller();
-        if (now != mode || show != wanted) {
+        boolean show = now != 0, pad = show && controller();
+        if (now != mode || show != wanted || pad != small) {
             release();
             mode = now;
             wanted = show;
-            ActRaiser2Activity.nativeTouch(show || now == 0);
+            small = pad;
+            ActRaiser2Activity.nativeTouch(!pad);              // the menu is drawn between the buttons only where they are
             place = new PadLayout(Math.max(getWidth(), 1), Math.max(getHeight(), 1), mode == 2);
             invalidate();
         }
@@ -94,6 +96,8 @@ final class TouchPad extends View {
     public boolean onTouchEvent(MotionEvent e) {
         if (!wanted) return false;                            // the program gets the touch itself
         int action = e.getActionMasked(), now = 0;
+        // Beside MENU the whole touch goes to the program, as without these buttons.
+        if (small && action == MotionEvent.ACTION_DOWN && (place.at(e.getX(), e.getY()) & MENU) == 0) return false;
         boolean end = action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL;
         if (action == MotionEvent.ACTION_DOWN) {
             tapping = mode == 2 && place.at(e.getX(), e.getY()) == 0 && Math.hypot(e.getX() - place.padX, e.getY() - place.padY) > place.padR;
@@ -108,7 +112,7 @@ final class TouchPad extends View {
         }
         if (!end)
             for (int i = 0; i < e.getPointerCount(); i++)
-                if (action != MotionEvent.ACTION_POINTER_UP || i != e.getActionIndex()) now |= place.at(e.getX(i), e.getY(i));
+                if (action != MotionEvent.ACTION_POINTER_UP || i != e.getActionIndex()) now |= place.at(e.getX(i), e.getY(i)) & (small ? MENU : -1);
         spent = action == MotionEvent.ACTION_DOWN ? 0 : spent & now;
         hold(now & ~spent);
         return true;
@@ -134,13 +138,15 @@ final class TouchPad extends View {
         if (!wanted) return;
         PadLayout p = place;
         line.setStrokeWidth(p.unit * .004f);
-        disc(c, p.padX, p.padY, p.padR, false);
-        int[] way = {RIGHT, DOWN, LEFT, UP};
-        for (int i = 0; i < 4; i++)
-            disc(c, p.padX + p.padR * .62f * (float) Math.cos(i * Math.PI / 2),
-                    p.padY + p.padR * .62f * (float) Math.sin(i * Math.PI / 2), p.padR * .30f, (held & way[i]) != 0);
+        if (!small) {
+            disc(c, p.padX, p.padY, p.padR, false);
+            int[] way = {RIGHT, DOWN, LEFT, UP};
+            for (int i = 0; i < 4; i++)
+                disc(c, p.padX + p.padR * .62f * (float) Math.cos(i * Math.PI / 2),
+                        p.padY + p.padR * .62f * (float) Math.sin(i * Math.PI / 2), p.padR * .30f, (held & way[i]) != 0);
+        }
         for (int i = 0; i < PadLayout.BITS.length; i++) {
-            if (p.r[i] == 0) continue;
+            if (p.r[i] == 0 || small && PadLayout.BITS[i] != MENU) continue;
             String name = PadLayout.NAMES[i];
             disc(c, p.x[i], p.y[i], p.r[i], (held & PadLayout.BITS[i]) != 0);
             text.setTextSize(p.r[i] * (name.length() > 1 ? .46f : .75f));

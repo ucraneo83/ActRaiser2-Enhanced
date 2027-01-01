@@ -6,7 +6,7 @@ D=$(cd "$(dirname "$0")/.." && pwd); P=${PROJECT:-$HOME/ar2-recomp/projects/Actr
 X=$P/snesrecomp/runner/src; N=$(grep -oE 'ROM_ZIP_WANTED_[A-Z]+=[0-9A-Fa-fxu]+' "$D/port/CMakeLists.txt" | sed 's/^/-D/')
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 gcc -O2 -w -fsanitize=address,undefined $N -DSDL_MAIN_HANDLED -DSNESRECOMP_SDL3=0 -I"$D/port/src" -I"$X" -I"$X/desktop" $(sdl2-config --cflags) \
-  "$D/port/src/start_screen.c" "$X/snes_overlay_draw.c" "$D/tools/start_unit.c" -o "$T/x" $(sdl2-config --libs)
+  "$D/port/src/start_screen.c" "$D/port/src/save_files.c" "$X/snes_overlay_draw.c" "$D/tools/start_unit.c" -o "$T/x" $(sdl2-config --libs)
 mkdir -p "$T/h/roms/folder" "$T/z/in/folder"; (cd "$T/z"; python3 -I "$D/tools/rom_test_files.py" "$R"); cp "$T/z/zip others first.zip" "$T/h/roms/b good.zip"; cp "$T/z/changed.sfc" "$T/h/roms/a wrong.sfc"; cp "$T/z/read me.txt" "$T/h/roms/" 2>/dev/null || true
 export SDL_VIDEODRIVER=dummy SDL_RENDER_DRIVER=software HOME=$T/h ASAN_OPTIONS=detect_leaks=0; cd "$T"; bad=0
 t() { # NAME WANTED(result|ROM|skipped next time) SCRIPT [KNOWN]
@@ -18,9 +18,9 @@ t none "0||0" '..sUAs'                                   # nothing chosen: PLAY 
 t wrong "0||0" '..s' z/changed.sfc
 t choose "1|$H|0" '..AsAsDAsAsDDAsA'                      # a folder, the wrong ROM, then the zip with it
 t exit "0||0" '..BsA' "$K"
-t lines "1|$K|0" '..DsDsDsDsDsUDA' "$K"                    # five lines, none for a save; after the last comes the first
-t skip "1|$K|1" '..DDDAsUUUA' "$K"
-t skip_off "1|$K|0" '..DDDAsUUUA' "$K"
+t lines "1|$K|0" '..DsDsDsDsDsDsUDA' "$K"                  # six lines; after the last comes the first
+t skip "1|$K|1" '..DDDDAsUUUUA' "$K"
+t skip_off "1|$K|0" '..DDDDAsUUUUA' "$K"
 t swap "1|$K|0" '..UAsDA' "$K"; grep -q accept=right ui.ini && echo "swap: kept" || { echo "swap: NOT KEPT"; bad=1; }; rm ui.ini
 export START_TOUCH=1                                      # as on a phone: taps on the lines, as big as a finger
 START_SIZE=2340x1080 t sideways "1|$K|0" '..sT1800,0160' "$K"

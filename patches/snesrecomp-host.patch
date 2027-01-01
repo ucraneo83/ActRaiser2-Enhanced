@@ -1001,6 +1001,30 @@ index b43fa185..b06692cc 100644
      const size_t offset =
          bytes.size() >= 512 && (bytes.size() % 0x8000u) == 512u ? 512u : 0u;
      uint8_t digest[32];
+diff --git a/runner/src/rom_identity.c b/runner/src/rom_identity.c
+index e4ae9e2f..2b4fb545 100644
+--- a/runner/src/rom_identity.c
++++ b/runner/src/rom_identity.c
+@@ -5,6 +5,7 @@
+ #include "rom_identity.h"
+ 
+ #include "crc32.h"
++#include "rom_zip.h"
+ #include "snes/exhirom.h"
+ #include "sha1.h"
+ #include "sha256.h"
+@@ -308,6 +309,11 @@ SnesRomVerdict snes_rom_identity_check_file(
+     }
+     fclose(f);
+   }
++  if (data) {                       /* a zipped ROM reads as the ROM, here as everywhere (after the ActRaiser 1 port) */
++    size_t n = (size_t)size;
++    rom_zip_unwrap(&data, &n);
++    size = (long)n;
++  }
+   if (!data && size != 0) {
+     SnesRomFacts local;
+     SnesRomFacts *out = facts ? facts : &local;
 diff --git a/runner/src/rom_image_verify.c b/runner/src/rom_image_verify.c
 index c7028cc7..43a22bed 100644
 --- a/runner/src/rom_image_verify.c
@@ -1038,7 +1062,7 @@ index 826327da..4bb0e233 100644
  #endif
  
 diff --git a/runner/src/snes/ppu.c b/runner/src/snes/ppu.c
-index 6182a5cc..89f7d867 100644
+index 6182a5cc..7e22aa3e 100644
 --- a/runner/src/snes/ppu.c
 +++ b/runner/src/snes/ppu.c
 @@ -543,6 +543,16 @@ void PpuSetWidescreenBg3Widen(Ppu *ppu, uint8_t from_y) {
@@ -1073,10 +1097,28 @@ index 6182a5cc..89f7d867 100644
    } else if (!PpuApplyLayerAnchorBand(ppu, layer, y, &win, ws_bias)) {
      PpuApplyMarginGap(ppu, layer, &win, ws_bias);
    }
+@@ -3704,7 +3722,7 @@ static bool ppu_evaluateSprites(Ppu* ppu, int line) {
+         // Lower OAM indices are processed later and overwrite higher ones.
+                 dst[0] = z + pixel;
+                 if(ppu->extraObjectCount)
+-                  ppu->objectOrder[dst-ppu->objBuffer.data]=(uint64_t)((slot-first_slot)&127)<<32;
++                  ppu->objectOrder[dst-ppu->objBuffer.data]=(uint64_t)((slot-first_slot)&127)<<32|0x80000000u;  /* after host objects of this slot */
+             }
+         }
+     if (!extra_view && nativeTilesFound > 34 &&
 diff --git a/runner/src/snes/ppu.h b/runner/src/snes/ppu.h
-index 17e1b2fe..a35d5425 100644
+index 17e1b2fe..90dad971 100644
 --- a/runner/src/snes/ppu.h
 +++ b/runner/src/snes/ppu.h
+@@ -84,7 +84,7 @@ typedef struct PpuExtraObject {
+   int32_t x, y;
+   uint16_t width, height, stride;
+   uint8_t priority, math, oamSlot;
+-  uint32_t order; /* stable tie within oamSlot; zero is reserved for native OAM */
++  uint32_t order; /* stable tie within oamSlot, from 1; below 0x80000000: before the native sprite of that slot */
+   const uint16_t *pixels;
+ } PpuExtraObject;
+ 
 @@ -255,6 +255,12 @@ struct Ppu {
    // so a BG3 status bar never tiles into the margins). SMW sets it to the HUD
    // band height so water/level content on BG3 below the bar fills 16:9.

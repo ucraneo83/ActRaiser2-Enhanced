@@ -179,6 +179,9 @@ double Qm_ShapeAspect(void) {
   static const double a[kQmShape_Count] = { 0, 4.0 / 3.0, 16.0 / 9.0, 16.0 / 10.0, 21.0 / 9.0 };
   return a[Qm_Shape()];
 }
+/* No wide picture on a phone held upright (the user, 2026-12-31). The limit is PadLayout.java's. The choice is kept for sideways. */
+static int s_upright;
+int Qm_Upright(int w, int h) { return s_upright = w > 0 && h > 0 && w * 100 < h * 115; }
 static const char *const kShapeName[kQmShape_Count] = { "AUTO (FIT)", "4:3 ORIGINAL", "16:9", "16:10", "21:9" };
 
 static void SetShape(int shape) {
@@ -402,8 +405,13 @@ static void Enter(int scr) {
   while (!Selectable(M.sel[scr])) M.sel[scr]++;
 }
 
+/* Once the menu is found, how to open it need not be said any more; the message lay over the menu's upper edge. (After Quintet.) */
+static int s_opened;
+int Qm_Opened(void) { return s_opened; }
 void Qm_Open(void) {
   if (!G) return;
+  if (!s_opened) snes_osd_push(" ", 1);
+  s_opened = 1;
   (void)Qm_AcceptRight();
   memset(&M, 0, sizeof M);
   M.open = 1;
@@ -943,7 +951,7 @@ static void DrawWide(void) {
     else if (i == n - 1) RowAt(i, y, "BACK", C_LIGHT);
     else DrawItem(ItemAt(i), i, y);
   }
-  Footer(s == 0 ? (sh == kQmShape_Auto ? "FILLS YOUR SCREEN" : sh == kQmShape_4x3 ? "AS ON THE CONSOLE" : "ALWAYS THIS SHAPE") : it ? it->help : "");
+  Footer(s == 0 ? (s_upright ? "HELD UPRIGHT: ALWAYS 4:3" : sh == kQmShape_Auto ? "FILLS YOUR SCREEN" : sh == kQmShape_4x3 ? "AS ON THE CONSOLE" : "ALWAYS THIS SHAPE") : it ? it->help : "");
 }
 
 static void DrawGame(void) {

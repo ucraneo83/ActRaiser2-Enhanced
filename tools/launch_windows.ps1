@@ -9,7 +9,7 @@
 param([Parameter(Mandatory)][string]$Package, [Parameter(Mandatory)][string]$Rom, [Parameter(Mandatory)][string]$Out, [int]$Seconds = 14, [string]$Driver = '', [switch]$Pages)
 $ErrorActionPreference = 'Stop'
 if (Test-Path $Out) { throw "exists: $Out" }
-$Package = (Resolve-Path $Package).Path; $Rom = (Resolve-Path $Rom).Path
+$Package = (Resolve-Path $Package).ProviderPath; $Rom = (Resolve-Path $Rom).ProviderPath
 $Out = (New-Item -ItemType Directory $Out).FullName
 Expand-Archive $Package "$Out\p"
 $exe = (Get-ChildItem "$Out\p" -Recurse -Filter *.exe | Select-Object -First 1).FullName

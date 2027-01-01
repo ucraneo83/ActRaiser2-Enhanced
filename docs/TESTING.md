@@ -19,4 +19,6 @@ A first test build. Please say which build (README, first lines), where in the g
    Please say so when you report anything seen with it on.
 10. **Widescreen** (menu > WIDESCREEN, AUTO at first): is it as smooth as 4:3 ORIGINAL? At the left and right of the picture and at both
     ends of a room: anything missing, repeated, jumping, or enemies that appear late?
-11. **The game:** anything that looks or sounds wrong compared with the original, in any stage.
+11. **Saves on another device:** start screen > EXPORT / IMPORT SAVES. Take your save states from the phone to the Deck or back. Is it clear what to do? Do
+    they load there?
+12. **The game:** anything that looks or sounds wrong compared with the original, in any stage.

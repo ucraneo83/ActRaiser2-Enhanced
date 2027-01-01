@@ -63,6 +63,7 @@ target_sources(Actraiser2SNESRecomp PRIVATE
     src/smooth_crouch.c
     src/quintet_menu.c
     src/start_screen.c
+    src/save_files.c
     src/gen_stubs.c
 )
 

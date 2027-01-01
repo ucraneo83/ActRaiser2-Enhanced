@@ -17,7 +17,7 @@ is met as a release yet.
 | Portable installation | config, saves and settings beside the program | - |
 | Save anywhere, save states | in the settings menu; a loaded state goes on exactly as without the break in two stages (`STAGES.md`) | by script: the menu's own slots, rewind, build 1's states in later builds; the game itself only has passwords |
 | Text legible at 1280x800 | not checked | look at it on the Deck |
-| **Reduced flashing option** | in build 1, off by default; ordinary play on the tested routes looks normal; no real flash found on 14 walks or in magic | bosses and stage ends, as the playthrough reaches them |
+| **Reduced flashing option** | in build 1, off by default; ordinary play on the tested routes looks normal; whole game measured 2026-12-31: one real flash, the last enemy white at each hit, 6 changes a second, with the option 1 to 4 (`STAGES.md`) | the map coming closer before a stage is not softened |
 | **Testing mode with God mode** | in the settings menu (GAME OPTIONS), off by default, reachable with the pad; tested by script 2026-12-29, see below; a crash after a rescue found and corrected in build 9 (`tools/test_god_rescue.py`) | try it on the Deck; bosses |
 | Documentation statement, licence | in the README | done: README, `licenses/` in the packages |
 | Windows build stated as not run on real Windows hardware | done: the package README says that it was run by script on one Windows 11 PC | - |
