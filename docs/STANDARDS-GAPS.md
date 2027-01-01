@@ -20,7 +20,7 @@ is met as a release yet.
 | **Reduced flashing option** | in build 1, off by default; ordinary play on the tested routes looks normal; no real flash found on 14 walks or in magic | bosses and stage ends, as the playthrough reaches them |
 | **Testing mode with God mode** | in the settings menu (GAME OPTIONS), off by default, reachable with the pad; tested by script 2026-12-29, see below; a crash after a rescue found and corrected in build 9 (`tools/test_god_rescue.py`) | try it on the Deck; bosses |
 | Documentation statement, licence | in the README | done: README, `licenses/` in the packages |
-| Windows build stated as not run on real Windows hardware | done: the package README says that nobody has played it and that it was only run by script on one Windows 11 PC | - |
+| Windows build stated as not run on real Windows hardware | done: the package README says that it was run by script on one Windows 11 PC | - |
 | Suspend / resume (Deck) | by script on the PC: stopped for 20 s, then on at 60 pictures a second, sound without a hole (`tools/test_sleep.py`, 2026-12-30) | on the Deck itself |
 
 ### Android APK

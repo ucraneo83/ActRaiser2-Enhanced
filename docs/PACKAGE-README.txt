@@ -42,7 +42,7 @@ Builds (CRC32 of the program)
   Build 12, 2026-12-30: Windows B0C4D4A2, Steam Deck 2AF4868D
     Windows: on PCs with an old graphics driver the start window and the game
     stayed black. Corrected: seen on the screen of such a PC (Windows 11).
-    Nobody has played the Windows version yet. Steam Deck: as build 11.
+    Steam Deck: as build 11.
   Build 11, 2026-12-30: Windows 57B81E91, Steam Deck 13212779
     In the settings menu one push of the stick moves one line; before, it could
     jump several. The start window has an EXIT button.
@@ -81,7 +81,7 @@ STEAM DECK
 WINDOWS
   Unpack the zip, start Actraiser2SNESRecomp.exe and choose the ROM. Windows may
   warn about an unknown program.
-  NOBODY HAS PLAYED THE WINDOWS BUILD YET. It was only run by script, without a
+  The Windows build was run by script, without a
   window, on one Windows 11 PC. The maintainer tests on a Steam Deck.
 
 CONTROLS
