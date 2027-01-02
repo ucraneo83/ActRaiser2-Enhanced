@@ -9,8 +9,8 @@ import tempfile
 
 from PIL import Image
 
-NAMES = 'settings picture widescreen accessibility controls controller gameoptions savestates savestates2'.split()
-SCRIPT = '..s A..s B D A..s B D A..s B DDD A..s D A..s B B D A..s B D A..s A...s'       # letters: see ScriptStep in quintet_menu.c
+NAMES = 'settings picture widescreen accessibility controls controller gameoptions savestates savestates2 savestates_confirm savestates_replaced'.split()
+SCRIPT = '..s A..s B D A..s B D A..s B DDD A..s D A..s B B D A..s B D A..s A...s A..s A...s'       # letters: see ScriptStep in quintet_menu.c
 
 
 def collect(folder, out, prefix):
@@ -39,7 +39,7 @@ if __name__ == '__main__':
             Image.open(f'{d}/window_{i:02d}.ppm').save(f'{out}/deck_{n}.png')
             os.remove(f'{d}/window_{i:02d}.ppm')
         open(d + '/config.ini', 'w').write(ini)
-        subprocess.run(exe + ['--no-launcher', '--exit-at-frame', '1360'], cwd=d, timeout=120, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        subprocess.run(exe + ['--no-launcher', '--exit-at-frame', '1500'], cwd=d, timeout=120, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                        env=dict(env, SDL_VIDEODRIVER='dummy', SNESRECOMP_HEADLESS_PRESENT='1', QM_SHARP='1', QM_OPEN='760', QM_SCRIPT=SCRIPT, SNESRECOMP_DUMP_DIR=d, AR2_TEST_HINT=d + '/hint.ppm'))
         collect(d, out, 'deck')
     print(sorted(os.listdir(out)))

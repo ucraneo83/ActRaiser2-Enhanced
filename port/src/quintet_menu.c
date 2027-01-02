@@ -1035,9 +1035,12 @@ static void Slider(int y, int pct, int sel) {
   snprintf(b, sizeof b, "%d%%", pct);
   TextR(y, b, C_LIGHT);
 }
+/* One message at a time in the line at 178, and only this function writes there: the question, then what has happened, then the restart, then the help.
+ * (Two of them lay on each other on the SAVE STATES page; from Quintet Recomp, 0fa57fa.) */
 static void Footer(const char *help) {
   Fill(7, 174, 242, 1, C_MID);
   if (M.armed) TextC(178, "PRESS AGAIN TO CONFIRM", C_RED);
+  else if (g_note && M.scr == SCR_STATES) TextC(178, g_note, C_GOLD);
   else if (M.restart_note && (!help || !help[0])) TextC(178, "COUNTS FROM THE NEXT START ON", C_GOLD);
   else if (help) TextC(178, help, C_GOLD);
 #ifdef __ANDROID__
@@ -1158,7 +1161,6 @@ static void DrawGame(void) {
     if (M.top + VISIBLE < n) Fill(128 - k, 173 - k, 2 * k + 1, 1, C_GOLD);
   }
   Footer(it && it->restart && M.restart_note ? NULL : it ? it->help : "");
-  if (it && it->restart && M.restart_note) TextC(178, "COUNTS FROM THE NEXT START ON", C_GOLD);
 }
 
 static void DrawAccess(void) {
@@ -1197,8 +1199,7 @@ static void DrawStates(void) {
   const char *in = Tr(g_st.there ? g_st.pic ? "" : "NO PICTURE" : "EMPTY");
   Text(PX + (kThumbW - Len(in) * 8) / 2, PY + 52, in, C_DIM);
   Text(PX, PY + kThumbH + 6, g_st.when, C_LIGHT);
-  if (g_note && !M.armed) { Footer(NULL); TextC(178, g_note, C_GOLD); }
-  else Footer(s == STA_SAVE && g_st.there ? "REPLACES THE ONE KEPT HERE" : help[s]);
+  Footer(s == STA_SAVE && g_st.there ? "REPLACES THE ONE KEPT HERE" : help[s]);
 }
 
 static void DrawControls(void) {

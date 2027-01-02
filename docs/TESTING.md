@@ -2,6 +2,8 @@
 
 A first test build. Please say which build (README, first lines), where in the game, and what you did.
 
+**Steam Deck:** Set the Steam Deck's frame limit to 60 (the minimum): press the ... button, Performance.
+
 1. **Start:** the start screen opens, finds or asks for the ROM, and starts the game. Is it easy to read and to use with the controller?
    Try your ROM as a zip as well. Does the drawn cartridge look right?
 2. **Controller:** works at once, without setup. A and B jump, X and Y attack. Is the stick comfortable?

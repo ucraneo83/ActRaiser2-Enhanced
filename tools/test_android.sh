@@ -1,6 +1,7 @@
 #!/bin/bash
 # Start the app in the shared Android emulator and take pictures: start screen with the file chooser, game upright, game sideways, every page. Needs a ticket and 4 GB
-# of free memory on Windows; one emulator at a time. WSL:  bash test_android.sh X86_64.apk ROM.sfc NEW_DIR      (SHORT=1: without the pages and shapes; PART=menu: also without the saves)
+# of free memory on Windows; one emulator at a time. WSL:  bash test_android.sh X86_64.apk ROM.sfc NEW_DIR      (SHORT=1: without the pages and shapes; PART=menu: also without the saves;
+# PART=states: only the start screen, the game and the SAVE STATES messages on a filled slot, sideways and upright, about 4 minutes)
 set -eo pipefail
 APK=$1 ROM=$2 OUT=$3; [ -z "$PART" ] || SHORT=1; T=$(cd "$(dirname "$0")" && pwd); I=app.actraiser2.enhanced
 pgrep qemu-system > /dev/null && { echo "somebody's emulator is running: not touched"; exit 1; }
@@ -49,6 +50,10 @@ alive "after PLAY"
 tap() { a shell input swipe "$1" "$2" "$1" "$2" 120; sleep .7; }
 A() { tap 2243 724; }; B() { tap 2115 852; }; D() { tap 225 860; }
 dot() { a shell input tap $((450 + $1 * 5625 / 1000)) $(($2 * 4821 / 1000)); sleep 1; }
+if [ "$PART" = states ]; then
+turn 1; sleep 20; shot s1-game; touch 71 71; shot s2-settings; for n in 1 2 3 4 5 6 7; do D; done; A; shot s3-savestates; A; sleep 1; shot s4-saved; A; shot s5-confirm; A; sleep 1; shot s6-replaced; alive "save states"
+turn 0; shot s7-upright-menu; touch 81 76; shot s8-upright-game; alive upright; a logcat -d -b crash | tail -5; [ -z "$BAD" ] || exit 1; echo "PART=states: done, look at the pictures"; exit 0
+fi
 if [ -z "$SHORT" ]; then
 # Several pictures each way: the opening is dark between its scenes. Upright MENU is at the top left, above the picture, since build 19. The places are PadLayout's for 1080 x 2340 and 2340 x 1080.
 turn 0; for n in a b c; do shot "3-upright-$n"; sleep 4; done; alive upright

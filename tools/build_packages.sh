@@ -4,8 +4,10 @@
 set -eo pipefail
 P=${PROJECT:-$HOME/ar2-recomp/projects/Actraiser2SNESRecomp}; W=$HOME/quintet/tools/win; L=$HOME/ar2-recomp/logs
 M="-ffile-prefix-map=$HOME=."                        # no folder names of this PC in the program
+# release: -O3. The framework's own default, quick, is -O1, whatever CMAKE_BUILD_TYPE says: up to v0.20.0 every package was built so.
+# Measured (tools/cost.py): it gains little, and it was not why the game was slow on the user's Steam Deck. pack.py and build_android.sh refuse anything else.
 O="-G Ninja -DCMAKE_BUILD_TYPE=Release -DSNESRECOMP_SDL_BACKEND=SDL2 -DRECOMP_UI_SDL3=OFF -DSNESRECOMP_SDL3_FETCH=OFF
-   -DSNESRECOMP_INTERPRETER_ONLY=ON"
+   -DSNESRECOMP_INTERPRETER_ONLY=ON -DSNESRECOMP_BUILD_PROFILE=release"
 cd "$P"; mkdir -p "$L"
 D=build-deck
 if [ "$1" != win ]; then

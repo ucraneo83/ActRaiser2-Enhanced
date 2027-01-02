@@ -73,6 +73,8 @@ for plat, build, exe in (('Windows', 'build-win', EXE + '.exe'), ('SteamDeck', '
             assert need and not extra, f'{f} needs {extra}'
     licences.copy(S, SDL2 + '/share/licenses/SDL2/LICENSE.txt', d + '/licenses')
     assert open(d + '/licenses/CREDITS.txt', encoding='utf-8').read() == open(D + '/docs/CREDITS.md', encoding='utf-8').read(), 'CREDITS.txt is not the one in docs'
+    rules = open(f'{S}/{build}/build.ninja').read()
+    assert 'SNESRECOMP_BUILD_PROFILE:STRING=release' in open(f'{S}/{build}/CMakeCache.txt').read() and ' -O3 ' in rules and ' -O1 ' not in rules and ' -O0 ' not in rules, f'{build} is not built with full optimisation'
     data = open(q, 'rb').read()
     assert f'{VERSION}\0'.encode() in data, f'{q} is another build'
     assert f'\0{VERSION[1:]}\0'.encode() in data, f'{q} lacks its number alone: CHECK FOR UPDATE of an older version would refuse it'

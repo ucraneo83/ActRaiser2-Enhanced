@@ -3,6 +3,12 @@ ACTRAISER 2 - PC AND STEAM DECK PORT
 
 Builds (CRC32 of the program)
   @VERSION@, @DATE@: Windows @WIN@, Steam Deck @DECK@
+    Corrected: on a screen that takes fewer than 60 pictures a second (a Steam Deck
+    with its frame limit at 40, a 50 Hz television) the whole game ran slower and
+    the sound crackled. Now the game keeps its speed, and pictures are left out.
+    Corrected: messages on the SAVE STATES page lay on each other.
+    The start screen no longer flashes black when the program opens.
+  v0.20.0, 2027-01-01: Windows 3A9368B7, Steam Deck 5254B34A
     No more slowdown: where the console could not finish its work in time, the
     game stood still for moments (the intro, Industen, Death Field). PICTURE >
     SLOWDOWN: ORIGINAL brings that back.
@@ -125,6 +131,8 @@ WHAT YOU NEED
   Any other version is refused. No part of the game is in this package.
 
 STEAM DECK
+  Set the Steam Deck's frame limit to 60 (the minimum): press the ... button,
+  Performance.
   1. In Desktop Mode, unpack ActRaiser2-SteamDeck.tar.gz.
   2. Put the ROM into the unpacked folder (or choose it later on the start screen).
   3. Open "Install on Steam Deck" there. It copies the game to Games/ActRaiser2 in

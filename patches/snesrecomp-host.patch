@@ -210,7 +210,7 @@ index d39a48b5..812b81d9 100644
 +int  snesrecomp_vsync_modes(void);
 +int  snesrecomp_pad_guid(char *out, size_t cap);
 diff --git a/runner/src/desktop/host_main.c b/runner/src/desktop/host_main.c
-index 21d22c2b..8f3bc0db 100644
+index 21d22c2b..942306b8 100644
 --- a/runner/src/desktop/host_main.c
 +++ b/runner/src/desktop/host_main.c
 @@ -40,6 +40,7 @@
@@ -821,7 +821,20 @@ index 21d22c2b..8f3bc0db 100644
    /* The ROM cache lives in the writable folder when that is not the
     * executable's: by default the launcher writes one beside the program. */
  #if !defined(SNESRECOMP_TITLE_DATA_DIR)
-@@ -4969,6 +5283,7 @@ static void HostAfterRunFrame(const SnesDesktopHostGame *game, const SnesDesktop
+@@ -4955,6 +5269,12 @@ static void RunInGameLauncher(bool *running, const char **exit_reason) {
+ #endif
+ }
+ 
++/* How long the last picture waited for the screen, in seconds; pictures left out in a row and altogether. */
++static double s_screen_wait;
++static unsigned s_left_out, s_left_out_all;
++/* When the last picture was out, and how far apart the screen takes two. */
++static double s_picture_ended, s_screen_turn = 1 / 60.098811862;
++
+ static int desktop_main(const SnesDesktopHostGame *game, int argc, char **argv);
+ /* Shared Gameplay Diagnostics duties, then the title's own hook. */
+ static void HostAfterRunFrame(const SnesDesktopHostGame *game, const SnesDesktopHostFrameStats *st) {
+@@ -4969,6 +5289,7 @@ static void HostAfterRunFrame(const SnesDesktopHostGame *game, const SnesDesktop
  /* A requested --replay-diagnostic exits 2 unless every recorded execution
   * matched, whichever path ended the host. */
  int snesrecomp_desktop_main(const SnesDesktopHostGame *game, int argc, char **argv) {
@@ -829,7 +842,7 @@ index 21d22c2b..8f3bc0db 100644
  #ifndef SNESRECOMP_APPLICATION_ID
  #define SNESRECOMP_APPLICATION_ID "snesrecomp"
  #endif
-@@ -5098,7 +5413,7 @@ static int desktop_main(const SnesDesktopHostGame *game, int argc, char **argv)
+@@ -5098,7 +5419,7 @@ static int desktop_main(const SnesDesktopHostGame *game, int argc, char **argv)
    }
    /* Capture can also be switched on from the environment. */
    if (capture_mode) snesrecomp_notice_configure(true, HostMessageBox);
@@ -838,7 +851,7 @@ index 21d22c2b..8f3bc0db 100644
    g_unpaced = args.unpaced != 0;
    const int start_paused = args.start_paused;
    const char *script_file = args.script_file;
-@@ -5267,7 +5582,7 @@ static int desktop_main(const SnesDesktopHostGame *game, int argc, char **argv)
+@@ -5267,7 +5588,7 @@ static int desktop_main(const SnesDesktopHostGame *game, int argc, char **argv)
  #endif
    PadGestureConfigure(&g_rewind_gesture, g_config.rewind_gesture, "Select+R3",
                        "rewind", "RewindGesture");
@@ -847,7 +860,7 @@ index 21d22c2b..8f3bc0db 100644
      PadGestureConfigure(&g_launcher_gesture, g_config.launcher_gesture,
                          "Select+L3", "launcher", "LauncherGesture");
    tier2_capture_configure(args.expose_coverage_mod || g_config.expose_coverage_mod,
-@@ -5334,6 +5649,32 @@ static int desktop_main(const SnesDesktopHostGame *game, int argc, char **argv)
+@@ -5334,6 +5655,32 @@ static int desktop_main(const SnesDesktopHostGame *game, int argc, char **argv)
      if (!have_positional)
        FindRomBesideExe(beside_exe, sizeof(beside_exe));
  
@@ -880,7 +893,7 @@ index 21d22c2b..8f3bc0db 100644
  #if defined(RECOMP_LAUNCHER)
      {
        /* A dummy video driver means CI or a screenshot harness: there is no
-@@ -5566,8 +5907,9 @@ static int desktop_main(const SnesDesktopHostGame *game, int argc, char **argv)
+@@ -5566,8 +5913,9 @@ static int desktop_main(const SnesDesktopHostGame *game, int argc, char **argv)
    /* RecompLauncher's Big Picture mode (a controller on the couch) starts the
     * game full screen for this run; its desktop mode keeps the player's choice. */
    {
@@ -892,7 +905,7 @@ index 21d22c2b..8f3bc0db 100644
        ConfigSetRunFullscreen(1);
    }
    if (capture_mode) {
-@@ -6061,6 +6403,7 @@ static int desktop_main(const SnesDesktopHostGame *game, int argc, char **argv)
+@@ -6061,6 +6409,7 @@ static int desktop_main(const SnesDesktopHostGame *game, int argc, char **argv)
    g_state_generation = RtlStateGeneration();
  
    snes_savestate_menu_set_compose(ComposeStateThumbnail);
@@ -900,7 +913,7 @@ index 21d22c2b..8f3bc0db 100644
    host_report_breadcrumb("entering main loop");
    RefreshGameCursor(true);
  
-@@ -6160,6 +6503,7 @@ static int desktop_main(const SnesDesktopHostGame *game, int argc, char **argv)
+@@ -6160,6 +6509,7 @@ static int desktop_main(const SnesDesktopHostGame *game, int argc, char **argv)
  #endif
      if (game->poll_pause && game->poll_pause(g_paused != 0))
        HandleCommand(kKeys_Pause, true);
@@ -908,7 +921,7 @@ index 21d22c2b..8f3bc0db 100644
      while (SDL_PollEvent(&event)) {
        if (SnesSecondaryViewsEvent(&event)) continue;
  #ifdef RECOMP_LAUNCHER_HAS_CAMERA_ZOOM
-@@ -6177,6 +6521,7 @@ static int desktop_main(const SnesDesktopHostGame *game, int argc, char **argv)
+@@ -6177,6 +6527,7 @@ static int desktop_main(const SnesDesktopHostGame *game, int argc, char **argv)
            ChangeWindowScale(event.wheel.y > 0 ? 1 : -1);
          break;
        case SDL_MOUSEBUTTONDOWN:
@@ -916,7 +929,7 @@ index 21d22c2b..8f3bc0db 100644
          if (event.button.button == SDL_BUTTON_LEFT && event.button.clicks == 2) {
            if ((g_win_flags & SNESRECOMP_SDL_WINDOW_FULLSCREEN_DESKTOP) == 0 && (g_win_flags & SDL_WINDOW_FULLSCREEN) == 0 && SDL_GetModState() & KMOD_SHIFT) {
              g_win_flags ^= SDL_WINDOW_BORDERLESS;
-@@ -6333,7 +6678,7 @@ static int desktop_main(const SnesDesktopHostGame *game, int argc, char **argv)
+@@ -6333,7 +6684,7 @@ static int desktop_main(const SnesDesktopHostGame *game, int argc, char **argv)
        continue;
      }
      if (g_paused && !prepare_frame && !g_savestate_menu_hotkey && !g_state_menu_pad_hotkey && !g_rewind_hotkey &&
@@ -925,7 +938,7 @@ index 21d22c2b..8f3bc0db 100644
        g_present_alpha = 1;
        DrawPpuFrameWithPerf();
        snes_host_clock_reset(&video_clock, MonotonicSeconds(), g_simulation_hz, presentation_hz);
-@@ -6462,6 +6807,7 @@ static int desktop_main(const SnesDesktopHostGame *game, int argc, char **argv)
+@@ -6462,6 +6813,7 @@ static int desktop_main(const SnesDesktopHostGame *game, int argc, char **argv)
      /* Pacing. A title that decouples presentation (presentation_hz hook)
       * gets re-presented between simulated frames from the captured field;
       * everyone else presents once per simulated frame. */
@@ -933,7 +946,7 @@ index 21d22c2b..8f3bc0db 100644
      bool paced_realtime = !prepare_frame && !g_turbo && !g_config.disable_frame_delay &&
                            !g_unpaced && !capture_mode;
      bool paced_custom = PresentationDecoupled() && paced_realtime;
-@@ -6479,6 +6825,7 @@ static int desktop_main(const SnesDesktopHostGame *game, int argc, char **argv)
+@@ -6479,6 +6831,7 @@ static int desktop_main(const SnesDesktopHostGame *game, int argc, char **argv)
        snes_host_clock_reset(&video_clock, video_now, g_simulation_hz, presentation_hz);
        g_reset_clock = false;
      }
@@ -941,7 +954,7 @@ index 21d22c2b..8f3bc0db 100644
      if (paced_realtime &&
          (!snes_host_clock_simulation_due(&video_clock, MonotonicSeconds()) ||
           (paced_custom && snes_host_clock_presentation_first(&video_clock, MonotonicSeconds())))) {
-@@ -6620,13 +6967,23 @@ static int desktop_main(const SnesDesktopHostGame *game, int argc, char **argv)
+@@ -6620,13 +6973,23 @@ static int desktop_main(const SnesDesktopHostGame *game, int argc, char **argv)
        continue;   /* guest was frozen: no frame to run or present */
      }
      g_open_launcher_hotkey = 0;
@@ -966,7 +979,7 @@ index 21d22c2b..8f3bc0db 100644
        GameReset();
        continue;   /* guest was frozen: no frame to run or present */
      }
-@@ -6681,6 +7038,7 @@ static int desktop_main(const SnesDesktopHostGame *game, int argc, char **argv)
+@@ -6681,6 +7044,7 @@ static int desktop_main(const SnesDesktopHostGame *game, int argc, char **argv)
      bool runahead_captured = false;
      {
        const uint32 word = lua_bridge_frame_start(inputs | GetActiveControllers() | debug_server_get_controller_active_mask());
@@ -974,7 +987,7 @@ index 21d22c2b..8f3bc0db 100644
        if (prepare_frame || g_turbo || !snes_runahead_run_frame(word))
          RtlRunFrame(word);
        else
-@@ -6728,7 +7086,9 @@ static int desktop_main(const SnesDesktopHostGame *game, int argc, char **argv)
+@@ -6728,7 +7092,9 @@ static int desktop_main(const SnesDesktopHostGame *game, int argc, char **argv)
        host_report_breadcrumb("first frame simulated");
      else if (frameCtr % 3600 == 0)   /* ~once a minute at 60 fps */
        host_report_breadcrumb("heartbeat: frame=%u", frameCtr);
@@ -985,7 +998,64 @@ index 21d22c2b..8f3bc0db 100644
        double now = MonotonicSeconds();
        if (last_turbo_present <= 0.0 || (now - last_turbo_present) >= (1.0 / 50.0)) {
          last_turbo_present = now;
-@@ -6920,6 +7280,7 @@ static int desktop_main(const SnesDesktopHostGame *game, int argc, char **argv)
+@@ -6765,22 +7131,47 @@ static int desktop_main(const SnesDesktopHostGame *game, int argc, char **argv)
+     ProfileEnd(kProfileTrace, profile_start);
+     RecordFrameTiming(runahead_captured);
+     guest_stalled = paced_realtime && game->guest_stall && game->guest_stall() != 0;
++    const bool slow_screen = s_screen_turn > 1.02 / g_simulation_hz;              /* under 58.9 pictures a second */
+     if (paced_realtime && !guest_stalled) {
+       bool keep_debt = game->keep_pacing_debt && game->keep_pacing_debt();
++      /* Late because a slow screen let the last picture wait: that time is made up for, see below. Longer than a tenth of a second is a window being
++       * dragged or a sleeping machine, not a slow screen. */
++      if (slow_screen && s_screen_wait > .004 && guest_start - video_clock.next_simulation < .1) keep_debt = true;
+       snes_host_clock_simulation_done_from_start(&video_clock, guest_start,
+                                       MonotonicSeconds(), keep_debt,
+                                       RtlLastFramePeriods());
+     }
+     else
+       snes_host_clock_reset(&video_clock, MonotonicSeconds(), g_simulation_hz, presentation_hz);
+-    if (!g_snes->disableRender && !guest_stalled &&
++    /* A screen that takes fewer pictures a second than the game makes (a Steam Deck set to 40, a 50 Hz television) holds every picture back. With one
++     * picture for every step the game then ran at the screen's pace: 40 steps a second instead of 60, and the sound ran dry (the user's Deck, 2027-01-01).
++     * So when the next step is due already, this picture is left out, never the step; at most four in a row, so that something is always seen.
++     * Only on such a screen: on an ordinary one (59.79 to 60.00 Hz are a hair slower than the console) a picture would be lost every few seconds, a jerk
++     * in scrolling (found by the Quintet session), and more after every hitch of a busy machine. There everything stays as it was. */
++    const double step_done = MonotonicSeconds();
++    const bool late = paced_realtime && !paced_custom && !guest_stalled && !(run_frames && frameCtr >= run_frames) &&
++                      step_done >= video_clock.next_simulation;
++    /* A slower machine: with one more step first the screen's next turn would be missed, and fewer pictures seen than the screen takes. So this one is shown
++     * although it is late, up to three steps late (the rule is the Robotrek session's, display_pace.h). */
++    const double turn_in = s_picture_ended + s_screen_turn - step_done;
++    const bool last_chance = turn_in > 0 && turn_in < step_done - guest_start && step_done - video_clock.next_simulation < 3 / g_simulation_hz;
++    const bool leave_out = late && slow_screen && !last_chance && s_left_out < 4;
++    if (leave_out) { s_left_out++; s_left_out_all++; }
++    if (!leave_out && !g_snes->disableRender && !guest_stalled &&
+         (!paced_custom || snes_host_clock_presentation_due(&video_clock, MonotonicSeconds()) ||
+          (run_frames && frameCtr >= run_frames))) {
++      s_left_out = 0;
+       double presented_at = MonotonicSeconds();
+       g_present_alpha = paced_custom && presentation_hz != g_simulation_hz
+           ? snes_host_clock_alpha(&video_clock,
+                 snes_host_clock_presentation_time(&video_clock, presented_at)) : 1;
+       DrawPpuFrameWithPerf();
++      const double ended = MonotonicSeconds(), apart = ended - s_picture_ended;
++      s_screen_wait = ended - presented_at;
++      /* Learned quickly downwards, slowly upwards: a missed turn or a hitch must not count much. Fast forward tells nothing about the screen. */
++      if (!paced_realtime) s_screen_turn = 1 / g_simulation_hz;
++      else if (apart < .1) s_screen_turn += (apart - s_screen_turn) * (apart < s_screen_turn ? .3 : apart < s_screen_turn * 1.5 ? .1 : .01);
++      s_picture_ended = ended;
+       ++presentations;
+       snes_host_clock_presentation_done(&video_clock, presented_at);
+     }
+@@ -6886,6 +7277,7 @@ static int desktop_main(const SnesDesktopHostGame *game, int argc, char **argv)
+   lua_bridge_shutdown();
+   HeadlessCapture_Finish();
+   host_report_breadcrumb("exit: %s after %u frames", exit_reason, frameCtr);
++  host_report_breadcrumb("pictures left out for a slower screen: %u", s_left_out_all);
+   host_report_breadcrumb("video totals: simulations=%u presentations=%llu seconds=%.3f",
+                          frameCtr, (unsigned long long)presentations,
+                          run_end - run_start);
+@@ -6920,6 +7312,7 @@ static int desktop_main(const SnesDesktopHostGame *game, int argc, char **argv)
    if (game->on_shutdown) game->on_shutdown();
    if (!g_netplay_session && (!game->sram_write_allowed || game->sram_write_allowed()))
      RtlWriteSram();
@@ -993,7 +1063,7 @@ index 21d22c2b..8f3bc0db 100644
    fprintf(stderr, "{\"snesrecomp_frame_outputs\":{\"enhanced_fields_produced\":%llu,"
        "\"enhanced_compositions\":%llu,"
        "\"game_compositions\":%llu,\"ppu_compositions\":%llu,"
-@@ -7080,7 +7441,7 @@ static void HandleCommand(uint32 j, bool pressed) {
+@@ -7080,7 +7473,7 @@ static void HandleCommand(uint32 j, bool pressed) {
    }
  
    if (j == kKeys_Turbo) {
@@ -1002,7 +1072,7 @@ index 21d22c2b..8f3bc0db 100644
      return;
    }
  
-@@ -7175,6 +7536,11 @@ static bool KeyRunsWhileHeld(int cmd) {
+@@ -7175,6 +7568,11 @@ static bool KeyRunsWhileHeld(int cmd) {
  }
  
  static void HandleInput(int keyCode, int keyMod, bool pressed) {
@@ -1014,7 +1084,7 @@ index 21d22c2b..8f3bc0db 100644
    if (g_game && g_game->quick_state_actions) {
      SDL_Scancode scan = snesrecomp_sdl_scancode_from_key((SDL_Keycode)keyCode);
      for (int i = 0; i < 2; ++i)
-@@ -7277,7 +7643,7 @@ static void SeatRawJoystick(SDL_Joystick *joystick) {
+@@ -7277,7 +7675,7 @@ static void SeatRawJoystick(SDL_Joystick *joystick) {
    memset(gi, 0, sizeof(*gi));
    gi->joystick = joystick;
    gi->raw_joystick = true;
@@ -1023,7 +1093,7 @@ index 21d22c2b..8f3bc0db 100644
    gi->joystick_id = id;
    for (int j = 0; j < kSnesHostPadSeats; ++j)
      gi->used |= g_raw_in_use[j] == (uint32)id + 1;
-@@ -7290,9 +7656,27 @@ static void SeatRawJoystick(SDL_Joystick *joystick) {
+@@ -7290,9 +7688,27 @@ static void SeatRawJoystick(SDL_Joystick *joystick) {
   * extra interface can be such a joystick, and it left the real gamepad as
   * player 2, which a one-player game never reads. A raw joystick the player
   * picked, or has pressed a button on, keeps its seat. */
@@ -1051,7 +1121,7 @@ index 21d22c2b..8f3bc0db 100644
    return gi->raw_joystick && !gi->used && !g_config.player_guid[j][0] &&
           g_seat_instance[j] != (uint32)gi->joystick_id + 1;
  }
-@@ -7349,8 +7733,11 @@ static void OpenOneGamepad(int i) {
+@@ -7349,8 +7765,11 @@ static void OpenOneGamepad(int i) {
      GamepadInfo *gi = &g_gamepad[found_idx];
      SDL_Joystick *displaced = gi->joystick;
      if (displaced) UnseatRawJoystick(gi);
@@ -1064,7 +1134,7 @@ index 21d22c2b..8f3bc0db 100644
      gi->joystick_id = joystick_id;
      if (displaced) SeatRawJoystick(displaced);
    } else {
-@@ -7472,6 +7859,51 @@ static void ApplyVolume(void) {
+@@ -7472,6 +7891,51 @@ static void ApplyVolume(void) {
  #endif
    g_sdl_audio_mixer_volume = (v * SNESRECOMP_SDL_MIX_MAXVOLUME + 50) / 100;
  }
@@ -1116,7 +1186,7 @@ index 21d22c2b..8f3bc0db 100644
  static void HandleVolumeAdjustment(int volume_adjustment) {
    g_config.volume = IntMin(IntMax(0, g_config.volume + volume_adjustment * 5), 100);
    ApplyVolume();
-@@ -7505,7 +7937,9 @@ static void HandleGamepadAxisInput(GamepadInfo *gi, int axis, Sint16 value) {
+@@ -7505,7 +7969,9 @@ static void HandleGamepadAxisInput(GamepadInfo *gi, int axis, Sint16 value) {
    if (axis == SDL_CONTROLLER_AXIS_LEFTX || axis == SDL_CONTROLLER_AXIS_LEFTY) {
      *(axis == SDL_CONTROLLER_AXIS_LEFTX ? &gi->last_axis_x : &gi->last_axis_y) = value;
      int buttons = 0;
@@ -1127,7 +1197,7 @@ index 21d22c2b..8f3bc0db 100644
      /* 64 bits: at full up-left the sum of squares is 2^31. A centred stick
       * points nowhere, also with a deadzone of 0. */
      const int64_t x = gi->last_axis_x, y = gi->last_axis_y;
-@@ -7524,6 +7958,12 @@ static void HandleGamepadAxisInput(GamepadInfo *gi, int axis, Sint16 value) {
+@@ -7524,6 +7990,12 @@ static void HandleGamepadAxisInput(GamepadInfo *gi, int axis, Sint16 value) {
        };
        uint8 angle = (uint8)(int)(ApproximateAtan2(gi->last_axis_y, gi->last_axis_x) * 64.0f + 0.5f);
        buttons = kSegmentToButtons[(uint8)(angle + 16 + 64) >> 5];

@@ -16,7 +16,7 @@ M="-ffile-prefix-map=$HOME=."
 rm -rf "$W/app"; cp -r "$D/port/android" "$W/app"
 for A in $ABIS; do
   B=$W/build-$A
-  nice -n 15 cmake -S "$P" -B "$B" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
+  nice -n 15 cmake -S "$P" -B "$B" -G Ninja -DCMAKE_BUILD_TYPE=Release -DSNESRECOMP_BUILD_PROFILE=release -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
     -DANDROID_ABI="$A" -DANDROID_PLATFORM=android-28 -DANDROID_STL=c++_static -DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON \
     -DAR2_SDL2_SOURCE="$SDL" -DSNESRECOMP_SDL_BACKEND=SDL2 -DRECOMP_UI_SDL3=OFF -DSNESRECOMP_SDL3_FETCH=OFF \
     -DSNESRECOMP_INTERPRETER_ONLY=ON "-DCMAKE_C_FLAGS=$M" "-DCMAKE_CXX_FLAGS=$M" > "$L/cfg-$A.log" 2>&1 \

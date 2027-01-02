@@ -120,11 +120,11 @@ if ($from.Success -and $to.Success) {
     'speed: {0:N1} pictures a second' -f $speed; $ok = $ok -and $speed -gt 50
 } else { 'speed: NOT MEASURED'; $ok = $false }
 if ($Pages) {                                            # every page of the settings, as ui_pictures.py does it: window_NN.ppm and hint.ppm in $Out
-    $env:SDL_AUDIODRIVER = 'dummy'; $env:QM_OPEN = '760'; $env:QM_SCRIPT = '..s A..s B D A..s B D A..s B DDD A..s D A..s B B D A..s B D A..s A...s'
+    $env:SDL_AUDIODRIVER = 'dummy'; $env:QM_OPEN = '760'; $env:QM_SCRIPT = '..s A..s B D A..s B D A..s B DDD A..s D A..s B B D A..s B D A..s A...s A..s A...s'
     $env:SNESRECOMP_DUMP_DIR = $Out; $env:AR2_TEST_HINT = "$Out\hint.ppm"
-    $p = Start-Process $exe -ArgumentList '--rom', "`"$Rom`"", '--no-launcher', '--exit-at-frame', '1360' -WorkingDirectory (Split-Path $exe) -PassThru
+    $p = Start-Process $exe -ArgumentList '--rom', "`"$Rom`"", '--no-launcher', '--exit-at-frame', '1500' -WorkingDirectory (Split-Path $exe) -PassThru
     if (-not $p.WaitForExit(60000)) { Stop-Process -Id $p.Id; 'pages: did not end'; $ok = $false }
     Remove-Item Env:SDL_AUDIODRIVER, Env:QM_OPEN, Env:QM_SCRIPT, Env:SNESRECOMP_DUMP_DIR, Env:AR2_TEST_HINT -ErrorAction Ignore
-    "pages: $(@(Get-ChildItem "$Out\window_*.ppm").Count) of 9, hint: $(Test-Path "$Out\hint.ppm")"
+    "pages: $(@(Get-ChildItem "$Out\window_*.ppm").Count) of 11, hint: $(Test-Path "$Out\hint.ppm")"
 }
 if ($ok) { 'OPENS ON WINDOWS (look at start-screen.png and game-screen.png)' } else { 'NOT AS WANTED'; exit 1 }

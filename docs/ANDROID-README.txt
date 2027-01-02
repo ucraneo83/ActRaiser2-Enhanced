@@ -5,7 +5,9 @@ Played on a real Android device by the maintainer (earlier builds: speed, contro
 
 (Versions were called builds before: build 18 is v0.18.0.)
 
-New in this version: no more slowdown where the console could not finish its work in time (the intro, Industen, Death Field); PICTURE > SLOWDOWN: ORIGINAL brings it back. It gives the phone more
+New in this version: on a screen that takes fewer than 60 pictures a second the whole game ran slower and the sound crackled. Now the game keeps its speed, and pictures are left out.
+Corrected: messages on the SAVE STATES page lay on each other.
+New in v0.20.0: no more slowdown where the console could not finish its work in time (the intro, Industen, Death Field); PICTURE > SLOWDOWN: ORIGINAL brings it back. It gives the phone more
 to do in busy moments: if the game stutters there, choose ORIGINAL.
 CONTINUE on the start screen goes on exactly where you left off; the place is kept when you leave and about once a minute while you play. It fits only the same version: after an update use a save state.
 CLEARER SOUND, off at first: less muffled than the original.

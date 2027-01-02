@@ -829,16 +829,20 @@ int StartScreen_Run(const StartGame *g, const char *first, char *rom, size_t cap
   const char *force = getenv("START_SIZE");
   if (force) sscanf(force, "%dx%d", &ww, &wh);
 #ifdef __ANDROID__
-  const Uint32 whole = SDL_WINDOW_FULLSCREEN;          /* without the phone's status bar, and beside its camera too, as the game */
+  const Uint32 hidden = 0, whole = SDL_WINDOW_FULLSCREEN;          /* without the phone's status bar, and beside its camera too, as the game */
 #else
   const char *desk = getenv("XDG_CURRENT_DESKTOP");   /* a Steam Deck in Gaming Mode stretches a window to its screen */
   const Uint32 whole = desk && !strcmp(desk, "gamescope") ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0;
+  /* Shown only when its first picture is there. Opened at once it was black for a few pictures: empty at first, and SDL makes the window anew when it
+   * takes OpenGL (seen on the Steam Deck). Full screen: as large as the screen from the beginning, so that the first picture fits. (Quintet Recomp, 0fa57fa) */
+  const Uint32 hidden = SDL_WINDOW_HIDDEN;
+  if (whole && !force) { SDL_Rect all; if (SDL_GetDisplayBounds(0, &all) == 0 && all.w > 0 && all.h > 0) { ww = all.w; wh = all.h; } }
 #endif
-  SDL_Window *w = S.e ? SDL_CreateWindow(g->title, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, ww, wh, SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI | whole) : NULL;
+  SDL_Window *w = S.e ? SDL_CreateWindow(g->title, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, ww, wh, SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI | whole | hidden) : NULL;
   SDL_Renderer *r = w ? SDL_CreateRenderer(w, -1, SDL_RENDERER_PRESENTVSYNC) : NULL;
   if (w && !r) r = SDL_CreateRenderer(w, -1, SDL_RENDERER_SOFTWARE);
   SDL_Texture *t = NULL;
-  int result = kStart_NoWindow, tw = 0, th = 0;
+  int result = kStart_NoWindow, tw = 0, th = 0, seen = !hidden;
   if (r) {
     for (int i = 0; i < SDL_NumJoysticks(); i++) if (SDL_IsGameController(i)) SDL_GameControllerOpen(i);
     S.sel = L_ROM;
@@ -877,6 +881,7 @@ int StartScreen_Run(const StartGame *g, const char *first, char *rom, size_t cap
       WindowShot(r);
       SDL_RenderPresent(r);
       DrawLock(false);
+      if (!seen) { seen = 1; SDL_ShowWindow(w); SDL_RaiseWindow(w); continue; }          /* and the same picture again at once, now that it is seen */
       ScriptStep(&in);
       SDL_Delay(8);
     }
