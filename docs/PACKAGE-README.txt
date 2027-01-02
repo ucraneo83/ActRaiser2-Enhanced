@@ -3,6 +3,20 @@ ACTRAISER 2 - PC AND STEAM DECK PORT
 
 Builds (CRC32 of the program)
   @VERSION@, @DATE@: Windows @WIN@, Steam Deck @DECK@
+    Widescreen: enemies at the sides are awake now. They act, hit and can be hit
+    wherever you see them; before, they stood still until they reached the old 4:3
+    picture. So a wide picture can be a little harder. 4:3 ORIGINAL plays exactly
+    as before.
+    SHAPE: two shapes now, 4:3 ORIGINAL and 16:9; AUTO takes the one that fills
+    more of your screen. On a Steam Deck that is 16:9 with a thin black bar above
+    and below. 16:10 is gone; whoever had chosen it gets 16:9.
+    Things that fall or fly in no longer appear in the middle of the wide picture's
+    sides; they come from its edge or spread over its whole width.
+    CHOOSE ROM on a Steam Deck: the first choice is where to look, and a memory
+    card is called SD CARD. The installer says which entry in Steam is the old one.
+    PICTURE > HD MODE 7 is off at first now: the turning world map is the console's
+    own. Whoever wants the finer one switches it on, from the next start on.
+  v0.20.1, 2027-01-01: Windows 0593DC73, Steam Deck 8B8238B3
     Corrected: on a screen that takes fewer than 60 pictures a second (a Steam Deck
     with its frame limit at 40, a 50 Hz television) the whole game ran slower and
     the sound crackled. Now the game keeps its speed, and pictures are left out.

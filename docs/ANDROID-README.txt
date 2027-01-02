@@ -5,7 +5,10 @@ Played on a real Android device by the maintainer (earlier builds: speed, contro
 
 (Versions were called builds before: build 18 is v0.18.0.)
 
-New in this version: on a screen that takes fewer than 60 pictures a second the whole game ran slower and the sound crackled. Now the game keeps its speed, and pictures are left out.
+New in this version: turn the phone whenever you like. Upright the picture is 4:3, sideways 16:9. SHAPE has two shapes now, 4:3 ORIGINAL and 16:9; AUTO takes the one that fills more of your screen (on a phone 16:9, on a 4:3 tablet 4:3). 16:10 is gone; whoever had chosen it gets 16:9. What is beside the upright picture lives on
+unseen, cannot hit you, and is there at once when you turn the phone. Enemies at the sides of a wide picture are awake now: they act, hit and can be hit wherever you see them; before, they stood
+still until they reached the old 4:3 picture. So a wide picture can be a little harder. 4:3 ORIGINAL plays exactly as before.
+New in v0.20.1: on a screen that takes fewer than 60 pictures a second the whole game ran slower and the sound crackled. Now the game keeps its speed, and pictures are left out.
 Corrected: messages on the SAVE STATES page lay on each other.
 New in v0.20.0: no more slowdown where the console could not finish its work in time (the intro, Industen, Death Field); PICTURE > SLOWDOWN: ORIGINAL brings it back. It gives the phone more
 to do in busy moments: if the game stutters there, choose ORIGINAL.

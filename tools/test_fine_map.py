@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""HD MODE 7 on the PICTURE page (port/src/fine_map.c): on by default (the user, 2027-01-01). WSL, two cores, ticket:
+"""HD MODE 7 on the PICTURE page (port/src/fine_map.c): off by default (the user, 2027-01-01). WSL, two cores, ticket:
      python3 tools/test_fine_map.py NEW_DIR [EXE]                (the map, about 2 minutes)
      STAGES=1 python3 tools/test_fine_map.py NEW_DIR [EXE]       (every stage, about 3 minutes)
 The map: the recorded whole game (ref/gf_whole/script.txt) from power-on to the map, in a window of 1280 x 800 that nobody sees, as on a Steam Deck with RENDERER = AUTO. The
 window's own picture is kept twice a second and the places are counted where a column differs from the one beside it: the console's picture, enlarged, has at most two for each of
 its own 256 columns (the edge between two may be a mixed dot, sharp_scale.h): 512; a finer map has far more. Only pictures with black sides count: the map is 4:3, the opening film
-is wide. Cases: nothing chosen; the framework's own line "Mode7Enabled = 0" in config.ini, which must not count; switched off; on with REDUCED FLASHING, which must show the
-filtered picture; switched off in the menu, for the next start. Game memory must be the same in all.
+is wide. Cases: nothing chosen, with the framework's own line "Mode7Enabled = 1" and our older line hdmode7=1, which must not count; switched on, with that line at 0; on with REDUCED FLASHING, which must show the
+filtered picture; switched on in the menu, for the next start. Game memory must be the same in all.
 The stages: the same window pictures with it on and off, both through OpenGL: only a turning ground may differ, nothing else, the MENU button included (the message beside it is left out: it goes by the clock).
 Needs click_shim.c and what gf_compare.py left."""
 import concurrent.futures as cf, glob, os, re, subprocess, sys
@@ -59,7 +59,7 @@ def ok(what, good, got=''):
 def stage(base, on):
     d = f'{out}/{base}_{on}'
     os.makedirs(d + '/f')
-    open(d + '/menu.ini', 'w').write(f'aspect=0\ngodmode=1\nhdmode7={on}\n')
+    open(d + '/menu.ini', 'w').write(f'aspect=0\ngodmode=1\n{"hdmap=1" if on else ""}\n')
     open(d + '/config.ini', 'w').write('[Graphics]\nRenderer = opengl\nOutputMethod = OpenGL\n')
     open(d + '/in.txt', 'w').writelines(x for x in open(A + '/ref/gf_whole/script.txt') if base - 200 <= int(x.split()[0]) <= base + 700)
     e = dict(os.environ, HOME=d, SDL_VIDEODRIVER='offscreen', SDL_AUDIODRIVER='dummy', LD_PRELOAD=out + '/click.so', SHOTS=d + '/f', EVERY='50', WIN_W='1280', WIN_H='800', SNESRECOMP_HEADLESS_PRESENT='1', QM_TOUCH='1',
@@ -93,22 +93,22 @@ if os.environ.get('STAGES'):
     sys.exit(bad > 0)
 
 with cf.ThreadPoolExecutor(2) as ex:
-    J = dict(first=ex.submit(go, 'first', '', own=0), off=ex.submit(go, 'off', 'hdmode7=0\n'), soft=ex.submit(go, 'soft', '', '..DD..A..R...B..B..'), pick=ex.submit(go, 'pick', '', '..A..DDDDDDDD..sR..s.B..B..'))
+    J = dict(on=ex.submit(go, 'on', 'hdmap=1\n', own=0), first=ex.submit(go, 'first', 'hdmode7=1\n'), soft=ex.submit(go, 'soft', 'hdmap=1\n', '..DD..A..R...B..B..'), pick=ex.submit(go, 'pick', '', '..A..DDDDDDDD..sR..s.B..B..'))
     R = {k: j.result() for k, j in J.items()}
 said = {k: f"{r['columns']} places, {r['shots']} pictures, drawn by {r['drawn']}" for k, r in R.items()}
-ok("nothing chosen, the framework's line says off: finer all the same, through OpenGL", R['first']['columns'] > 800 and R['first']['drawn'] == 'opengl', said['first'])
-ok("OFF, the framework's line says on: the console's picture, no OpenGL", 300 < R['off']['columns'] <= 520 and R['off']['drawn'] != 'opengl', said['off'])
+ok("ON, the framework's line says off: finer, through OpenGL", R['on']['columns'] > 800 and R['on']['drawn'] == 'opengl', said['on'])
+ok("nothing chosen, the framework's line and our older one say on: the console's picture, no OpenGL", 300 < R['first']['columns'] <= 520 and R['first']['drawn'] != 'opengl', said['first'])
 ok('on with REDUCED FLASHING: the filtered picture, not the finer one', R['soft']['filter'] and 300 < R['soft']['columns'] <= 520, said['soft'])
-ok('switched off in the menu: kept for the next start, this run stays as it was', 'hdmode7=0' in open(out + '/pick/menu.ini').read() and R['pick']['columns'] > 800, said['pick'])
-m = R['first']['memory']
+ok('switched on in the menu: kept for the next start, this run stays as it was', 'hdmap=1' in open(out + '/pick/menu.ini').read() and 300 < R['pick']['columns'] <= 520, said['pick'])
+m = R['on']['memory']
 ok('game memory the same in all', len(m) == len(MARKS) and all(r['memory'] == m for k, r in R.items()), ' '.join(f"{k}:{len(r['memory'])}" for k, r in R.items()))
 s = Image.new('RGB', (2 * 644, 3 * 404), (60, 90, 120))
 for i, r in enumerate(R.values()):
     if r['best']:
         s.paste(Image.open(r['best']).resize((640, 400)), (i % 2 * 644, i // 2 * 404))
 s.save(out + '/sheet.png')
-if R['first']['best']:
-    Image.open(R['first']['best']).save(out + '/fine.png')
+if R['on']['best']:
+    Image.open(R['on']['best']).save(out + '/fine.png')
 for d in glob.glob(out + '/*/f/*.ppm'):
     os.remove(d)
 print('all as wanted; look at sheet.png' if not bad else f'{bad} WRONG')

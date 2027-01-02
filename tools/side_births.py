@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The wide picture: does a creature appear or vanish in full view at the sides? The user, 2027-01-01, Steam Deck, stage 1: "The flying insects kn stage one repeat sometomes on the
 edges and one kjst dissaprared on the rigt".      python3 tools/side_births.py NEW_DIR START [FRAMES] [stand|walk]        (WSL, one core, about 20 s a place, ticket)
-START: a state of ref/bases. Plays it in our build, God mode on, 16:10 as on the Deck, and reads the game's list of objects (see widescreen.c) after every game frame. An object is
+START: a state of ref/bases. Plays it in our build, God mode on, 16:9, and reads the game's list of objects (see widescreen.c) after every game frame. An object is
 known by its slot; said is every one that enters or leaves the list while a part of it stands in the shown picture, and where: L and R are the sides beyond the original 256 columns.
 A picture of each such moment (the frame before and after) goes on NEW_DIR/sheet.png, to be looked at. AR2_EXE: another program."""
 import glob, os, re, subprocess, sys
@@ -10,9 +10,9 @@ from PIL import Image, ImageDraw
 A = os.path.expanduser('~/ar2-recomp')
 EXE = os.environ.get('AR2_EXE', A + '/projects/Actraiser2SNESRecomp/build-deck/Actraiser2SNESRecomp')
 out, base, n, way = os.path.abspath(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3]) if len(sys.argv) > 3 else 600, sys.argv[4] if len(sys.argv) > 4 else 'walk'
-W = int(os.environ.get('WIDE', 308))
+W = int(os.environ.get('WIDE', 342))
 os.makedirs(out + '/cap'), os.makedirs(out + '/ram')
-open(out + '/menu.ini', 'w').write('aspect=%d\ngodmode=1\n' % {308: 3, 342: 2}[W])
+open(out + '/menu.ini', 'w').write('aspect=%d\ngodmode=1\n' % {256: 1, 342: 2}[W])
 open(out + '/config.ini', 'w').write('[Graphics]\nRenderer = software\nOutputMethod = SDL-Software\nIgnoreAspectRatio = 1\n')
 with open(out + '/in.txt', 'w') as f:
     if way == 'walk':
@@ -47,6 +47,7 @@ def objects(m):
 
 signed16 = lambda v: ((v + 0x8000) & 0xFFFF) - 0x8000
 was, events, lives = None, [], {}
+middle = set()          # drawings that come or go in the middle of the picture too: that is their way, not the edge's doing
 have = [m for m in marks if os.path.exists(f'{out}/ram/wram_{m:06d}.bin')]
 for m in have:
     now = objects(m)
@@ -55,6 +56,7 @@ for m in have:
     if was is not None:
         for o in sorted(set(was) ^ set(now)):
             x, y, flags, pic, bank, corner = (was if o in was else now)[o][:6]
+            if 0 <= x < 256 and -16 < y < 240: middle.add((pic, bank))
             if -left - 8 < x < 256 + right + 8 and -16 < y < 240 and not 0 <= x < 256:
                 events.append((m, h, 'gone' if o in was else 'born', o, x, y, pic, bank, 'L' if x < 128 else 'R'))
         # the same slot somewhere else at once: the game has put it there, as it does with flyers that come again
@@ -68,10 +70,12 @@ for m in have:
 for f in [] if os.environ.get('KEEP') else glob.glob(out + '/ram/*'):
     os.remove(f)
 print(f'exit {rc}, {len(have)} game frames, sides {sorted(set(sides))[:6]}; in view at the sides: {sum(e[2] == "born" for e in events)} appear, {sum(e[2] == "gone" for e in events)} vanish; {sum(e[2].startswith("jumps") for e in events)} jump')
-for e in events[:40]:
+only = [e for e in events if (e[6], e[7]) not in middle and not e[2].startswith('jumps')]
+print(f'  of these {len(only)} by drawings that never do so in the middle')
+for e in only[:14]:
     print('  game frame %d, picture %d: %s, object %04x at %d,%d, drawing %04x of bank %02x, side %s' % e)
 tiles = []
-for m, h, what, o, x, y, pic, bank, side in events[:24]:
+for m, h, what, o, x, y, pic, bank, side in only[:16]:
     for d in (-1, 0, 1):
         p = f'{out}/cap/frame_{h + d:06d}.png'
         if os.path.exists(p):

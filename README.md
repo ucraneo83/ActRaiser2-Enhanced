@@ -8,10 +8,10 @@ ActRaiser 2 has **no official PC release** — *ActRaiser Renaissance* (2021) re
 first game — and (as of 2026-12-28) **no community recompilation or decompilation exists**.
 This project is a genuine, non-redundant native route for the sequel.
 
-> **Status: test builds (2027-01-01).** v0.20.1 for Windows, Steam Deck and Android. The ROM is taken as it is or inside a
+> **Status: test builds (2027-01-01).** v0.21.0 for Windows, Steam Deck and Android. The ROM is taken as it is or inside a
 > zip. Earlier builds have been played by the maintainer, on a phone (up to v0.18.0) and on a Steam Deck. The Windows program opens on Windows 11. All
-> 14 stages and the ending have been played through by script, with God mode on, and are the same as in an emulator
-> (`docs/PLAYTHROUGH.md`); what is still open is in `docs/PLAN.md`.
+> 14 stages and the ending have been played through by script, with God mode on, in the original 4:3, and are the same as in an
+> emulator (`docs/PLAYTHROUGH.md`); what is still open is in `docs/PLAN.md`.
 
 ## AI disclosure
 
@@ -33,7 +33,7 @@ All of it is our own code or shared code of our other projects, and can be switc
 - **No slowdown**: where the console fell behind, the game stays at full speed (can be switched back).
 - **CONTINUE** where you left off, **CHECK FOR UPDATE** on the start screen, clearer sound, an installer for the Steam Deck.
 - **On a Steam Deck:** set the Deck's frame limit to 60 (the minimum): press the ... button, Performance.
-- **Widescreen** in the stages up to the shape of your screen, or the original 4:3 (`docs/WIDESCREEN.md`).
+- **Widescreen** in the stages, 16:9, with enemies awake at its sides, or the original 4:3 (`docs/WIDESCREEN.md`).
 - **Save states** with pictures, rewind, export and import of them. The game itself has only passwords.
 - **Fast forward** (2x, 3x, 4x or as fast as it goes) and **run-ahead** (a button shows its effect sooner).
 - **Controller and keyboard**, each button and key of which can be changed; touch buttons and a MENU button on touch screens.

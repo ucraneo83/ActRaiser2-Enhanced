@@ -16,7 +16,7 @@
 #include "desktop/sdl_compat.h"
 
 /* Picture shapes. A game offers the first `shapes` of them. */
-enum { kQmShape_Auto, kQmShape_4x3, kQmShape_16x9, kQmShape_16x10, kQmShape_21x9, kQmShape_Count };
+enum { kQmShape_Auto, kQmShape_4x3, kQmShape_16x9, kQmShape_Count };   /* two shapes, 4:3 and 16:9 (the user, 2027-01-01) */
 
 typedef enum { kQm_Header, kQm_Info, kQm_Toggle, kQm_Choice, kQm_Action } QmKind;
 

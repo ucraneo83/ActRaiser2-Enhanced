@@ -171,7 +171,7 @@ static void Load(void) {
   while (f && fgets(line, sizeof line, f)) {
     char k[32]; int v;
     if (sscanf(line, "%31[a-z0-9]=%d", k, &v) != 2) continue;
-    if (!strcmp(k, "aspect")) { if (v >= 0 && v < G->shapes) g_shape = v; }
+    if (!strcmp(k, "aspect")) { if (v >= 0) g_shape = v < G->shapes ? v : kQmShape_16x9; }   /* 3 was 16:10 up to v0.20: the nearest */
     else if (!strcmp(k, "fps")) g_fps = v != 0;
     else if (!strcmp(k, "limitsprites")) g_limit = v == 1;
     else if (!strcmp(k, "deadzone")) g_deadzone = Clampi(v, 0, 60);
@@ -228,13 +228,13 @@ int Qm_Shape(void) {
   return g_shape == kQmShape_4x3 ? kQmShape_Auto : g_shape;   /* the launcher made it wide again */
 }
 double Qm_ShapeAspect(void) {
-  static const double a[kQmShape_Count] = { 0, 4.0 / 3.0, 16.0 / 9.0, 16.0 / 10.0, 21.0 / 9.0 };
+  static const double a[kQmShape_Count] = { 0, 4.0 / 3.0, 16.0 / 9.0 };
   return a[Qm_Shape()];
 }
 /* No wide picture on a phone held upright (the user, 2026-12-31). The limit is PadLayout.java's. The choice is kept for sideways. */
 static int s_upright;
 int Qm_Upright(int w, int h) { return s_upright = w > 0 && h > 0 && w * 100 < h * 115; }
-static const char *const kShapeName[kQmShape_Count] = { "AUTO (FIT)", "4:3 ORIGINAL", "16:9", "16:10", "21:9" };
+static const char *const kShapeName[kQmShape_Count] = { "AUTO (FIT)", "4:3 ORIGINAL", "16:9" };
 
 static void SetShape(int shape) {
   g_shape = shape;
@@ -1141,7 +1141,7 @@ static void DrawWide(void) {
     else if (i == n - 1) RowAt(i, y, "BACK", C_LIGHT);
     else DrawItem(ItemAt(i), i, y);
   }
-  Footer(s == 0 ? (s_upright ? "HELD UPRIGHT: ALWAYS 4:3" : sh == kQmShape_Auto ? "FILLS YOUR SCREEN" : sh == kQmShape_4x3 ? "AS ON THE CONSOLE" : "ALWAYS THIS SHAPE") : it ? it->help : "");
+  Footer(s == 0 ? (s_upright ? "HELD UPRIGHT: ALWAYS 4:3" : sh == kQmShape_Auto ? "16:9 OR 4:3, WHAT FITS BETTER" : sh == kQmShape_4x3 ? "AS ON THE CONSOLE" : "ALWAYS THIS SHAPE") : it ? it->help : "");
 }
 
 static void DrawGame(void) {

@@ -3,6 +3,10 @@
 User's rule (2026-12-30, relayed by the WSL Director): SNES games get widescreen where possible, as in Soul Blazer,
 Illusion of Gaia and Terranigma: a real wider view, not stretched, as an option, the original shape still available.
 
+**From v0.21.0 on: two shapes, 4:3 and 16:9** (the user, 2027-01-01: "16:9 as far as widescreens support goes"; "Gives us a 4:3 targer and a 16:9 target"; of the Steam Deck: "That means 720p on
+steam deck with small black bars but its ok"). AUTO takes the one that leaves less of the screen empty (border 1.54:1). This replaces 16:10 and the 21:9 of the rules below wherever they name it: what
+is kept beside a phone's upright picture reaches as far as a 16:9 picture. An older setting of 16:10 becomes 16:9.
+
 **State (2026-12-31): in build 17, an option on the WIDESCREEN page of the settings menu** (AUTO, 4:3, 16:9, 16:10). A new installation starts with
 AUTO (the user, 2026-12-31: "Auto for all of them"); a chosen shape is kept. The code is `port/src/widescreen.c`.
 
@@ -52,6 +56,46 @@ Also checked on 2026-12-31:
 Proportions: the dots keep the console's shape (7:6), so 342 columns are 16:9; there are no square dots, and so no choice for them.
 
 Seen by the maintainer on a phone (build 18: "Everything fine with goblin hands and widescreen sound"). Not yet on a real Steam Deck.
+
+## The edges the game goes by (v0.21.0, begun 2027-01-01)
+
+The user, 2027-01-01, for all recomps: where sprites and enemies enter, leave and act must follow the shape that is shown, switching live. Up to v0.20.0 the game went by the
+original 256 columns in every shape (see "Fairness" below): enemies at the sides stood still.
+
+| Part | How | State |
+|---|---|---|
+| wake, be drawn, hit and be hit, be taken away | the two comparisons of the game's loop (`80:97AC`, `80:97C1`) get the shown sides | written |
+| set down beside the picture | `83:828B`, `83:8299`: camera + 272, - 16. Probably the insects that "repeat sometimes on the edges" | written |
+| turn round near the edge | `83:C61E`, `83:C62C` | written |
+| set down anywhere across the picture | nine places that add a number from 0 to 255 to the camera: spread over the shown width | written |
+| left as it is | camera + 128 (`82:946D`, `82:9506`), + 208 (`82:A739`), + 96 to 159 (`83:CF84`, `83:CFC0`): places inside the picture | to be looked at |
+
+**The rule (the user, 2027-01-01):** "La mecánica debe funcionar en base de 4.3, pero debe de contener la información visual de 21.9 por si se gira el teléfono"; "que se mantenga el estado de
+memoria siempre en relación widescreen [...] solo la mecánica cambia si giras el teléfono, pero la información existe fuera y se debe reflejar con los cambios de teléfono."
+So two pairs of edges: those of the shown picture decide who wakes, is drawn, hits and is hit; those of a 16:9 picture (21:9 at first), in every shape, decide what the game may delete or send back to its start
+(one place in the loop, `80:983D`, and 65 in the scripts: 30 of them added after the turning test lost an insect of Industen by `82:EC89`; where a script only waits or does not attack outside, it stays so). Only SHAPE 4:3 ORIGINAL is as on the console throughout. An enemy that has not woken yet sleeps on beside an upright picture, and wakes
+when the picture is turned or reaches it. Upright stays 4:3.
+
+**For phones only** (the user, later the same day: "the switch aspect ratio rule just applies to Android builds [...] Only the phone can do an instant switch"): on Windows and the Steam Deck the
+edges of the chosen shape count for everything, and nothing is kept beyond them. If the switching proves too fragile, phones get landscape only (their proposal).
+
+**Refined the same day:** "tienen que existir en 21.9 como base [...] únicamente respetar lo que es visible en la pantalla [...] no deben de poder atacar si estás en 4.3, pero deben de activarse
+inmediatamente en cuanto giras a 21.9 si es que estaban en pantalla." So what has been in the picture and is beside it now goes on, out to the sides of a 16:9 picture: a shot flies on, a creature walks on, as most do on the console as well; nothing hidden hits or is hit, and
+what a hidden one sets down is gone at once. One mark a creature, in a byte of its record the game never names (`$7F:202E`). Fewer than 12 free places for objects: the console's rule.
+Tried and taken out again: letting hidden creatures fall asleep. The 20 places where the game sends one back to its start were not reached once in 33,600 steps (`tools/turn_all.py`: 14 stages,
+the picture turned every 120 steps), so it could not be tested, and was not needed.
+
+Shown later the same day, with two shapes and 65 places in the scripts: turned and back 10 times in each of the 14 stages, 967 awake creatures, none lost (again in four stages after the change to two
+shapes); turned every 120 steps before all 48 boss fights, no standstill; 2,400 steps from the start of each stage at 16:9: with `AR2_WIDE_RULES=0` the same game and middle as 4:3, with the new edges
+every run ends as it should, about 620 pictures looked at. NOT done: the whole game played to the end with the new edges (enemies wake earlier, so the recorded buttons no longer fit), a real phone.
+
+Shown on 2027-01-01 (Linux): 4:3 in all 14 stages, 1,000 steps each, byte for byte and dot for dot as v0.20.0; wide with `AR2_WIDE_RULES=0` the same game and middle as 4:3. Stage 1, 700 steps
+(`tools/test_turn.py`): turned and back at once five times, 22 awake creatures, none lost; narrow for long: settled after 32 steps; the first wide picture has its sprites; with run-ahead the
+same memory. The small things that fall from the trees of stage 1 (`82:E76B`: anywhere across the picture at a fixed height) vanish where they touch ground or mushrooms, also in the middle: no fault.
+
+To show before it goes out: 4:3 byte for byte as v0.20.0; `AR2_WIDE_RULES=0` in the wide shape the same as before (drawing unchanged); no creature that appears or vanishes in full view
+(`tools/side_births.py`, every stage); run-ahead and rewind the same game; no slowdown; every stage and boss played wide (the recorded whole game does not fit any more once enemies wake
+earlier: the routes have to be searched or the stages played in stretches); pictures looked at; the change of shape in the middle of a stage.
 
 ## What helps
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """How much of the processor's time a picture takes: is there room on a Steam Deck? WSL, no window, ONE run at a time, nothing else running, ticket:
     python3 tools/cost.py NAME=PROGRAM [NAME=PROGRAM ...]          (about 15 s a program)
-Intro with the blue fireballs, stage 1 and Death Field on the recorded buttons, at 16:10 as on a Deck: milliseconds of processor time a picture, on average over 600 of them (the starting of the program taken off).
+Intro with the blue fireballs, stage 1 and Death Field on the recorded buttons, at 16:9: milliseconds of processor time a picture, on average over 600 of them (the starting of the program taken off).
 16.7 ms are there; a Steam Deck's processor needs roughly half as much time again as this PC (an estimate)."""
 import os, resource, subprocess, sys
 A = os.path.expanduser('~/ar2-recomp/')
@@ -10,7 +10,7 @@ rooms = [x.split('+')[0].split('@') + [x] for x in open(A + 'ref/gf_whole/sync.t
 
 def go(exe, base, first, n, d):
     os.makedirs(d, exist_ok=True)
-    open(d + '/menu.ini', 'w').write('aspect=3\ngodmode=1\n'); open(d + '/config.ini', 'w').write('[Graphics]\nRenderer = software\nOutputMethod = SDL-Software\n'); open(d + '/in.txt', 'w').write('0 -\n')
+    open(d + '/menu.ini', 'w').write('aspect=2\ngodmode=1\n'); open(d + '/config.ini', 'w').write('[Graphics]\nRenderer = software\nOutputMethod = SDL-Software\n'); open(d + '/in.txt', 'w').write('0 -\n')
     a = [exe, '--rom', A + 'ActRaiser2.sfc', '--no-launcher', '--data-dir', d, '--config', d + '/config.ini', '--unpaced', '--exit-at-frame', str(first + n)]
     env = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy')
     if base:

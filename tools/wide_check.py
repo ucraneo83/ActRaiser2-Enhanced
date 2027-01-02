@@ -41,7 +41,7 @@ def main():
             g.power_on()
             open(old + '/sync.txt', 'w').write(f'{ROOM:x}:' + ','.join(script_of(g, held)[2]))
         sync = open(old + '/sync.txt').read()
-        env = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy', SNESRECOMP_INPUT_CLOCK='ram:30', AR2_WIDE_LOG='1',
+        env = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy', SNESRECOMP_INPUT_CLOCK='ram:30', AR2_WIDE_LOG='1', AR2_WIDE_RULES=os.environ.get('AR2_WIDE_RULES', '0'),
                    AR2_TEST_STEADY=os.environ.get('STEADY', '1'), SNESRECOMP_INPUT_SYNC=sync,
                    SNESRECOMP_RAM_SAVE=f'{out}/our:' + ','.join(map(str, marks)),
                    SNESRECOMP_INPUT_CLOCK_LOG=out + '/clock.txt', SNESRECOMP_EXIT_AFTER_GAME_FRAME=str(end))

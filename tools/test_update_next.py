@@ -19,11 +19,11 @@ class S(BaseHTTPRequestHandler):
 
 
 v = ThreadingHTTPServer(('127.0.0.1', 0), S); threading.Thread(target=v.serve_forever, daemon=True).start()
-shutil.copy(rom, d + '/mine.sfc'); os.makedirs(d + '/saves', exist_ok=True); open(d + '/saves/mine.sav', 'w').write('mine'); open(d + '/menu.ini', 'w').write('fps=1\n'); w = '.' * 16
+shutil.copy(rom, d + '/ActRaiser 2 (USA).sfc'); os.makedirs(d + '/saves', exist_ok=True); open(d + '/saves/mine.sav', 'w').write('mine'); open(d + '/menu.ini', 'w').write('fps=1\n'); w = '.' * 16
 subprocess.run(['./' + E], cwd=d, stdout=open(out + '/log', 'w'), stderr=subprocess.STDOUT, timeout=100, env=dict(os.environ, HOME=out, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy', SDL_RENDER_DRIVER='software',
                START_SCRIPT='..sDDDA' + w * 2 + 'sA' + w * 5 + 'sA' + w, START_SHOTS=out + '/shots', UPDATE_TEST_SERVER=f'http://127.0.0.1:{v.server_port}'))
 bad = 0
 for what, ok in ((f'{was} has become {tag}, to the byte', open(f'{d}/{E}', 'rb').read() == want and was != tag), ('save, settings and ROM stay', open(d + '/saves/mine.sav').read() == 'mine' and 'fps=1' in open(d + '/menu.ini').read()
-                 and open(d + '/mine.sfc', 'rb').read() == open(rom, 'rb').read()), ('the README is the new one', tag in open(d + '/README.txt', encoding='utf-8').read()), ('asked for: ' + ', '.join(seen), len(seen) >= 2)):
+                 and open(d + '/ActRaiser 2 (USA).sfc', 'rb').read() == open(rom, 'rb').read()), ('the README is the new one', tag in open(d + '/README.txt', encoding='utf-8').read()), ('asked for: ' + ', '.join(seen), len(seen) >= 2)):
     print('ok   ' if ok else 'WRONG', what); bad += not ok
 sys.exit(bad > 0)

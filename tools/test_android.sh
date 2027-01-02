@@ -68,10 +68,10 @@ for n in picture skipped; do cmp -s "$OUT/7-tap-$n.png" "$OUT/7-tap-back.png" &&
 touch 71 71; shot 4-sideways-menu-closed; closed 6-settings 4-sideways-menu-closed; touch 2069 228; sleep 3; shot 5-after-start; alive "START by touch"
 else turn 1; fi
 # In the opening, from the state kept above in slot 1. Every SHAPE (UI Master, 2026-12-31), chosen by touch at the right of the page's line (its dot 232, 40), each with the menu open and in play, sideways and upright; 4:3 last (again),
-# and so for what follows (a new installation starts with AUTO). To be measured in the pictures: 4:3 = 1.33, 16:9 = 1.78, 16:10 = 1.6; AUTO as the screen, 16:9 at most and 4:3 at least.
+# and so for what follows (a new installation starts with AUTO). To be measured in the pictures: 4:3 = 1.33, 16:9 = 1.78; AUTO the one of the two that fills more of the screen.
 if [ -z "$SHORT" ]; then
 turn 1; touch 71 71; for n in 1 2 3 4 5 6 7; do D; done; A; D; shot a-load-page; A; sleep 2; shot a-auto-first-sideways; alive "slot 1 loaded"; turn 0; shot a-auto-first-upright      # what everybody sees first
-for s in 4x3 16x9 16x10 auto 4x3; do
+for s in 4x3 16x9 auto 4x3; do
   turn 1; touch 71 71; D; A; dot 232 40; shot "a-$s-sideways-menu"; touch 71 71; shot "a-$s-sideways"
   turn 0; shot "a-$s-upright"; touch 81 76; shot "a-$s-upright-menu"; touch 81 76; alive "shape $s"
 done; turn 1; fi
@@ -91,6 +91,12 @@ a shell cat $F/saves/save1.sav | cmp - "$STATE" && echo "the state from the PC i
 turn 0; shot b-start-upright; turn 1; line 0 25; alive "playing again"
 touch 71 71; for n in 1 2 3 4 5 6 7; do D; done; A; tap 225 604; tap 353 732; sleep 1; shot b-load-slot2; D; D; A; sleep 2; shot b-loaded-slot2; alive "the state from the PC"; turn 0; shot b-loaded-upright; turn 1
 fi
+# The phone is turned in play, in the stage loaded above, with AUTO (the user, 2027-01-01: what is beside the upright picture lives on, and is there at once in the wide one): SHAPE to AUTO by a
+# finger, wide, upright, straight back, and ten turns in a row; pictures of each. The rules themselves: tools/test_turn.py, tools/turn_all.py.
+if [ -z "$PART" ]; then
+touch 71 71; D; A; for n in 1 2 3 4; do dot 232 40; done; shot t-shape-auto; touch 71 71; sleep 1; shot t-1-wide; turn 0; shot t-2-upright; turn 1; shot t-3-wide-again; alive "turned and back"
+for n in 1 2 3 4 5; do turn 0; turn 1; done; shot t-4-after-ten-turns; alive "ten turns"; touch 71 71; D; A; dot 232 40; shot t-shape-4x3; touch 71 71
+fi
 # Fast forward's button (build 19), across from MENU: a touch switches it on, the sign stands at the bottom left, another switches it off. Then MENU hidden (CONTROLS, its line at dot
 # 232, 110): gone, back by a tap in the corner, the next one opens the menu; the phone's Back opens it too.
 tap 2258 71; sleep 2; shot f-fast-on; tap 2258 71; sleep 2; shot f-fast-off; alive "fast forward"
@@ -104,10 +110,11 @@ turn 0; shot f-upright; see f-upright play shown; turn 1
 # Put aside and closed by Android meanwhile, then opened again: it must go on in the game, without the start screen, with the ROM kept as a zip as here (the user's play note
 # on ActRaiser 1, 2026-12-31: "archive, not a ROM"; builds 1 to 17 of this game had it too). After the ActRaiser 1 port.
 shot r-before; a shell input keyevent 3; sleep 6; a shell am kill $I; sleep 2; [ -z "$(a shell pidof $I | tr -d '\r')" ] && echo "closed in the background" || { echo "NOT AS WANTED: it could not be closed in the background"; BAD=1; }
-a shell ls $F | tr -d '\r' | grep -q background.state || { echo "NOT AS WANTED: no kept state"; BAD=1; }
+# grep -c reads to the end: with pipefail, grep -q can fail although the word is there (v0.21.0's first run said "no kept state", and the game went on all the same).
+a shell ls $F | tr -d '\r' | grep -c background.state > /dev/null || { echo "NOT AS WANTED: no kept state"; BAD=1; }
 a shell am start -W -n $I/.ActRaiser2Activity > /dev/null; sleep 10; shot r-after; alive "opened again"
 cmp -s "$OUT/r-after.png" "$OUT/2-next-start.png" && { echo "NOT AS WANTED: it is in the start screen"; BAD=1; } || true
-a shell ls $F | tr -d '\r' | grep -q background.state && { echo "NOT AS WANTED: the kept state was not used"; BAD=1; } || true
+a shell ls $F | tr -d '\r' | grep -c background.state > /dev/null && { echo "NOT AS WANTED: the kept state was not used"; BAD=1; } || true
 # A controller, made by Android's own "uinput" program: of the touch buttons only MENU stays (the user missed it in ActRaiser 1, 2026-12-31), and Select + Start held opens the menu.
 if [ -n "$(a shell which uinput | tr -d '\r')" ]; then
   abs='{"code":%s,"info":{"value":0,"minimum":-32768,"maximum":32767,"fuzz":0,"flat":0,"resolution":0}}'

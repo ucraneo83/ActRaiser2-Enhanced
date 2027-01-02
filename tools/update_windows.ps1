@@ -14,5 +14,10 @@ finally { Remove-Item Env:SDL_VIDEODRIVER, Env:SDL_AUDIODRIVER, Env:SDL_RENDER_D
 Start-Sleep 12; $new = Get-Process | Where-Object { $_.Path -eq "$d\$exe" }; $ran = @($new).Count; $new | Stop-Process -Force; if (-not $server.HasExited) { $server.Kill($true) }
 $after = $keep | ForEach-Object { (Get-FileHash "$d\$_").Hash }; $bytes = [Text.Encoding]::Latin1.GetString([IO.File]::ReadAllBytes("$d\$exe")); $want = ((Get-Content "$Out\server.txt")[0] -split '-> ')[1]
 $ok = (Get-FileHash "$d\$exe").Hash -ne $was -and $bytes.Contains("`0$want`0") -and -not (Compare-Object $before $after) -and -not (Get-ChildItem $d -Filter 'update.pack*')
-"$(Get-Content "$Out\server.txt"): replaced and the player's files kept: $ok; the new program was running at the end: $ran; pictures: $((Get-ChildItem "$Out\shots").Count); left over: $((Get-ChildItem $d -Filter 'update*').Name -join ' ')"
+"$(Get-Content "$Out\server.txt"): replaced and the player's files kept: $ok; the new program was running at the end: $ran; pictures: $((Get-ChildItem "$Out\shots").Count)"
+# The old program may still be closing when the new one tidies up; then the next start does it (update.c, Clear; found by ActRaiser 1). Nothing may stay for good.
+$env:SDL_VIDEODRIVER = 'dummy'; $env:SDL_AUDIODRIVER = 'dummy'; $env:SDL_RENDER_DRIVER = 'software'; $env:START_SCRIPT = '....DDDDA'
+try { $p = Start-Process "$d\$exe" -WorkingDirectory $d -PassThru; if (-not $p.WaitForExit(15000)) { 'next start: did not end'; $p.Kill(); $ok = $false } }
+finally { Remove-Item Env:SDL_VIDEODRIVER, Env:SDL_AUDIODRIVER, Env:SDL_RENDER_DRIVER, Env:START_SCRIPT -ErrorAction Ignore }
+$left = @(Get-ChildItem $d -Filter 'update*'); "left over after the next start: $($left.Name -join ' ')"; if ($left.Count) { $ok = $false }
 if (-not $ok) { exit 1 }

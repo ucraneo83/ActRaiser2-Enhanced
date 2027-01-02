@@ -13,7 +13,7 @@ Brought up to date 2027-01-01 for build 19, after the final audit, against the s
 | Dead zone, sticks, two controllers | script; a trembling thumb no longer changes the direction | to be felt on a real stick |
 | One push moves one line in the menu | script (`test_menu.sh`) | on the Deck |
 | Picture's shape and even pixels, 1280x800 | script (`test_shapes.py`, `test_even.py`); full screen by itself in the Deck's Gaming Mode since build 19 | to be seen on the Deck |
-| Original picture to be had | with HD MODE 7 off and SHAPE 4:3; HD MODE 7 is on at first by the user's choice of 2027-01-01 (finer turning map, Windows and Deck) | - |
+| Original picture to be had | with SHAPE 4:3; HD MODE 7 (finer turning map, Windows and Deck) is off at first from v0.21.0 on, by the user's choice of 2027-01-01 | - |
 | Settings and saves kept, safely written | script, also with a full disk | - |
 | Save states, export and import | script; states go on the same between Linux, Windows and Android | - |
 | Rewind | script since build 19 (`test_rewind.py`) | - |

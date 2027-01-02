@@ -1,7 +1,7 @@
 """The wide picture in every stage, from the starting points of tools/gf_compare.py whole (SAVE=auto):
      python3 tools/wide_stages.py [ASPECT] [GAME_FRAMES] [START ...]          (WSL, one process, ticket: about 10 minutes for all 14 stages and 2400 frames)
 
-ASPECT: 1 = 4:3, 2 = 16:9, 3 = 16:10, 4 = 21:9, as in the settings menu. From each point both programs play the same buttons: AR2_EXE, if wanted an older build, in the
+ASPECT: 1 = 4:3, 2 = 16:9, as in the settings menu. From each point both programs play the same buttons: AR2_EXE, if wanted an older build, in the
 original shape and AR2_WIDE_EXE in the wide one. Timing, game memory and the middle 256 columns must be the same. Pictures in
 ~/ar2-recomp/ref/wide_stages/START, sheets of the wide ones in ~/ar2-recomp/ref/wide_stages/sheet_START.png, to be looked at: only the eye sees whether the
 sides are right. At a room's end the view stops against it, so the original columns are looked for in the picture, below the status lines (48), which stay in
@@ -22,7 +22,7 @@ P = HOME + 'projects/Actraiser2SNESRecomp/'
 EXE = os.environ.get('AR2_EXE', P + 'build-deck/Actraiser2SNESRecomp')
 WIDE = os.environ.get('AR2_WIDE_EXE', P + 'build-deck/Actraiser2SNESRecomp')
 ROUTE, BASES, OUT = HOME + 'ref/gf_whole', HOME + 'ref/bases', os.environ.get('AR2_WIDE_OUT', HOME + 'ref/wide_stages')
-WIDTH = {1: 256, 2: 342, 3: 308, 4: 448}                            # columns asked for; the program may give fewer
+WIDTH = {1: 256, 2: 342}                            # columns asked for; the program may give fewer
 rooms = [x.split('+')[0].split('@') + [x] for x in open(ROUTE + '/sync.txt').read().split(':', 1)[1].split(',')]
 
 
@@ -33,7 +33,7 @@ def run(exe, out, base, end, aspect, width):
     open(out + '/data/menu.ini', 'w').write(f'aspect={aspect or 1}\n' + 'godmode=1\nlimitsprites=1\nslowdown=1\n')
     open(out + '/data/config.ini', 'w').write('[Graphics]\nOutputMethod = SDL-Software\nIgnoreAspectRatio = 1\n' + ('Widescreen = 1\n' if aspect > 1 else ''))
     sync = [f'{[v for v, n, _ in rooms if int(n) <= base][-1]}@{base}'] + [x for _, n, x in rooms if base < int(n) <= end]
-    env = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy', SNESRECOMP_INPUT_CLOCK='ram:30', AR2_TEST_STEADY='1', AR2_WIDE_LOG='1',
+    env = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy', SNESRECOMP_INPUT_CLOCK='ram:30', AR2_TEST_STEADY='1', AR2_WIDE_LOG='1', AR2_WIDE_RULES=os.environ.get('AR2_WIDE_RULES', '0'),
                SNESRECOMP_INPUT_SYNC='51a:' + ','.join(sync), SNESRECOMP_RAM_SAVE=f'{out}/our:' + ','.join(map(str, range(base + 200, end, 200))),
                SNESRECOMP_INPUT_CLOCK_LOG=out + '/clock.txt', SNESRECOMP_EXIT_AFTER_GAME_FRAME=str(end), SNESRECOMP_GAME_FRAME_START=str(base))
     with open(out + '/run.log', 'w') as log:

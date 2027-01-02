@@ -47,13 +47,16 @@ def go(name, args, wait, most, least=0, signals=1, pipe='', **env):
     except subprocess.TimeoutExpired:
         p.kill(); p.wait(); return name, False, 'STILL THERE after 20 s'
     t = time.time() - t
+    if name.endswith('after_start') and not pipe and 'start screen: play' not in open(d + '/log', errors='replace').read():
+        return name, False, 'PLAY was not pressed: the case did not happen'
     return name, least <= t <= most and rc == (124 if least else 0), f'gone after {t:.1f} s, exit {rc}'
 
 
+PLAY = ['--launcher', '--rom', A + '/ActRaiser2.sfc']          # the start screen first, PLAY pressed there, then asked to end in the game: two places set up the guard
 bad = 0
 with cf.ThreadPoolExecutor(2) as ex:
     J = [ex.submit(go, *a, **k) for a, k in ((('play', GAME, 4, 3), {}), (('paused', GAME, 4, 3), dict(keys='3950 START\n3956 -')), (('three_times', GAME, 4, 3), dict(signals=3)), (('plain_picture', GAME, 4, 3), dict(renderer='software')),
-         (('menu', GAME, 5, 3), dict(QM_OPEN='60', QM_SCRIPT='.' * 400)), (('start_screen', ['--launcher'], 2, 3), {}), (('pipe_full', GAME, 4, 3), dict(pipe='full')), (('pipe_closed', GAME, 4, 3), dict(pipe='closed')), (('pipe_full_start', ['--launcher'], 2, 3), dict(pipe='full')), (('hangs_showing', GAME, 6, 7, 3), dict(HANG='swap')), (('hangs_leaving', GAME, 4, 7, 3), dict(HANG='audio')))]
+         (('menu', GAME, 5, 3), dict(QM_OPEN='60', QM_SCRIPT='.' * 400)), (('start_screen', ['--launcher'], 2, 3), {}), (('pipe_full', GAME, 4, 3), dict(pipe='full')), (('pipe_closed', GAME, 4, 3), dict(pipe='closed')), (('pipe_full_start', ['--launcher'], 2, 3), dict(pipe='full')), (('play_after_start', PLAY, 6, 3), dict(START_SCRIPT='..sA')), (('asked_thrice_after_start', PLAY, 6, 3), dict(START_SCRIPT='..sA', signals=3)), (('pipe_full_after_start', PLAY, 6, 3), dict(START_SCRIPT='..sA', pipe='full')), (('hangs_showing', GAME, 6, 7, 3), dict(HANG='swap')), (('hangs_leaving', GAME, 4, 7, 3), dict(HANG='audio')))]
     for j in J:
         name, ok, said = j.result(); bad += not ok; print('ok    ' if ok else 'WRONG ', name + ':', said, flush=True)
 print('all as wanted' if not bad else f'{bad} WRONG'); sys.exit(bad > 0)

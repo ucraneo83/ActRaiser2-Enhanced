@@ -1,13 +1,12 @@
 /* A wider view in the stages (docs/WIDESCREEN.md): snesrecomp draws extra columns at both sides, this file says how many
- * and what is in them. Nothing the game can see is changed: no register, no byte of its memory.
+ * and what is in them, and lets the game's own rules about the edge of the picture count for the picture that is shown.
  *
  * Part of the ActRaiser 2 recomp; PolyForm Noncommercial 1.0.0. The width rule and the way of clearing unused columns follow
  * Quintet Enhanced Recomp (iog_widescreen.c, main.c).
  *
  * Layers 1 and 2 at the sides come from the game's own room maps, or from the hardware's where a far background repeats; rain, mist and water
- * on layer 3 go on, words do not. Enemies and
- * objects at the sides are drawn by this file, from the game's list of objects: the game itself goes on treating them as
- * outside the picture, so they wake where they always did and the game plays the same in both shapes. */
+ * on layer 3 go on, words do not. Enemies and objects at the sides are drawn by this file, from the game's list of objects. Since v0.21.0 they also
+ * enter, act, are hit and leave at the edges of the shown picture (the user, 2027-01-01); in the original shape everything is as it was. */
 #include "widescreen.h"
 
 #include <stdint.h>
@@ -48,19 +47,33 @@ static int OnePicture(unsigned room) { return room == 69 || room == 70 || room =
 static unsigned Word(unsigned a) { return g_snes->ram[a] | g_snes->ram[a + 1] << 8; }
 static int Clamp(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
 
+/* For tests: AR2_TEST_TURN="4100:256 4110:342" gives the picture that width from that step of the game on ($30), as if the phone were turned. 0: nothing asked for. */
+static int TestWidth(void) {
+    static const char *plan = (const char *)1;
+    if (plan == (const char *)1) plan = getenv("AR2_TEST_TURN");
+    int width = 0, at, w, used;
+    if (!plan || !g_snes) return 0;
+    for (const char *p = plan; sscanf(p, " %d:%d%n", &at, &w, &used) == 2; p += used) if ((int16_t)(Word(0x30) - (unsigned)at) >= 0) width = w;
+    return width;
+}
+
+/* The columns of a 16:9 picture: 342, or as many as the chosen shape of a dot gives. */
+static int WideColumns(void) {
+    int num, den;
+    SnesDisplayAspect_GetPixelAspect(SnesDisplayAspect_Clamp(g_config.display_aspect), &num, &den);
+    const int w = ((int)(224.0 * (16.0 / 9.0) * den / num) + 1) & ~1;
+    return w < 256 ? 256 : w;
+}
+
 void Widescreen_PrepareFrame(int drawable_w, int drawable_h, int *frame_w, int *frame_h) {
     (void)frame_h;
+    const int test = TestWidth();
+    if (test) { *frame_w = test; return; }
     if (Qm_Upright(drawable_w, drawable_h) || !g_config.widescreen) { *frame_w = 256; return; }
-    const int widest = SnesDisplayAspect_ComputeWideFrameWidth(256);
-    *frame_w = widest;
-    /* A screen narrower than 16:9 (the Steam Deck) gets a picture of its own shape, or the one chosen in the menu. */
-    if (drawable_w > 0 && drawable_h > 0) {
-        int num, den;
-        const double shape = Qm_ShapeAspect();   /* 0: as the screen */
-        SnesDisplayAspect_GetPixelAspect(SnesDisplayAspect_Clamp(g_config.display_aspect), &num, &den);
-        const int w = ((int)(224.0 * (shape > 0 ? shape : (double)drawable_w / drawable_h) * den / num) + 1) & ~1;
-        if (w < widest) *frame_w = w < 256 ? 256 : w;
-    }
+    /* Two shapes, 4:3 and 16:9 (the user, 2027-01-01). AUTO takes the one that leaves less of the screen empty: the border lies at the middle of the
+     * two ratios, 1.54 (the root of 4/3 * 16/9). A Steam Deck, 1.6, gets 16:9 with a thin bar above and below. */
+    const double chosen = Qm_ShapeAspect(), screen = drawable_w > 0 && drawable_h > 0 ? (double)drawable_w / drawable_h : 16.0 / 9.0;
+    *frame_w = (chosen > 0 ? chosen > 1.5 : screen * screen > 4.0 / 3.0 * 16.0 / 9.0) ? WideColumns() : 256;
 }
 
 int Widescreen_WindowBaseWidth(int frame_w) {
@@ -180,79 +193,173 @@ static void Pieces(int x, int y, unsigned bank, unsigned picture, unsigned look,
     }
 }
 
-/* ---- What the game takes away in full view -------------------------------------------------------------------------
- * Creatures that fly out of the 256 columns stop there and are taken off the game's list a little later, which on the console nobody sees. At the
- * sides of a wide picture a dragonfly was gone from one picture to the next (the user, 2027-01-01, stage 1). So one that is taken away while it stands
- * wholly beside the original picture is drawn on here: it goes on flying, away from the middle, until it has left the picture. Only drawn; for the game it is gone. */
-enum { kLeaverSlots = 0x200, kLeavers = 16, kWings = 16 };
-typedef struct Creature { int16_t x, y, dx, dy; uint16_t picture[kWings], look; int16_t corner_x[kWings], corner_y[kWings], order;          /* each picture of the wings has a corner of its own */
-     uint8_t bank, wing, outside, here, before, flew; } Creature;
-static Creature s_creature[kLeaverSlots];
-typedef struct Leaver { Creature c; int x, y, dx, dy, age; } Leaver;          /* places in sixteenths of a dot */
-static Leaver s_leaver[kLeavers];
-static int s_leavers, s_leave_cx, s_leave_cy;
+/* ---- The edges the game goes by ------------------------------------------------------------------------------------
+ *
+ * The loop at 80:9765 compares both ends of an object with the camera: not within 0 to 255, and it gets bit 15 of +4 ("outside"). Such an object is not drawn, its
+ * script sees the bit and waits, nothing can hit it or be hit by it (80:98C0 goes through the list of the others), and with bit 1 of +4 it is taken away at once.
+ * So these two comparisons are where enemies wake and leave, and here they get the shown sides. What the game sets down just beside the old picture, or anywhere
+ * across it, follows too: else it would appear in full view (dragonflies in stage 1: the user, 2027-01-01, "repeat sometimes on the edges").
+ *
+ * The sides are reckoned from the game's memory and the shape alone, at the start of that loop in every frame, drawn or not: run-ahead, rewind and fast forward need the same
+ * game each time. No sides, no change: in 4:3 the game runs as on the console. AR2_WIDE_RULES=0 keeps the console's edges in a wide picture, for the tests that compare both shapes.
+ *
+ * ON A PHONE ONLY, which can change its shape at any moment by being turned (the user, 2027-01-01: "Only the phone can do an instant switch"; a PC or a Steam Deck goes by the edges of the
+ * chosen shape and keeps nothing beyond them): what lives beside the picture is kept (the user, 2027-01-01: everything exists as in a 16:9 picture, whatever part of it is shown, but what is hidden cannot attack or hurt, and wakes at once
+ * when the picture is turned). On the console a shot that leaves the picture is taken away; creatures mostly go on walking out there, unseen, and a few are ended or sent back to where they
+ * began. Here all that happens only beyond the sides of a 16:9 picture: in between, what has been in the picture goes on, and is there when the picture is turned, or comes in by itself.
+ * Nothing hidden is drawn, hits or is hit: bit 15 sees to that. And what a hidden one sets down has never been in the picture: it goes by the console's rule and is gone at once.
+ * The mark for this stands in the game's own memory, in a byte of each object's record that the game never names ($7F:2026 to 202F; none in use in 1,600 objects looked at), so it is in every
+ * save state, and a step back brings it back. If fewer than kSpare places for objects are free, the console's rule counts. SHAPE at 4:3 ORIGINAL: all as on the console. */
+enum { kMark = 0x1202E, kSeen = 1,
+       kFree = 0x0078, kSpare = 12 };    /* $78 points into a list of free places, which ends with 0 */
+static int s_left, s_right;              /* the sides of the picture */
+static int s_far_left, s_far_right;      /* those of a 16:9 picture */
+/* Can the picture be turned? AR2_TEST_TURN, AR2_TEST_PHONE: on a PC, for tests. */
+static int Phone(void) {
+#ifdef __ANDROID__
+    return 1;
+#else
+    static int phone = -1;
+    if (phone < 0) phone = getenv("AR2_TEST_TURN") != NULL || getenv("AR2_TEST_PHONE") != NULL;
+    return phone;
+#endif
+}
+static int s_edges;                      /* this is a room whose picture can have sides */
 
-static void ForgetCreatures(void) { memset(s_creature, 0, sizeof s_creature); s_leavers = 0; }
-
-/* x, y: the place of the creature itself. */
-static void Remember(unsigned o, int x, int y, int corner_x, int corner_y, unsigned bank, unsigned picture, unsigned look, int order, unsigned flags) {
-    Creature *c = &s_creature[o >> 4 & (kLeaverSlots - 1)];
-    if (!c->before) { memset(c, 0, sizeof *c); c->x = (int16_t)(x + s_leave_cx); c->y = (int16_t)(y + s_leave_cy); }
-    /* how it flies over the ground: a slow mean of its steps, kept while it stands */
-    const int dx = x - c->x + s_leave_cx, dy = y - c->y + s_leave_cy;
-    if ((dx || dy) && abs(dx) < 12 && abs(dy) < 12) { c->dx = (int16_t)((c->dx * 7 + dx * 16) / 8); c->dy = (int16_t)((c->dy * 7 + dy * 16) / 8); if (c->flew < 255) c->flew++; }
-    c->x = (int16_t)x; c->y = (int16_t)y; c->bank = (uint8_t)bank; c->look = (uint16_t)look; c->order = (int16_t)order;
-    c->outside = (flags & 0x8000) != 0;
-    c->wing = (uint8_t)((c->wing + 1) % kWings);
-    c->picture[c->wing] = (uint16_t)picture; c->corner_x[c->wing] = (int16_t)corner_x; c->corner_y[c->wing] = (int16_t)corner_y;
-    c->here = 1;
+static int Anchored(void) {
+    static int anchor = -1;
+    if (anchor < 0) anchor = getenv("AR2_WIDE_CENTRE") == NULL;
+    return anchor;
 }
 
-/* Hidden for the moment, or blinking: it is still there. */
-static void StillThere(unsigned o) { s_creature[o >> 4 & (kLeaverSlots - 1)].here = 1; s_creature[o >> 4 & (kLeaverSlots - 1)].outside = 0; }
-
-static void Leavers(void) {
-    /* After a change of room, or a jump of the camera, nothing flies on. */
-    const int still = abs(s_leave_cx) < 32 && abs(s_leave_cy) < 32, most = g_ppu->extraLeftRight * 2;
-    for (int i = 0; i < kLeaverSlots; i++) {
-        Creature *c = &s_creature[i];
-        if (c->before && !c->here && c->outside && c->flew > 8 && still && s_leavers < kLeavers) {
-            const int x = c->x - 16, y = c->y - 17;                                 /* as the picture counts */
-            if ((x >= 256 - 16 && x < 256 + most) || (x < -16 && x > -most - 64)) if (y > -64 && y < 224) {
-                Leaver *l = &s_leaver[s_leavers++];
-                const int away = x < 0 ? -1 : 1;
-                *l = (Leaver){ .c = *c, .x = c->x * 16, .y = c->y * 16, .dy = Clamp(c->dy, -24, 24) };
-                l->dx = away * Clamp(abs(c->dx), 24, 56);
-                if (c->dx * away < 0) l->c.look ^= 0x4000;                          /* it turns round */
-            }
-        }
-        if (!c->here) { if (c->before) memset(c, 0, sizeof *c); }
-        else { c->before = 1; c->here = 0; }
+/* At a room's end the view stops against it and the other side gets the width (user, 2026-12-31): no black side. AR2_WIDE_CENTRE: for
+ * tests, the original 256 columns always in the middle. */
+static void Sides(int cx, int width, int budget, int *left, int *right) {
+    const int most = Anchored() ? budget * 2 : budget;
+    *left = Clamp(cx, 0, most);
+    *right = Clamp(width - (cx + 256), 0, most);
+    if (Anchored()) {       /* both sides share the width: what one side lacks the other gets */
+        const int l = *left, r = *right;
+        *left = Clamp(budget + (r < budget ? budget - r : 0), 0, l);
+        *right = Clamp(budget * 2 - *left, 0, r);
     }
-    if (!still) { s_leavers = 0; return; }
-    int n = 0;
-    for (int i = 0; i < s_leavers; i++) {
-        Leaver l = s_leaver[i];
-        if (!s_word_made_n) { l.x += l.dx; l.y += l.dy; l.age++; }          /* not while PAUSE stands there */                                         /* against the picture, not the ground: whoever runs after it does not reach it */
-        const int x = l.x >> 4, y = l.y >> 4;
-        if (l.age > 240 || x > 16 + 256 + most + 8 || x < 16 - most - 72) continue;
-        s_object = 0;
-        const int wing = (l.c.wing + 1 + l.age) % kWings;
-        if (l.c.picture[wing]) Pieces(x - l.c.corner_x[wing], y - l.c.corner_y[wing], l.c.bank, l.c.picture[wing], l.c.look, l.c.order, 1);
-        s_leaver[n++] = l;
-    }
-    s_leavers = n;
 }
+
+static int IsStage(void) {
+    return (g_ppu->bgmode & 7) == 1 && g_ppu->bgXsc[0] == kStageBg1 && (int)Word(kWidth) >= 256 && !OnePicture(Word(kRoomNow));
+}
+
+/* Reckoned anew from the game's memory wherever they are asked for: a step back (run-ahead, rewind) brings back the memory, not what was reckoned here. */
+static void Edges(void) {
+    s_left = s_right = s_far_left = s_far_right = 0;
+    if (!s_edges || !g_ppu) return;
+    const int cx = (int16_t)Word(kSideX), width = (int)Word(kWidth), budget = g_ppu->extraLeftRight;
+    if (budget) Sides(cx, width, budget, &s_left, &s_right);
+    const int widest = (WideColumns() - 256) / 2;
+    if (Phone()) Sides(cx, width, budget > widest ? budget : widest, &s_far_left, &s_far_right);
+}
+
+/* 80:9768, the loop begins. */
+static void EdgesHook(CpuState *cpu, uint32_t pc24) {
+    static int rules = -1, log = -1;
+    (void)cpu; (void)pc24;
+    if (rules < 0) { const char *t = getenv("AR2_WIDE_RULES"); rules = !(t && *t == '0'); }
+    if (log < 0) log = getenv("AR2_WIDE_LOG") != NULL;
+    s_edges = 0;
+    Edges();
+    if (!rules || !g_snes || !g_ppu || Qm_Shape() == kQmShape_4x3 || !IsStage()) return;
+    const int cx = (int16_t)Word(kSideX), cy = (int16_t)Word(kSideY), cols = (int)Word(kCols), rows = (int)Word(kRows);
+    const unsigned map = Word(kMap), blocks = Word(kBlocks);
+    if (cols <= 0 || rows <= 0 || map < 0x2000 || blocks < 0x2000 || map + (unsigned)(cols * rows) > 0x10000) return;
+    /* A scene that draws its own tiles keeps the original shape, and its rules with it. */
+    const __typeof__(s_room[0]) was = s_room[0];
+    s_room[0].cols = cols; s_room[0].rows = rows; s_room[0].map = map; s_room[0].blocks = blocks;
+    s_edges = cx >= -16 && cy >= -16 && cx + 256 <= cols * 16 + 16 && PictureIsRoom(0, cx, cy);
+    s_room[0] = was;
+    Edges();
+    if (log) fprintf(stderr, "[rules] step %u: picture %d+%d, kept to %d+%d\n", Word(0x30), s_left, s_right, s_far_left, s_far_right);
+}
+
+/* 80:97AC and 80:97C1, CMP #$0100: A is the left, then the right end of the object, counted from the camera. Within the edges it counts as 0, which is inside. */
+static void InsideHook(CpuState *cpu, uint32_t pc24) {
+    const int x = (int16_t)cpu->A;
+    (void)pc24;
+    if (x >= -s_left && x < 256 + s_right) cpu->A = 0;
+}
+
+/* Is the object in X beside the picture, as high as it, and within a 16:9 one? */
+static int Beside(unsigned o) {
+    Edges();
+    if (!(s_far_left | s_far_right) || o >= 0x2000 || o == Word(kHero)) return 0;
+    const int a = (int16_t)(Word(o) - Word(o + 0x10) - Word(kSideX)), b = (int16_t)(Word(o) + Word(o + 0x14) - Word(kSideX));
+    const int c = (int16_t)(Word(o + 2) - Word(o + 0x12) - Word(kSideY)), d = (int16_t)(Word(o + 2) + Word(o + 0x16) - Word(kSideY));
+    return ((a >= -s_far_left && a < 256 + s_far_right) || (b >= -s_far_left && b < 256 + s_far_right)) && ((c >= 0 && c < 224) || (d >= 0 && d < 224));
+}
+static uint8_t *Mark(unsigned o) { return &g_snes->ram[kMark + (o & 0x1FFF)]; }
+/* It has been in the picture, is beside it now, and there is room. */
+static int Kept(unsigned o) {
+    if (!Beside(o) || !(*Mark(o) & kSeen)) return 0;
+    const unsigned list = Word(kFree) + kSpare * 2;
+    return list < 0x1FFE && Word(list) != 0;
+}
+
+/* For tests: what happened to whom. */
+static void Said(const char *what, unsigned o, uint32_t pc24) {
+    static int log = -1;
+    if (log < 0) log = getenv("AR2_WIDE_LOG") != NULL;
+    if (log) fprintf(stderr, "[kept] step %u: %04x %s at %d,%d by %06x\n", Word(0x30), o, what, (int16_t)(Word(o) - Word(kSideX)), (int16_t)(Word(o + 2) - Word(kSideY)), (unsigned)pc24);
+}
+/* STA ($78), a place has been taken from the list: Y is the new object. */
+static void BornHook(CpuState *cpu, uint32_t pc24) { (void)pc24; if (cpu->Y < 0x2000) *Mark(cpu->Y) = 0; }
+/* 80:97E8, the object in X is in the picture. */
+static void SeenHook(CpuState *cpu, uint32_t pc24) { (void)pc24; if (s_edges && cpu->X < 0x2000) *Mark(cpu->X) = kSeen; }
+/* 80:983D, BIT #$0002: an object outside, its flags in A; with that bit it is taken away. */
+static void TakenHook(CpuState *cpu, uint32_t pc24) { if ((cpu->A & 2) && Kept(cpu->X)) { cpu->A &= ~2; Said("flies on", cpu->X, pc24); } }
+/* BIT #$8000, its flags in A: outside, and so the script ends it or sends it back to where it began. Found by reading: every place where it is
+ * taken away, sent back or over when outside; where it only waits or does not attack it stays so. Of the first 20 that send back one was
+ * reached (82:D6CB, before the boss of Industen), and none in 33,600 steps from the starts of the 14 stages. */
+static void EndsHook(CpuState *cpu, uint32_t pc24) { if ((cpu->A & 0x8000) && Kept(cpu->X)) { cpu->A &= 0x7FFF; Said("goes on", cpu->X, pc24); } }
+
+/* A place counted from the camera is in A. */
+static void BesideRight(CpuState *cpu, uint32_t pc24) { (void)pc24; Edges(); cpu->A = (uint16_t)(cpu->A + s_right); }
+static void BesideLeft(CpuState *cpu, uint32_t pc24) { (void)pc24; Edges(); cpu->A = (uint16_t)(cpu->A - s_left); }
+static void Across(CpuState *cpu, uint32_t pc24) {          /* anywhere within the 256 columns, by chance: within the shown ones */
+    const int at = (uint16_t)(cpu->A - Word(kSideX));
+    (void)pc24;
+    Edges();
+    if (at < 256) cpu->A = (uint16_t)(cpu->A - s_left + at * (s_left + s_right) / 256);
+}
+
+static const uint32_t kEnds[] = {
+    0x008B64, 0x02D837, 0x02D850, 0x02E431, 0x02F809, 0x038B30, 0x038CEC, 0x0395A3, 0x03B160, 0x03B8FB, 0x03CA11, 0x049430,
+    0x04999A, 0x04AAC1, 0x04ABB5,
+    0x02D6CE, 0x02D811, 0x02D97E, 0x02DA53, 0x02EA9A, 0x02F6C5, 0x039D96, 0x039F1E, 0x03A07E, 0x03AC29, 0x03ADBB, 0x03AE52,
+    0x03AFD3, 0x03C150, 0x03D4F1, 0x03D646, 0x048702, 0x048EC2, 0x04A242, 0x04A505,
+    /* Missed at first (an insect of Industen was lost by 82:EC89, found by tools/test_turn.py): BNE to the end, */
+    0x029BE1, 0x02EAC1, 0x02EC89, 0x02FF54, 0x038258, 0x03C456, 0x04AE45, 0x04BB55, 0x05A8EE,
+    /* sent back to the start, in the banks after those above, */
+    0x04B571, 0x04B5E5, 0x04B656, 0x04B8CC, 0x04BAF4, 0x04CC9C, 0x04CDF8, 0x04CEAC,
+    0x04D548, 0x04D753, 0x04D8FF, 0x058553, 0x058795, 0x05889F, 0x058A17, 0x058E4A,
+    /* and over once it is outside. */
+    0x059927, 0x05AC4D, 0x05ACAD, 0x05BF9A, 0x05BFF6,
+};
+
+static const struct { uint32_t at; InterpPreOpcodeHook hook; } kEdges[] = {
+    { 0x009768, EdgesHook }, { 0x0097AC, InsideHook }, { 0x0097C1, InsideHook }, { 0x00983D, TakenHook },
+    { 0x009519, BornHook }, { 0x00C5DC, BornHook }, { 0x0097E8, SeenHook },
+    { 0x038292, BesideRight }, { 0x0382A0, BesideLeft },                                       /* set down at camera + 272 or - 16 */
+    { 0x03C625, BesideRight }, { 0x03C633, BesideLeft },                                       /* turns round near the edge: camera + 224, + 32 */
+    { 0x02E1FE, Across }, { 0x02E775, Across }, { 0x03A446, Across }, { 0x03CCAA, Across },    /* camera + a number from 0 to 255 */
+    { 0x03CEBB, Across }, { 0x03CFF4, Across }, { 0x048385, Across }, { 0x05A0E9, Across }, { 0x05A162, Across },
+};
 
 static void SidesHook(CpuState *cpu, uint32_t pc24) {
     const uint8_t *ram = g_snes ? g_snes->ram : NULL;
     (void)cpu; (void)pc24;
     s_made_n = s_object = s_word_made_n = 0;
-    if (!ram || !g_ppu || !g_ppu->extraLeftRight || !s_room[0].on) { ForgetCreatures(); return; }
+    /* In 4:3 as well, where nobody sees them: turned sideways, the phone must have them in its very first picture (the user, 2027-01-01). */
+    if (!ram || !g_ppu || !(g_ppu->extraLeftRight ? s_room[0].on : Phone() && IsStage())) return;
     const int cx = (int)Word(kSideX) - 16, cy = (int)Word(kSideY) - 16;
-    static int was_cx, was_cy;
-    s_leave_cx = cx - was_cx; s_leave_cy = cy - was_cy;                             /* how far the camera went */
-    was_cx = cx; was_cy = cy;
     for (unsigned at = kLoose, n = 0; n < 128 && !(Word(at) & 0x8000); at += 8, n++)
         Make((int16_t)(Word(at + 2) - (unsigned)cx), (int16_t)(Word(at) - (unsigned)cy), Word(at + 4), Word(at + 6) & 1, 1);
     int objects = 0;
@@ -260,16 +367,14 @@ static void SidesHook(CpuState *cpu, uint32_t pc24) {
         s_object = objects + 1;
         const unsigned flags = Word(o + 4), look = Word(o + 8), rank = Word(o + 6), bank = ram[o + 0x0C];
         const unsigned picture = Word(kBank7F + o + 0x12);
-        if (flags & 0x4000 || !picture) { StillThere(o); continue; }
-        if (Word(kBank7F + o + 0x2E) && (o == Word(kHero) || flags & 0x20) && !(ram[kTick] & 1)) { StillThere(o); continue; }   /* blinks */
+        if (flags & 0x4000 || !picture) continue;
+        if (Word(kBank7F + o + 0x2E) && (o == Word(kHero) || flags & 0x20) && !(ram[kTick] & 1)) continue;   /* blinks */
         const int x = (int16_t)(Word(o) - Word(o + 0x10) - (unsigned)cx), y = (int16_t)(Word(o + 2) - Word(o + 0x12) - (unsigned)cy);
         /* The game sorts by this: lowest first and in front. */
         const int down = (int16_t)(Word(o + 2) - Word(kSideY));
         const int order = 2 + (rank & 0x8000 ? 0 : rank & 0x4000 ? 0x1FE : (0xFF - Clamp(down, 0, 0xFF)) * 2);
         Pieces(x, y, bank, picture, look, order, flags & 0x8000);
-        Remember(o, (int16_t)(Word(o) - (unsigned)cx), (int16_t)(Word(o + 2) - (unsigned)cy), (int16_t)Word(o + 0x10), (int16_t)Word(o + 0x12), bank, picture, look, order, flags);
     }
-    Leavers();
     qsort(s_made, (size_t)s_made_n, sizeof *s_made, ByOrder);
 }
 
@@ -342,36 +447,40 @@ void Widescreen_FinishFrame(uint8_t *pixels, size_t pitch, int width, int height
     memcpy(last, above, (size_t)width * sizeof *last);
 }
 
-void Widescreen_Forget(void) {
-    s_made_n = s_shown_n = 0;
-    ForgetCreatures();
-    s_word_made_n = s_word_n = 0;
+/* The picture has no sides; what is made for them stays ready. */
+static void Plain(void) {
     if (g_ppu) { PpuSetExtraObjects(g_ppu, NULL, 0); PpuWsSetOamMove(g_ppu, NULL); }
     if (s_room[0].on || s_room[1].on) WsShadowReset();
     memset(s_room, 0, sizeof s_room);
 }
 
+void Widescreen_Forget(void) {
+    s_made_n = s_shown_n = 0;
+    s_word_made_n = s_word_n = 0;
+    Plain();
+}
+
 void Widescreen_BeginSimFrame(unsigned number) {
-    static int log = -1, anchor = -1, hooked;
+    static int log = -1, hooked;
     if (!hooked) {
         hooked = 1;
         static const uint32_t bank[2] = { 0x800000, 0xC00000 };   /* the same code, two addresses */
         for (int i = 0; i < 2; i++) {
             interp_bridge_set_pre_opcode_hook(bank[i] | 0x9ECB, SidesHook);
             interp_bridge_set_pre_opcode_hook(bank[i] | 0xC70D, TableHook);
+            for (size_t k = 0; k < sizeof kEdges / sizeof *kEdges; k++) interp_bridge_add_pre_opcode_hook(bank[i] | kEdges[k].at, kEdges[k].hook);
+            for (size_t k = 0; k < sizeof kEnds / sizeof *kEnds; k++) interp_bridge_add_pre_opcode_hook(bank[i] | kEnds[k], EndsHook);
         }
     }
     int left = 0, right = 0, cx = 0, cy = 0, on = 0;
     (void)number;
-    if (!g_ppu || !g_snes || !g_ppu->extraLeftRight) { Widescreen_Forget(); return; }
+    if (!g_ppu || !g_snes) { Widescreen_Forget(); return; }
+    if (!g_ppu->extraLeftRight) { Plain(); return; }
     if (log < 0) log = getenv("AR2_WIDE_LOG") != NULL;
-    /* At a room's end the view stops against it and the other side gets the width (user, 2026-12-31): no black side. AR2_WIDE_CENTRE: for
-     * tests, the original 256 columns always in the middle. */
-    if (anchor < 0) anchor = getenv("AR2_WIDE_CENTRE") == NULL;
     const int budget = g_ppu->extraLeftRight;
     /* The camera may be held in a part of the room; the map beside it is still the place beside it. */
     const int width = (int)Word(kWidth);
-    const int stage = (g_ppu->bgmode & 7) == 1 && g_ppu->bgXsc[0] == kStageBg1 && width >= 256 && !OnePicture(Word(kRoomNow));
+    const int stage = IsStage();
     int x[2], y[2], again = 0;
     for (int i = 0; i < 2; i++) {
         const int cols = (int)Word(kCols + i * 2), rows = (int)Word(kRows + i * 2), was = s_room[i].on;
@@ -399,18 +508,9 @@ void Widescreen_BeginSimFrame(unsigned number) {
     on = s_room[0].on;
     cx = on ? x[0] : 0;
     cy = on ? y[0] : 0;
-    if (on) {
-        const int most = anchor ? budget * 2 : budget;
-        left = Clamp(cx, 0, most);
-        right = Clamp(width - (cx + 256), 0, most);
-        if (anchor) {   /* both sides share the width: what one side lacks the other gets */
-            const int l = left, r = right;
-            left = Clamp(budget + (r < budget ? budget - r : 0), 0, l);
-            right = Clamp(budget * 2 - left, 0, r);
-        }
-    }
+    if (on) Sides(cx, width, budget, &left, &right);
     WsShadowFrame(g_ppu);
-    PpuSetWidescreenViewAnchor(g_ppu, anchor && on);
+    PpuSetWidescreenViewAnchor(g_ppu, Anchored() && on);
     PpuSetExtraSideSpace(g_ppu, left, right, 0);
     PpuSetWidescreenBg3Widen(g_ppu, on ? kStatusRows : 0);       /* mist and rain on layer 3; it repeats every 256 dots */
     PpuSetWidescreenBg3TextMap(g_ppu, on ? kTextBg3 : 0);
@@ -427,6 +527,6 @@ void Widescreen_BeginSimFrame(unsigned number) {
             if (to < all) memset(line + to, 0, sizeof *line * (size_t)(all - to));
         }
     }
-    if (log) fprintf(stderr, "[wide] on=%d%d cam=%d,%d (memory %u,%u) width %d sides %d+%d of %d, pieces %d of %d\n", on, s_room[1].on,
-                     cx, cy, Word(kCameraX), Word(kCameraY), width, left, right, budget, objects, s_shown_n);
+    if (log) fprintf(stderr, "[wide] on=%d%d cam=%d,%d (memory %u,%u) width %d sides %d+%d of %d, pieces %d of %d, rules %d+%d, kept to %d+%d\n", on, s_room[1].on,
+                     cx, cy, Word(kCameraX), Word(kCameraY), width, left, right, budget, objects, s_shown_n, s_left, s_right, s_far_left, s_far_right);
 }

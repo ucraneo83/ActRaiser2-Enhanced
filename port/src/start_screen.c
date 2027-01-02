@@ -499,7 +499,7 @@ static void Add(const char *n, int dir) {
 /* Above the folders: to the other drives, and one folder up. The mark begins below them. */
 static void Above(void) {
   const int top = kSlash == '/' ? strlen(S.dir) <= 1 : strlen(S.dir) <= 3;
-  Add(Tr("OTHER DRIVES"), kDrives);
+  Add(Tr(kSlash == '/' ? "SD CARD / OTHER DRIVES" : "OTHER DRIVES"), kDrives);
   if (!top) Add(Tr("UP ONE FOLDER"), kUp);
 }
 static void Sorted(void) {
@@ -539,9 +539,9 @@ static void Place(const char *name, const char *path) {
 /* Memory cards, sticks and other disks, where a Linux puts them (the Steam Deck: /run/media). Only what a file could be kept on. */
 static void Mounted(const char *list) {
   FILE *f = fopen(list, "r");
-  char l[2 * kPath], path[kPath], type[64];
+  char l[2 * kPath], dev[128], path[kPath], type[64], name[200];
   while (f && fgets(l, sizeof l, f)) {
-    if (sscanf(l, "%*s %1023s %63s", path, type) != 2 || !strcmp(type, "tmpfs") || !strcmp(type, "overlay")) continue;
+    if (sscanf(l, "%127s %1023s %63s", dev, path, type) != 3 || !strcmp(type, "tmpfs") || !strcmp(type, "overlay")) continue;
     if (strncmp(path, "/run/media/", 11) && strncmp(path, "/media/", 7) && strncmp(path, "/mnt/", 5)) continue;
     char *to = path;
     for (const char *s = path; *s; to++) {          /* a space in the name is written \\040 */
@@ -549,7 +549,9 @@ static void Mounted(const char *list) {
       else *to = *s++;
     }
     *to = 0;
-    Place(Base(path), path);
+    /* a memory card says so: its own name is often only mmcblk0p1 */
+    if (!strncmp(dev, "/dev/mmcblk", 11)) snprintf(name, sizeof name, "%s (%.150s)", Tr("SD CARD"), Base(path)); else snprintf(name, sizeof name, "%.190s", Base(path));
+    Place(name, path);
   }
   if (f) fclose(f);
 }
@@ -614,7 +616,10 @@ static void Files(void) {
   if (!S.dir[0]) {
     const char *home = getenv(kSlash == '/' ? "HOME" : "USERPROFILE");
     if (S.saves) { SaveFiles_Folder(S.dir, sizeof S.dir); if (S.dir[1]) { List(); S.page = P_FILES; return; } S.dir[0] = 0; }          /* where exports go */
-    snprintf(S.dir, sizeof S.dir, "%s", S.rom[0] ? S.rom : home ? home : "");
+    /* No ROM known yet: first the choice of places, the memory card among them; the home folder is one step further. (On a Deck with the ROMs on
+     * its card the card was hard to find.) With a ROM known, its folder. */
+    snprintf(S.dir, sizeof S.dir, "%s", S.rom[0] ? S.rom : S.saves && home ? home : "");
+    if (!S.dir[0]) { List(); S.page = P_FILES; return; }
     if (S.rom[0]) { char *b = (char *)Base(S.dir); if (b > S.dir) b[-1] = 0; }
     if (kSlash == '\\' && strlen(S.dir) == 2) strcat(S.dir, "\\");
   }

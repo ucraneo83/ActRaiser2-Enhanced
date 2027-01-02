@@ -12,7 +12,7 @@ from PIL import Image, ImageDraw
 
 HOME = os.path.expanduser('~/ar2-recomp/')
 WIDE = os.environ.get('AR2_WIDE_EXE', HOME + 'projects/Actraiser2SNESRecomp/build-deck/Actraiser2SNESRecomp')
-OLD, OUT, WIDTH = HOME + 'ref/gf_whole', HOME + 'ref/wide_whole', {2: 342, 3: 308, 4: 448}
+OLD, OUT, WIDTH = HOME + 'ref/gf_whole', HOME + 'ref/wide_whole', {2: 342}
 aspect = int(sys.argv[1]) if len(sys.argv) > 1 else 2
 end = int(sys.argv[2]) if len(sys.argv) > 2 else int(open(OLD + '/end.txt').read())
 sync = open(OLD + '/sync.txt').read()

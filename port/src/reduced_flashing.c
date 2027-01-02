@@ -123,8 +123,9 @@ static const QmItem kItems[] = {
 };
 /* GAME OPTIONS */
 static const QmItem kGameItems[] = {
-    { .kind = kQm_Toggle, .label = "GOD MODE", .help = "NO DAMAGE AND NO DEATH", .get = GodMode_Get, .set = GodMode_Set },
     { .kind = kQm_Toggle, .label = "SMOOTH CROUCH SLASH", .help = "HE STAYS DOWN AFTER A SLASH", .get = SmoothCrouch_Get, .set = SmoothCrouch_Set },
+    { .kind = kQm_Header, .label = "TESTING MODE" },
+    { .kind = kQm_Toggle, .label = "GOD MODE", .help = "NO DAMAGE AND NO DEATH", .get = GodMode_Get, .set = GodMode_Set },
 };
 static int ini_key(const char *key, int value) { return GodMode_IniKey(key, value) || SmoothCrouch_IniKey(key, value) || FineMap_IniKey(key, value) || Pace_IniKey(key, value); }
 static void ini_write(FILE *f) { GodMode_IniWrite(f); SmoothCrouch_IniWrite(f); FineMap_IniWrite(f); Pace_IniWrite(f); }
@@ -136,7 +137,7 @@ static const QmPalette kTitleScreen = {
 };
 const QmGame kMenuGame = { .ini = "menu.ini",
 #ifdef AR2_WIDESCREEN
-                           .shapes = kQmShape_21x9,   /* all before it: AUTO, 4:3, 16:9, 16:10 */
+                           .shapes = kQmShape_Count,  /* AUTO, 4:3, 16:9 */
                            .shape_rules = 1,          /* AUTO until the player chooses (the user, 2026-12-31: "Auto for all of them"), also after build 16 */
 #endif
                            .palette = &kTitleScreen, .start_screen = 1, .playing = GameRtl_Playing, .access_items = kItems, .n_access_items = 2,
